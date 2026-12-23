@@ -19,7 +19,8 @@ import {
   CornerDownLeft
 } from "lucide-react";
 import { QuickScanResult } from "../types";
-import { runQuickScan } from "../services/api";
+import { runQuickScan, notifyScansUpdated } from "../services/api";
+import { useAuth } from "../context/AuthContext";
 
 interface QuickScanModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ interface QuickScanModalProps {
 }
 
 export default function QuickScanModal({ isOpen, onClose, onNavigateToView }: QuickScanModalProps) {
+  const { user } = useAuth();
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [scanPhase, setScanPhase] = useState("Initializing scan engines...");
@@ -111,13 +113,16 @@ export default function QuickScanModal({ isOpen, onClose, onNavigateToView }: Qu
     }, 380);
 
     try {
-      const scanData = await runQuickScan(target);
+      const scanData = await runQuickScan(target, undefined, user?.email || undefined);
       clearInterval(interval);
       setResult(scanData);
       setRecentScans(prev => {
         const filtered = prev.filter(p => p.query.toLowerCase() !== scanData.query.toLowerCase());
         return [scanData, ...filtered].slice(0, 10);
       });
+      if (user?.email) {
+        notifyScansUpdated();
+      }
     } catch (err: any) {
       clearInterval(interval);
       setError(err?.message || "Threat scan operation failed. Please check network connectivity.");

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { Bell, AlertTriangle, CheckCircle2, Send, Settings, ShieldAlert, FileText, Download } from "lucide-react";
+import { Bell, AlertTriangle, CheckCircle2, Send, Settings, ShieldAlert, FileDown } from "lucide-react";
 import { SecurityAlert } from "../types";
-import { fetchAlerts, acknowledgeAlert, fetchSettings, updateSettings, testWebhook } from "../services/api";
+import { fetchAlerts, acknowledgeAlert, fetchSettings, updateSettings, testWebhook, fetchDashboardSummary, fetchNetworkEvents, fetchThreatIntel } from "../services/api";
 import { downloadSecurityOverviewPDF } from "../services/pdfExport";
 
 export default function AlertsView() {
@@ -9,17 +9,24 @@ export default function AlertsView() {
   const [settings, setSettings] = useState({ discordWebhookUrl: "", slackWebhookUrl: "", minSeverity: "MEDIUM" });
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<string | null>(null);
-  const [pdfDownloading, setPdfDownloading] = useState(false);
-  const [pdfSuccess, setPdfSuccess] = useState(false);
 
   useEffect(() => {
-    fetchAlerts().then(setAlerts).catch(() => {});
-    fetchSettings().then(setSettings).catch(() => {});
+    const controller = new AbortController();
+    fetchAlerts(controller.signal)
+      .then((rows) => {
+        if (!controller.signal.aborted) setAlerts(rows);
+      })
+      .catch(() => {});
+    fetchSettings(controller.signal)
+      .then((cfg) => {
+        if (!controller.signal.aborted && cfg) setSettings(cfg);
+      })
+      .catch(() => {});
+    return () => controller.abort();
   }, []);
 
   const triggerNotice = (msg: string) => {
-    
-    setTimeout(() => console.log(null), 4000);
+    setTestResult(msg);
   };
 
   const handleAck = async (id: string) => {
@@ -56,23 +63,6 @@ export default function AlertsView() {
     }
   };
 
-  const handleExportPDF = () => {
-    setPdfDownloading(true);
-    try {
-      downloadSecurityOverviewPDF({
-        alerts,
-        reportTitle: "CyberShield SOC Security Alerts & Incident Queue Report",
-        generatedBy: "SOC Lead Incident Responder",
-      });
-      setPdfSuccess(true);
-      setTimeout(() => setPdfSuccess(false), 2500);
-    } catch (err) {
-      console.error("Failed to export alerts PDF:", err);
-    } finally {
-      setPdfDownloading(false);
-    }
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 sm:p-6 rounded-md bg-white dark:bg-[#111111] border border-zinc-200 dark:border-zinc-800">
@@ -85,18 +75,26 @@ export default function AlertsView() {
             Manage live security alerts and configure external webhooks.
           </p>
         </div>
-
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={handleExportPDF}
-            disabled={pdfDownloading}
-            className="px-3.5 py-2 rounded bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-colors flex items-center space-x-1.5 shadow-xs cursor-pointer disabled:opacity-50"
-            title="Export current security overview and alerts summary as a formatted PDF"
-          >
-            <FileText size={14} />
-            <span>{pdfSuccess ? "PDF Exported!" : pdfDownloading ? "Generating PDF..." : "Export Alerts PDF"}</span>
-          </button>
-        </div>
+        <button
+          onClick={async () => {
+            const [summary, networkEvents, threatIntel] = await Promise.all([
+              fetchDashboardSummary().catch(() => null),
+              fetchNetworkEvents().catch(() => []),
+              fetchThreatIntel().catch(() => []),
+            ]);
+            await downloadSecurityOverviewPDF({
+              summary,
+              alerts,
+              networkEvents,
+              threatIntel,
+              reportTemplate: "INCIDENT",
+            });
+          }}
+          className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs font-mono flex items-center space-x-1.5 cursor-pointer w-fit shrink-0"
+        >
+          <FileDown size={14} />
+          <span>EXPORT PDF REPORT</span>
+        </button>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
@@ -137,7 +135,7 @@ export default function AlertsView() {
                             {alert.message}
                           </p>
                           <div className="flex flex-wrap items-center gap-2 mt-2 text-[10px] font-mono text-zinc-500">
-                            <span>{new Date(alert.timestamp).toLocaleString()}</span>
+                            <span>{new Date(alert.timestamp || alert.createdAt).toLocaleString()}</span>
                             <span className="uppercase">{alert.source}</span>
                             <span className={`px-1.5 py-0.5 rounded font-bold uppercase ${
                               alert.severity === 'CRITICAL' ? 'text-red-500 bg-red-500/10' :

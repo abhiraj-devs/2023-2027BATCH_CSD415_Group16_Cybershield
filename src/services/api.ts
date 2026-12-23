@@ -1,91 +1,198 @@
-import { 
-  DashboardSummary, 
-  SecurityAlert, 
-  NetworkEvent, 
-  ThreatItem, 
-  PhishingScan, 
-  MalwareScan, 
-  VulnerabilityAsset, 
+import {
+  DashboardSummary,
+  SecurityAlert,
+  NetworkEvent,
+  ThreatItem,
+  PhishingScan,
+  MalwareScan,
+  VulnerabilityAsset,
   CrowdsourcedThreat,
-  QuickScanResult
+  QuickScanResult,
 } from "../types";
+import { apiClient, ApiRequestOptions } from "./apiClient";
 
-async function safeFetchJson<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(options?.headers || {}),
-    },
-    ...options,
+export { apiClient, ApiError } from "./apiClient";
+export type { ApiClientResult, CooldownState } from "./apiClient";
+
+export function invalidateApiCache(prefix?: string): void {
+  apiClient.invalidate(prefix);
+}
+
+async function safeFetchJson<T>(url: string, options?: ApiRequestOptions): Promise<T> {
+  return apiClient.request<T>(url, options);
+}
+
+export const SCANS_UPDATED_EVENT = "cybershield-scans-updated";
+
+export function notifyScansUpdated(): void {
+  apiClient.invalidate("/api/dashboard");
+  apiClient.invalidate("/api/phishing/history");
+  apiClient.invalidate("/api/malware/history");
+  apiClient.invalidate("/api/email/history");
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(SCANS_UPDATED_EVENT));
+  }
+}
+
+export interface DashboardSyncPayload {
+  summary: DashboardSummary;
+  alerts: SecurityAlert[];
+  networkEvents: NetworkEvent[];
+  threatIntel: ThreatItem[];
+  phishingScans: PhishingScan[];
+  malwareScans: MalwareScan[];
+  emailScans: import("../types").EmailAnalysisResult[];
+}
+
+// Unified single-request Dashboard Sync
+export async function fetchDashboardSync(
+  userEmail?: string,
+  bypassCache = false,
+  signal?: AbortSignal
+): Promise<DashboardSyncPayload> {
+  const query = userEmail ? `?userEmail=${encodeURIComponent(userEmail)}` : "";
+  const data = await safeFetchJson<DashboardSyncPayload>(`/api/dashboard/sync${query}`, {
+    bypassCache,
+    ttlMs: 25_000,
+    signal,
   });
 
-  if (!res.ok) {
-    const errorText = await res.text();
-    let errorMsg = `Request failed (${res.status})`;
-    try {
-      const parsed = JSON.parse(errorText);
-      if (parsed.error?.message) errorMsg = parsed.error.message;
-      else if (parsed.message) errorMsg = parsed.message;
-    } catch {}
-    throw new Error(errorMsg);
+  if (data && typeof data === "object") {
+    apiClient.primeCache(`/api/dashboard/summary${query}`, data.summary, 25_000);
+    apiClient.primeCache("/api/alerts", data.alerts, 25_000);
+    apiClient.primeCache("/api/network/events", data.networkEvents, 25_000);
+    apiClient.primeCache("/api/threat-intel", data.threatIntel, 25_000);
+    if (userEmail) {
+      apiClient.primeCache(`/api/phishing/history${query}`, data.phishingScans, 25_000);
+      apiClient.primeCache(`/api/malware/history${query}`, data.malwareScans, 25_000);
+      apiClient.primeCache(`/api/email/history${query}`, data.emailScans, 25_000);
+    }
   }
 
-  const json = await res.json();
-  if (json && typeof json === "object" && "data" in json) {
-    return json.data as T;
-  }
-  return json as T;
+  return data;
 }
 
 // Dashboard
-export async function fetchDashboardSummary(): Promise<DashboardSummary> {
-  return safeFetchJson<DashboardSummary>("/api/dashboard/summary");
+export async function fetchDashboardSummary(userEmail?: string, signal?: AbortSignal): Promise<DashboardSummary> {
+  const query = userEmail ? `?userEmail=${encodeURIComponent(userEmail)}` : "";
+  return safeFetchJson<DashboardSummary>(`/api/dashboard/summary${query}`, { signal });
 }
 
 // Alerts
-export async function fetchAlerts(): Promise<SecurityAlert[]> {
-  return safeFetchJson<SecurityAlert[]>("/api/alerts");
+export async function fetchAlerts(signal?: AbortSignal): Promise<SecurityAlert[]> {
+  return safeFetchJson<SecurityAlert[]>("/api/alerts", { signal });
 }
 
 export async function acknowledgeAlert(id: string): Promise<SecurityAlert> {
-  return safeFetchJson<SecurityAlert>(`/api/alerts/${id}/acknowledge`, { method: "POST" });
-}
-
-// Network Telemetry
-export async function fetchNetworkEvents(): Promise<NetworkEvent[]> {
-  return safeFetchJson<NetworkEvent[]>("/api/network/events");
-}
-
-export async function fetchNetworkSummary(): Promise<any> {
-  return safeFetchJson<any>("/api/network/summary");
-}
-
-export async function runSpeedTestPing(): Promise<{ ping: number }> {
-  return safeFetchJson<{ ping: number }>("/api/speedtest/ping");
-}
-
-export async function runSpeedTestDownload(): Promise<{ download: number }> {
-  return safeFetchJson<{ download: number }>("/api/speedtest/download");
-}
-
-export async function runSpeedTestUpload(sizeKb: number = 256): Promise<{ upload: number }> {
-  return safeFetchJson<{ upload: number }>("/api/speedtest/upload", {
+  return safeFetchJson<SecurityAlert>(`/api/alerts/${encodeURIComponent(id)}/acknowledge`, {
     method: "POST",
-    body: JSON.stringify({ sizeKb }),
+    invalidatePrefixes: ["/api/alerts", "/api/dashboard"],
   });
 }
 
+// Network Telemetry
+export async function fetchNetworkEvents(signal?: AbortSignal): Promise<NetworkEvent[]> {
+  return safeFetchJson<NetworkEvent[]>("/api/network/events", { signal });
+}
+
+export async function fetchNetworkSummary(signal?: AbortSignal): Promise<any> {
+  return safeFetchJson<any>("/api/network/summary", { signal });
+}
+
+export async function fetchNetworkTelemetry(
+  windowRange: "5m" | "15m" | "1h" = "15m",
+  endpointId = "all",
+  userEmail?: string,
+  bypassCache = false,
+  signal?: AbortSignal
+): Promise<any> {
+  const params = new URLSearchParams({ window: windowRange, endpointId });
+  const headers: Record<string, string> = {};
+  if (userEmail) headers["X-User-Email"] = userEmail;
+  return safeFetchJson<any>(`/api/network/telemetry?${params.toString()}`, {
+    headers,
+    bypassCache,
+    ttlMs: 10_000,
+    signal,
+  });
+}
+
+export async function recordSpeedTestResult(payload: {
+  provider: "local" | "cloudflare";
+  downloadMbps: number;
+  uploadMbps: number;
+  peakDownloadMbps?: number;
+  peakUploadMbps?: number;
+  pingMs: number;
+  jitterMs: number;
+}): Promise<any> {
+  return safeFetchJson<any>("/api/network/speedtest/record", {
+    method: "POST",
+    body: JSON.stringify(payload),
+    invalidatePrefixes: ["/api/network"],
+  });
+}
+
+export async function acknowledgeNetworkAnomaly(id: string, userEmail: string): Promise<any> {
+  return safeFetchJson<any>(`/api/network/anomalies/${encodeURIComponent(id)}/acknowledge`, {
+    method: "POST",
+    headers: { "X-User-Email": userEmail },
+    body: JSON.stringify({ userEmail }),
+    invalidatePrefixes: ["/api/network", "/api/alerts", "/api/dashboard"],
+  });
+}
+
+export async function updateNetworkThresholds(
+  thresholds: { egressCapMbps?: number; stdDevMultiplier?: number; watchedPorts?: number[] },
+  userEmail: string
+): Promise<any> {
+  return safeFetchJson<any>("/api/network/thresholds", {
+    method: "PATCH",
+    headers: { "X-User-Email": userEmail },
+    body: JSON.stringify({ ...thresholds, userEmail }),
+    invalidatePrefixes: ["/api/network"],
+  });
+}
+
+export async function toggleNetworkDemoMode(
+  enabled: boolean,
+  userEmail: string
+): Promise<{ demoMode: boolean; snapshot?: any }> {
+  return safeFetchJson<{ demoMode: boolean; snapshot?: any }>("/api/network/demo-mode", {
+    method: "POST",
+    headers: { "X-User-Email": userEmail },
+    body: JSON.stringify({ enabled, userEmail }),
+    invalidatePrefixes: ["/api/network"],
+  });
+}
+
+export async function reportNetworkIoc(ip: string, reason: string, userEmail: string): Promise<any> {
+  return safeFetchJson<any>("/api/network/report-ioc", {
+    method: "POST",
+    headers: { "X-User-Email": userEmail },
+    body: JSON.stringify({ ip, reason, userEmail }),
+    invalidatePrefixes: ["/api/threat-intel", "/api/network"],
+  });
+}
+
+export { runRealSpeedTest } from "./speedTest";
+export type { SpeedTestPhase, SpeedTestProgress, SpeedTestResult, SpeedTestSample } from "./speedTest";
+
 // Threat Intel
-export async function fetchThreatIntel(): Promise<ThreatItem[]> {
-  return safeFetchJson<ThreatItem[]>("/api/threat-intel");
+export async function fetchThreatIntel(signal?: AbortSignal, bypassCache = false): Promise<ThreatItem[]> {
+  return safeFetchJson<ThreatItem[]>("/api/threat-intel", { signal, bypassCache });
 }
 
 export async function refreshThreatIntel(): Promise<ThreatItem[]> {
   return safeFetchJson<ThreatItem[]>("/api/threat-intel/refresh", { method: "POST" });
 }
 
-export async function getVirusTotalStatus(): Promise<any> {
-  return safeFetchJson<any>("/api/threat-intel/virustotal-status");
+export async function getVirusTotalStatus(signal?: AbortSignal): Promise<any> {
+  return safeFetchJson<any>("/api/threat-intel/virustotal-status", { signal });
+}
+
+export async function fetchThreatSourcesStatus(signal?: AbortSignal): Promise<any> {
+  return safeFetchJson<any>("/api/threat-intelligence/sources-status", { signal });
 }
 
 // Phishing Detection
@@ -96,25 +203,37 @@ export async function analyzePhishingUrl(url: string, userEmail?: string): Promi
   });
 }
 
-export async function fetchPhishingHistory(email?: string): Promise<PhishingScan[]> {
+export async function fetchPhishingHistory(email?: string, signal?: AbortSignal): Promise<PhishingScan[]> {
   const query = email ? `?userEmail=${encodeURIComponent(email)}` : "";
-  return safeFetchJson<PhishingScan[]>(`/api/phishing/history${query}`);
+  return safeFetchJson<PhishingScan[]>(`/api/phishing/history${query}`, { signal });
 }
 
-export async function fetchPhishGuardStatus(): Promise<any> {
-  return safeFetchJson<any>("/api/phishing/engine-status");
+export async function deletePhishingScan(id: string, email: string): Promise<any> {
+  return safeFetchJson<any>(`/api/phishing/history/${encodeURIComponent(id)}?userEmail=${encodeURIComponent(email)}`, {
+    method: "DELETE",
+  });
 }
 
-export async function fetchCrowdsourcedThreats(): Promise<CrowdsourcedThreat[]> {
-  return safeFetchJson<CrowdsourcedThreat[]>("/api/phishing/crowdsourced");
+export async function clearPhishingHistory(email: string): Promise<any> {
+  return safeFetchJson<any>(`/api/phishing/history?userEmail=${encodeURIComponent(email)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function fetchPhishGuardStatus(signal?: AbortSignal): Promise<any> {
+  return safeFetchJson<any>("/api/phishing/engine-status", { signal, ttlMs: 60_000 });
+}
+
+export async function fetchCrowdsourcedThreats(signal?: AbortSignal): Promise<CrowdsourcedThreat[]> {
+  return safeFetchJson<CrowdsourcedThreat[]>("/api/phishing/crowdsourced", { signal });
 }
 
 export async function verifyCrowdsourcedThreat(id: string): Promise<any> {
-  return safeFetchJson<any>(`/api/phishing/crowdsourced/${id}/verify`, { method: "POST" });
+  return safeFetchJson<any>(`/api/phishing/crowdsourced/${encodeURIComponent(id)}/verify`, { method: "POST" });
 }
 
 export async function discardCrowdsourcedThreat(id: string): Promise<any> {
-  return safeFetchJson<any>(`/api/phishing/crowdsourced/${id}/discard`, { method: "POST" });
+  return safeFetchJson<any>(`/api/phishing/crowdsourced/${encodeURIComponent(id)}/discard`, { method: "POST" });
 }
 
 // Malware Analysis
@@ -130,9 +249,21 @@ export async function scanMalwareFile(
   });
 }
 
-export async function fetchMalwareHistory(email?: string): Promise<MalwareScan[]> {
+export async function fetchMalwareHistory(email?: string, signal?: AbortSignal): Promise<MalwareScan[]> {
   const query = email ? `?userEmail=${encodeURIComponent(email)}` : "";
-  return safeFetchJson<MalwareScan[]>(`/api/malware/history${query}`);
+  return safeFetchJson<MalwareScan[]>(`/api/malware/history${query}`, { signal });
+}
+
+export async function deleteMalwareScan(id: string, email: string): Promise<any> {
+  return safeFetchJson<any>(`/api/malware/history/${encodeURIComponent(id)}?userEmail=${encodeURIComponent(email)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function clearMalwareHistory(email: string): Promise<any> {
+  return safeFetchJson<any>(`/api/malware/history?userEmail=${encodeURIComponent(email)}`, {
+    method: "DELETE",
+  });
 }
 
 // Vulnerability Scanner
@@ -141,13 +272,13 @@ export async function runVulnerabilityScan(): Promise<VulnerabilityAsset[]> {
 }
 
 // Settings & Webhooks
-export async function fetchSettings(): Promise<any> {
-  return safeFetchJson<any>("/api/settings");
+export async function fetchSettings(signal?: AbortSignal): Promise<any> {
+  return safeFetchJson<any>("/api/settings", { signal });
 }
 
 export async function updateSettings(settings: any): Promise<any> {
   return safeFetchJson<any>("/api/settings", {
-    method: "POST",
+    method: "PUT",
     body: JSON.stringify(settings),
   });
 }
@@ -164,6 +295,7 @@ export async function registerWithServerApi(name: string, email: string, passwor
   return safeFetchJson<any>("/api/auth/register", {
     method: "POST",
     body: JSON.stringify({ name, email, password }),
+    allowDuringCooldown: true,
   });
 }
 
@@ -171,6 +303,7 @@ export async function loginWithServerApi(email: string, password: string): Promi
   return safeFetchJson<any>("/api/auth/login", {
     method: "POST",
     body: JSON.stringify({ email, password }),
+    allowDuringCooldown: true,
   });
 }
 
@@ -183,6 +316,7 @@ export async function sendAuthOtp(
     {
       method: "POST",
       body: JSON.stringify({ email, purpose }),
+      allowDuringCooldown: true,
     }
   );
 }
@@ -197,27 +331,97 @@ export async function verifyAuthOtp(
     {
       method: "POST",
       body: JSON.stringify({ email, otpCode, purpose }),
+      allowDuringCooldown: true,
     }
   );
 }
 
 export async function deleteAccountApi(email: string): Promise<any> {
-  return safeFetchJson<any>("/api/auth/delete-account", {
-    method: "POST",
-    body: JSON.stringify({ email }),
-  });
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+  try {
+    return await safeFetchJson<any>("/api/auth/delete-account", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+      signal: controller.signal,
+      allowDuringCooldown: true,
+    });
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
 }
 
 // Quick Scan
-export async function runQuickScan(query: string, typeHint?: string): Promise<QuickScanResult> {
+export async function runQuickScan(query: string, typeHint?: string, userEmail?: string): Promise<QuickScanResult> {
   return safeFetchJson<QuickScanResult>("/api/quick-scan", {
     method: "POST",
-    body: JSON.stringify({ query, typeHint }),
+    body: JSON.stringify({ query, typeHint, userEmail }),
   });
 }
 
 // Clear History & Cache
-export async function clearAllHistory(): Promise<any> {
-  return safeFetchJson<any>("/api/history", { method: "DELETE" });
+export async function clearAllHistory(userEmail?: string): Promise<any> {
+  const query = userEmail ? `?userEmail=${encodeURIComponent(userEmail)}` : "";
+  return safeFetchJson<any>(`/api/history${query}`, { method: "DELETE" });
 }
 
+// Email Phishing Analyzer
+export async function analyzeEmailApi(rawEmail: string, filename: string, userEmail?: string): Promise<import("../types").EmailAnalysisResult> {
+  return safeFetchJson<import("../types").EmailAnalysisResult>("/api/email/analyze", {
+    method: "POST",
+    body: JSON.stringify({ rawEmail, filename, userEmail }),
+  });
+}
+
+export async function fetchEmailHistory(userEmail?: string, signal?: AbortSignal): Promise<import("../types").EmailAnalysisResult[]> {
+  const query = userEmail ? `?userEmail=${encodeURIComponent(userEmail)}` : "";
+  return safeFetchJson<import("../types").EmailAnalysisResult[]>(`/api/email/history${query}`, { signal });
+}
+
+export async function deleteEmailScan(id: string, email: string): Promise<any> {
+  return safeFetchJson<any>(`/api/email/history/${encodeURIComponent(id)}?userEmail=${encodeURIComponent(email)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function clearEmailHistory(email: string): Promise<any> {
+  return safeFetchJson<any>(`/api/email/history?userEmail=${encodeURIComponent(email)}`, {
+    method: "DELETE",
+  });
+}
+
+// Automated Live Feed Ingestion Pipeline
+export async function fetchPipelineStatus(signal?: AbortSignal): Promise<import("../types").PipelineStatus> {
+  return safeFetchJson<import("../types").PipelineStatus>("/api/threat-intelligence/pipeline-status", { signal });
+}
+
+export async function runPipelineNow(): Promise<{ addedCount: number; items: ThreatItem[]; status: import("../types").PipelineStatus }> {
+  return safeFetchJson<{ addedCount: number; items: ThreatItem[]; status: import("../types").PipelineStatus }>(
+    "/api/threat-intelligence/pipeline/run",
+    { method: "POST" }
+  );
+}
+
+export async function updatePipelineConfig(config: { enabled?: boolean; intervalMinutes?: number }): Promise<import("../types").PipelineStatus> {
+  return safeFetchJson<import("../types").PipelineStatus>("/api/threat-intelligence/pipeline/config", {
+    method: "POST",
+    body: JSON.stringify(config),
+    invalidatePrefixes: ["/api/threat-intelligence/pipeline-status"],
+  });
+}
+
+// Browser Extension Helpers
+export async function fetchExtensionFiles(browser: "chromium" | "firefox", signal?: AbortSignal): Promise<{
+  browser: string;
+  serverOrigin: string;
+  files: import("../types").ExtensionFileEntry[];
+}> {
+  return safeFetchJson(`/api/extension/files?browser=${browser}`, { signal });
+}
+
+export async function checkExtensionUrl(url: string): Promise<import("../types").ExtensionCheckResult> {
+  return safeFetchJson<import("../types").ExtensionCheckResult>("/api/extension/check-url", {
+    method: "POST",
+    body: JSON.stringify({ url }),
+  });
+}

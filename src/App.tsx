@@ -8,18 +8,28 @@ import VulnerabilityScannerView from "./components/VulnerabilityScannerView";
 import NetworkView from "./components/NetworkView";
 import ThreatIntelView from "./components/ThreatIntelView";
 import AlertsView from "./components/AlertsView";
-import HistoryView from "./components/HistoryView";
 import SettingsView from "./components/SettingsView";
-import { DashboardSummary, SecurityAlert, NetworkEvent, ThreatItem } from "./types";
-import { fetchDashboardSummary, fetchAlerts, fetchNetworkEvents, fetchThreatIntel } from "./services/api";
-import { AuthProvider } from "./context/AuthContext";
+import EmailPhishingView from "./components/EmailPhishingView";
+import { DashboardSummary, SecurityAlert, NetworkEvent, ThreatItem, PhishingScan, MalwareScan, EmailAnalysisResult } from "./types";
+import {
+  fetchDashboardSync,
+  SCANS_UPDATED_EVENT,
+} from "./services/api";
+import { usePolledResource, broadcastTabSnapshot } from "./hooks/usePolledResource";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 function MainApp() {
+  const { user, loading: authLoading } = useAuth();
+  const userEmail = user?.email || "";
   const [activeTab, setActiveTab] = useState("dashboard");
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [alerts, setAlerts] = useState<SecurityAlert[]>([]);
   const [networkEvents, setNetworkEvents] = useState<NetworkEvent[]>([]);
   const [threatIntel, setThreatIntel] = useState<ThreatItem[]>([]);
+  const [phishingScans, setPhishingScans] = useState<PhishingScan[]>([]);
+  const [malwareScans, setMalwareScans] = useState<MalwareScan[]>([]);
+  const [emailScans, setEmailScans] = useState<EmailAnalysisResult[]>([]);
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem("cybershield_theme");
@@ -40,11 +50,17 @@ function MainApp() {
         document.documentElement.classList.add("dark");
         document.body.classList.add("dark");
         document.documentElement.setAttribute("data-theme", "dark");
+        document.documentElement.style.backgroundColor = "#030303";
+        document.body.style.backgroundColor = "#030303";
+        document.body.style.color = "#f4f4f5";
         localStorage.setItem("cybershield_theme", "dark");
       } else {
         document.documentElement.classList.remove("dark");
         document.body.classList.remove("dark");
         document.documentElement.setAttribute("data-theme", "light");
+        document.documentElement.style.backgroundColor = "#f4f4f5";
+        document.body.style.backgroundColor = "#f4f4f5";
+        document.body.style.color = "#18181b";
         localStorage.setItem("cybershield_theme", "light");
       }
     } catch (e) {
@@ -52,37 +68,71 @@ function MainApp() {
     }
   }, [isDarkMode]);
 
-  const loadAppData = async () => {
-    try {
-      const [sumRes, alertRes, netRes, tiRes] = await Promise.allSettled([
-        fetchDashboardSummary(),
-        fetchAlerts(),
-        fetchNetworkEvents(),
-        fetchThreatIntel(),
-      ]);
-
-      if (sumRes.status === "fulfilled" && sumRes.value) {
-        setSummary(sumRes.value);
-      }
-      if (alertRes.status === "fulfilled" && alertRes.value) {
-        setAlerts(alertRes.value);
-      }
-      if (netRes.status === "fulfilled" && netRes.value) {
-        setNetworkEvents(netRes.value);
-      }
-      if (tiRes.status === "fulfilled" && tiRes.value) {
-        setThreatIntel(tiRes.value);
-      }
-    } catch (err) {
-      console.warn("App data synchronization notice:", err);
+  const applyDashboardData = (data: any) => {
+    if (!data || typeof data !== "object") return;
+    if (data.summary && typeof data.summary === "object") {
+      setSummary(data.summary);
+    }
+    if (Array.isArray(data.alerts)) {
+      setAlerts(data.alerts);
+    }
+    if (Array.isArray(data.networkEvents)) {
+      setNetworkEvents(data.networkEvents);
+    }
+    if (Array.isArray(data.threatIntel)) {
+      setThreatIntel(data.threatIntel);
+    }
+    if (userEmail) {
+      setPhishingScans(Array.isArray(data.phishingScans) ? data.phishingScans : []);
+      setMalwareScans(Array.isArray(data.malwareScans) ? data.malwareScans : []);
+      setEmailScans(Array.isArray(data.emailScans) ? data.emailScans : []);
+    } else {
+      setPhishingScans([]);
+      setMalwareScans([]);
+      setEmailScans([]);
     }
   };
 
+  const syncChannel = userEmail ? `dashboard_sync:${userEmail.toLowerCase()}` : "dashboard_sync:anon";
+
+  usePolledResource({
+    channel: syncChannel,
+    enabled: !authLoading,
+    intervalMs: 120_000,
+    fetchImmediate: true,
+    fetcher: (signal) => fetchDashboardSync(userEmail || undefined, false, signal),
+    onData: (data) => applyDashboardData(data),
+  });
+
   useEffect(() => {
-    loadAppData();
-    const interval = setInterval(loadAppData, 10000);
-    return () => clearInterval(interval);
-  }, []);
+    if (authLoading) return;
+    let debounceTimer: number | undefined;
+    let activeAbort: AbortController | null = null;
+
+    const handleScansUpdated = () => {
+      if (debounceTimer !== undefined) window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => {
+        activeAbort?.abort();
+        const controller = new AbortController();
+        activeAbort = controller;
+        fetchDashboardSync(userEmail || undefined, true, controller.signal)
+          .then((data) => {
+            if (!controller.signal.aborted && data) {
+              applyDashboardData(data);
+              broadcastTabSnapshot(syncChannel, data);
+            }
+          })
+          .catch(() => {});
+      }, 250);
+    };
+
+    window.addEventListener(SCANS_UPDATED_EVENT, handleScansUpdated);
+    return () => {
+      activeAbort?.abort();
+      if (debounceTimer !== undefined) window.clearTimeout(debounceTimer);
+      window.removeEventListener(SCANS_UPDATED_EVENT, handleScansUpdated);
+    };
+  }, [userEmail, authLoading, syncChannel]);
 
   const criticalAlertsCount = alerts.filter(
     (a) => !a.acknowledged && (a.severity === "CRITICAL" || a.severity === "HIGH")
@@ -107,21 +157,32 @@ function MainApp() {
           alerts={alerts}
           networkEvents={networkEvents}
           threatIntel={threatIntel}
+          phishingScans={phishingScans}
+          malwareScans={malwareScans}
+          emailScans={emailScans}
           onNavigate={setActiveTab}
-          onOpenQuickScan={() => setActiveTab("phishing")}
+          onOpenQuickScan={() => window.dispatchEvent(new CustomEvent('open-quick-scan'))}
         />
       )}
       {activeTab === "phishing" && <PhishingView />}
+      {activeTab === "emailPhishing" && <EmailPhishingView />}
       {activeTab === "malware" && <MalwareView />}
       {activeTab === "vulnerabilityScanner" && <VulnerabilityScannerView />}
-      {activeTab === "network" && <NetworkView />}
+      {activeTab === "network" && (
+        <NetworkView
+          onScanInThreatIntel={(ip) => {
+            setSearchQuery(ip);
+            setActiveTab("threatIntel");
+          }}
+        />
+      )}
       {activeTab === "threatIntel" && <ThreatIntelView searchQuery={searchQuery} />}
       {activeTab === "alerts" && <AlertsView />}
-      {activeTab === "history" && <HistoryView />}
-      {activeTab === "settings" && (
-        <SettingsView 
-          isDarkMode={isDarkMode} 
-          onToggleTheme={() => setIsDarkMode((prev) => !prev)} 
+      {(activeTab === "settings" || activeTab === "extension") && (
+        <SettingsView
+          isDarkMode={isDarkMode}
+          onToggleTheme={() => setIsDarkMode((prev) => !prev)}
+          initialSection={activeTab === "extension" ? "extension" : "general"}
         />
       )}
     </Layout>
@@ -130,8 +191,10 @@ function MainApp() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <MainApp />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <MainApp />
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }

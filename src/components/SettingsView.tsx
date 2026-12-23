@@ -1,15 +1,17 @@
-import React, { useState } from "react";
-import { Settings, Sun, Moon, Palette } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Settings, Sun, Moon, Palette, Puzzle } from "lucide-react";
 import { clearAllHistory } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import AuthModal from "./AuthModal";
+import ExtensionView from "./ExtensionView";
 
 interface SettingsViewProps {
   isDarkMode?: boolean;
   onToggleTheme?: () => void;
+  initialSection?: "general" | "extension";
 }
 
-export default function SettingsView({ isDarkMode = true, onToggleTheme }: SettingsViewProps) {
+export default function SettingsView({ isDarkMode = true, onToggleTheme, initialSection = "general" }: SettingsViewProps) {
   const { 
     user, 
     isAdmin, 
@@ -18,13 +20,20 @@ export default function SettingsView({ isDarkMode = true, onToggleTheme }: Setti
     deleteCurrentAccount
   } = useAuth();
 
+  const [activeSection, setActiveSection] = useState<"general" | "extension">(initialSection);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [purging, setPurging] = useState(false);
-  
+
+  useEffect(() => {
+    setActiveSection(initialSection);
+  }, [initialSection]);
+
   // Account deletion state
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [needsPasswordReauth, setNeedsPasswordReauth] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
 
   const handleClearCache = async () => {
     if (!isAdmin) {
@@ -46,14 +55,20 @@ export default function SettingsView({ isDarkMode = true, onToggleTheme }: Setti
   };
 
   const handleDeleteAccountConfirm = async () => {
+    if (deleting) return;
     setDeleteError(null);
     setDeleting(true);
     try {
-      await deleteCurrentAccount();
+      await deleteCurrentAccount(needsPasswordReauth ? deletePassword : undefined);
       setShowDeleteModal(false);
-      alert("Your account has been deleted successfully.");
+      setNeedsPasswordReauth(false);
+      setDeletePassword("");
     } catch (e: any) {
       setDeleteError(e.message || "Failed to delete account. Please re-authenticate and try again.");
+      const isPasswordProvider = user?.providerData?.some((p) => p.providerId === "password") ?? false;
+      if (e?.code === "auth/requires-recent-login" && isPasswordProvider) {
+        setNeedsPasswordReauth(true);
+      }
     } finally {
       setDeleting(false);
     }
@@ -79,24 +94,50 @@ export default function SettingsView({ isDarkMode = true, onToggleTheme }: Setti
 
             {deleteError && (
               <div className="p-3 bg-rose-950/40 border border-rose-800/60 rounded text-xs text-rose-300">
-                <span className="font-bold">[Error]</span> {deleteError}
+                {deleteError}
+              </div>
+            )}
+
+            {needsPasswordReauth && (
+              <div className="space-y-1.5">
+                <label className="block text-[10px] text-zinc-400 font-mono uppercase">
+                  Confirm Current Password
+                </label>
+                <input
+                  type="password"
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-rose-500 font-mono"
+                />
               </div>
             )}
 
             <div className="flex gap-2 pt-2">
               <button
-                onClick={() => setShowDeleteModal(false)}
+                onClick={() => {
+                  setDeleteError(null);
+                  setNeedsPasswordReauth(false);
+                  setDeletePassword("");
+                  setShowDeleteModal(false);
+                }}
                 disabled={deleting}
-                className="flex-1 py-2 px-3 bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 rounded text-xs font-medium transition-colors cursor-pointer"
+                className="flex-1 py-2 px-3 bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 rounded text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDeleteAccountConfirm}
-                disabled={deleting}
-                className="flex-1 py-2 px-3 bg-rose-600 hover:bg-rose-500 text-white rounded text-xs font-bold transition-colors cursor-pointer"
+                disabled={deleting || (needsPasswordReauth && !deletePassword)}
+                className="flex-1 py-2 px-3 bg-rose-600 hover:bg-rose-500 text-white rounded text-xs font-bold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <span>{deleting ? "Deleting..." : "Confirm Delete"}</span>
+                <span>
+                  {deleting
+                    ? "Deleting..."
+                    : needsPasswordReauth
+                    ? "Verify & Delete"
+                    : "Confirm Delete"}
+                </span>
               </button>
             </div>
           </div>
@@ -140,6 +181,37 @@ export default function SettingsView({ isDarkMode = true, onToggleTheme }: Setti
         </div>
       </div>
 
+      {/* Settings Sub-Navigation */}
+      <div className="flex flex-wrap gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveSection("general")}
+          className={`px-4 py-2 rounded-lg text-xs font-mono font-bold flex items-center space-x-2 transition-colors cursor-pointer ${
+            activeSection === "general"
+              ? "bg-emerald-600 text-white"
+              : "bg-zinc-100 dark:bg-[#141414] text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100"
+          }`}
+        >
+          <Settings size={14} />
+          <span>General &amp; Identity</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection("extension")}
+          className={`px-4 py-2 rounded-lg text-xs font-mono font-bold flex items-center space-x-2 transition-colors cursor-pointer ${
+            activeSection === "extension"
+              ? "bg-emerald-600 text-white"
+              : "bg-zinc-100 dark:bg-[#141414] text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100"
+          }`}
+        >
+          <Puzzle size={14} />
+          <span>Browser Extension</span>
+        </button>
+      </div>
+
+      {activeSection === "extension" ? (
+        <ExtensionView />
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Authentication & Access Card */}
         <div className="p-6 rounded-md bg-white dark:bg-[#111111] border border-zinc-200 dark:border-zinc-800 space-y-4 flex flex-col">
@@ -228,7 +300,10 @@ export default function SettingsView({ isDarkMode = true, onToggleTheme }: Setti
                 </div>
                 {user ? (
                   <button
-                    onClick={() => setShowDeleteModal(true)}
+                    onClick={() => {
+                      setDeleteError(null);
+                      setShowDeleteModal(true);
+                    }}
                     className="shrink-0 px-3 py-1.5 rounded bg-rose-950/30 hover:bg-rose-900/50 border border-rose-900/50 text-rose-400 text-xs font-bold transition-colors cursor-pointer"
                   >
                     Delete Account
@@ -375,6 +450,7 @@ export default function SettingsView({ isDarkMode = true, onToggleTheme }: Setti
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

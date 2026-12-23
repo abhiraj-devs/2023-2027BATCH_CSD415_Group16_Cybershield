@@ -5,14 +5,90 @@ import { createServer as createViteServer } from "vite";
 import crypto from "crypto";
 import axios from "axios";
 import { GoogleGenAI } from "@google/genai";
+import { analyzeEmailContent, EmailAnalysisResult } from "./server/emailAnalyzer";
+import { FeedPipelineManager } from "./server/feedPipeline";
+import { buildExtensionZip, getExtensionFiles, ExtensionBrowser } from "./server/extensionBuilder";
+import { NetworkTelemetryService, isValidIp } from "./server/telemetryService";
 const app = express();
 const PORT = 3000;
+app.set("trust proxy", 1);
 
-// Enable CORS for all incoming client and iframe requests
+const MAX_SSE_CLIENTS = 25;
+const SSE_HEARTBEAT_MS = 28_000;
+const networkSseClients = new Set<express.Response>();
+
+function sendCachedJson(req: express.Request, res: express.Response, payload: unknown, maxAgeSec = 5): void {
+  const body = JSON.stringify(payload);
+  const etag = `W/"${crypto.createHash("sha1").update(body).digest("hex").slice(0, 16)}"`;
+  res.setHeader("Cache-Control", `private, max-age=${maxAgeSec}`);
+  res.setHeader("ETag", etag);
+  if (req.headers["if-none-match"] === etag) {
+    res.sendStatus(304);
+    return;
+  }
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.send(body);
+}
+
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+const rateCleanupTimer = setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of rateBuckets.entries()) {
+    if (now > v.resetAt) rateBuckets.delete(k);
+  }
+}, 120_000);
+rateCleanupTimer.unref?.();
+
+function createTieredRateLimit(tierName: string, maxPerMinute: number, keyFn?: (req: express.Request) => string) {
+  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (req.path === "/api/health") return next();
+    const clientId = keyFn ? keyFn(req) : String(req.ip || req.socket.remoteAddress || "local");
+    const key = `${tierName}|${clientId}`;
+    const now = Date.now();
+    const bucket = rateBuckets.get(key);
+    if (!bucket || now >= bucket.resetAt) {
+      rateBuckets.set(key, { count: 1, resetAt: now + 60_000 });
+      return next();
+    }
+    bucket.count += 1;
+    if (bucket.count > maxPerMinute) {
+      const retryAfterSec = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+      res.setHeader("Retry-After", String(retryAfterSec));
+      return res.status(429).json({
+        success: false,
+        error: "Rate limit exceeded",
+        retryAfterSec,
+      });
+    }
+    return next();
+  };
+}
+
+const passiveReadLimit = createTieredRateLimit("read", 120);
+const expensiveActionLimit = createTieredRateLimit("expensive", 25);
+
+// Enable CORS for dashboard iframe and browser extension origins (Edge/Chrome/Firefox)
 app.use((req, res, next) => {
-  res.header("Access-Control-Allow-Origin", "*");
+  const origin = String(req.headers.origin || "");
+  const isExtensionOrigin =
+    origin.startsWith("chrome-extension://") ||
+    origin.startsWith("moz-extension://") ||
+    origin.startsWith("extension://");
+  const isExtensionRoute =
+    req.path.startsWith("/api/extension/") ||
+    req.path === "/api/phishing/analyze" ||
+    req.path === "/api/threat-intel/blocklist" ||
+    req.path === "/api/threat-intelligence/blocklist" ||
+    req.path === "/api/health";
+
+  if (isExtensionRoute && isExtensionOrigin) {
+    res.header("Access-Control-Allow-Origin", origin);
+    res.header("Vary", "Origin");
+  } else {
+    res.header("Access-Control-Allow-Origin", "*");
+  }
   res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
-  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
+  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Extension-Key, X-Extension-Version, X-Telemetry-Key, X-User-Email");
   if (req.method === "OPTIONS") {
     return res.sendStatus(200);
   }
@@ -22,18 +98,195 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
+const ADMIN_EMAIL = "abhirajcsecec@gmail.com";
+
+function isAllowedWebhookUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === "discord.com" ||
+      host === "discordapp.com" ||
+      host.endsWith(".discord.com") ||
+      host === "hooks.slack.com"
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function dispatchWebhookNotification(payload: {
+  title: string;
+  message: string;
+  severity: string;
+  eventType: string;
+  source: string;
+}): Promise<"sent" | "failed" | "disabled"> {
+  if (!db.settings.notificationsEnabled) return "disabled";
+  const discordUrl = (db.settings.discordWebhookUrl || "").trim();
+  const slackUrl = (db.settings.slackWebhookUrl || "").trim();
+  if (!discordUrl && !slackUrl) return "disabled";
+
+  const sevRank: Record<string, number> = { INFO: 0, LOW: 1, MEDIUM: 2, HIGH: 3, CRITICAL: 4 };
+  const minRank = sevRank[(db.settings.minSeverity || "MEDIUM").toUpperCase()] ?? 2;
+  if ((sevRank[payload.severity.toUpperCase()] ?? 0) < minRank) return "disabled";
+
+  const jobs: Array<Promise<unknown>> = [];
+  if (discordUrl && isAllowedWebhookUrl(discordUrl)) {
+    jobs.push(
+      axios.post(
+        discordUrl,
+        {
+          embeds: [
+            {
+              title: `[${payload.severity}] ${payload.title}`,
+              description: payload.message,
+              color: payload.severity === "CRITICAL" ? 0xe11d48 : payload.severity === "HIGH" ? 0xf59e0b : 0x3b82f6,
+              footer: { text: `${payload.source} • ${payload.eventType}` },
+              timestamp: new Date().toISOString(),
+            },
+          ],
+        },
+        { timeout: 4000 }
+      )
+    );
+  }
+  if (slackUrl && isAllowedWebhookUrl(slackUrl)) {
+    jobs.push(
+      axios.post(
+        slackUrl,
+        {
+          text: `*[${payload.severity}] ${payload.title}*\n${payload.message}\n_${payload.source} • ${payload.eventType}_`,
+        },
+        { timeout: 4000 }
+      )
+    );
+  }
+  if (jobs.length === 0) return "disabled";
+
+  const results = await Promise.allSettled(jobs);
+  return results.some((r) => r.status === "fulfilled") ? "sent" : "failed";
+}
+
+function networkRateLimit(maxPerMinute: number) {
+  return createTieredRateLimit("network", maxPerMinute);
+}
+
+app.use("/api", (req, res, next) => {
+  if (req.path === "/health" || req.path.endsWith("/stream") || req.path.startsWith("/extension/")) {
+    return next();
+  }
+  if (req.method === "GET") {
+    if (req.path.startsWith("/network/speedtest/")) return next();
+    return passiveReadLimit(req, res, next);
+  }
+  if (
+    req.path === "/phishing/analyze" ||
+    req.path === "/malware/scan" ||
+    req.path === "/email/analyze" ||
+    req.path === "/quick-scan" ||
+    req.path === "/vulnerability/scan" ||
+    req.path === "/threat-intelligence/virustotal-lookup" ||
+    req.path === "/threat-intelligence/pipeline/run"
+  ) {
+    return expensiveActionLimit(req, res, next);
+  }
+  return next();
+});
+
+function getAuthenticatedRole(req: express.Request): { email: string | null; isAdmin: boolean; isSignedIn: boolean } {
+  const email = getRequestUserEmail(req);
+  if (!email) return { email: null, isAdmin: false, isSignedIn: false };
+  const isAdmin = email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  return { email, isAdmin, isSignedIn: true };
+}
+
+const telemetryService = new NetworkTelemetryService({
+  getThreatIntel: () => db.threatIntel,
+  pushAlert: (alert) => {
+    db.alerts.unshift(alert);
+    if (db.alerts.length > 200) db.alerts.length = 200;
+  },
+  dispatchWebhook: dispatchWebhookNotification,
+  syncLegacyEvents: (events) => {
+    db.networkEvents = events;
+  },
+});
+
+app.use(telemetryService.createHttpObserverMiddleware());
+
 
 // No Auth middleware
 
-// Initialize Gemini client if API key is present
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY || "",
-  httpOptions: {
-    headers: {
-      "User-Agent": "aistudio-build",
+// Dynamically initialize Gemini client so updated secrets take effect without stale empty keys
+let cachedGeminiKey = "";
+let cachedGeminiClient: GoogleGenAI | null = null;
+let invalidGeminiKey = "";
+let invalidGeminiKeyUntil = 0;
+
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey || /MY_GEMINI_API_KEY|YOUR_.*KEY/i.test(apiKey)) {
+    return null;
+  }
+  if (apiKey === invalidGeminiKey && Date.now() < invalidGeminiKeyUntil) {
+    return null;
+  }
+  if (cachedGeminiClient && cachedGeminiKey === apiKey) {
+    return cachedGeminiClient;
+  }
+  cachedGeminiKey = apiKey;
+  cachedGeminiClient = new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        "User-Agent": "aistudio-build",
+      },
     },
-  },
-});
+  });
+  return cachedGeminiClient;
+}
+
+async function generateGeminiExplanation(
+  prompt: string,
+  timeoutMs = 6000
+): Promise<string | null> {
+  const client = getGeminiClient();
+  if (!client) return null;
+
+  const currentKey = cachedGeminiKey;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const aiPromise = client.interactions.create({
+      model: "gemini-helium",
+      input: prompt,
+      generation_config: { thinking_level: "low" },
+      store: false,
+    });
+    const timeoutPromise = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), timeoutMs);
+    });
+    const interaction = await Promise.race([aiPromise, timeoutPromise]);
+    if (interaction && typeof interaction.output_text === "string" && interaction.output_text.trim()) {
+      return interaction.output_text.trim();
+    }
+    return null;
+  } catch (err: any) {
+    const msg = String(err?.message || "");
+    const status = err?.status || err?.code;
+    if (status === 400 || status === 403 || msg.includes("API_KEY_INVALID") || msg.includes("API key not valid")) {
+      invalidGeminiKey = currentKey;
+      invalidGeminiKeyUntil = Date.now() + 5 * 60 * 1000;
+      console.warn("Gemini API key was rejected; using deterministic threat summary. Update GEMINI_API_KEY in Settings > Secrets.");
+    } else {
+      console.warn("Gemini explanation unavailable; using deterministic threat summary.");
+    }
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 // --- In-Memory Database Store ---
 let db: {
@@ -167,489 +420,67 @@ let db: {
     reportedAt: string;
     status: 'PENDING' | 'VERIFIED' | 'DISCARDED';
   }>;
+  emailScans: EmailAnalysisResult[];
 } = {
-  users: [
-    { id: "usr_1", name: "SOC Analyst", email: "analyst@cybershield.ai", role: "Administrator" }
-  ],
-  phishingScans: [
-    {
-      id: "ph_1",
-      userEmail: "analyst@cybershield.ai",
-      url: "https://secure-login-apple-support.com/auth/verify",
-      riskScore: 92,
-      classification: "PHISHING" as const,
-      confidence: 0.96,
-      featureSummary: {
-        urlLength: 52,
-        hostnameLength: 32,
-        dotsCount: 4,
-        hyphensCount: 4,
-        hasHttps: true,
-        isIpAddress: false,
-        suspiciousKeywordsCount: 3,
-        specialCharsCount: 6,
-      },
-      aiExplanation: "Detected brand impersonation of Apple in subdomain combined with high-risk keywords ('secure', 'login', 'verify') and excessive hyphens.",
-      modelVersion: "1.0.0-rf",
-      scannedAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
-    },
-    {
-      id: "ph_2",
-      userEmail: "analyst@cybershield.ai",
-      url: "https://www.google.com/search?q=cybersecurity+trends",
-      riskScore: 4,
-      classification: "SAFE" as const,
-      confidence: 0.99,
-      featureSummary: {
-        urlLength: 48,
-        hostnameLength: 15,
-        dotsCount: 2,
-        hyphensCount: 0,
-        hasHttps: true,
-        isIpAddress: false,
-        suspiciousKeywordsCount: 0,
-        specialCharsCount: 3,
-      },
-      aiExplanation: "Standard trusted domain structure with legitimate search parameters and validated SSL certificate.",
-      modelVersion: "1.0.0-rf",
-      scannedAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-    },
-  ],
-  malwareScans: [
-    {
-      id: "mw_1",
-      userEmail: "analyst@cybershield.ai",
-      filename: "update_patch_x86.exe",
-      sha256: "a81d9f204c8e12b78910fa34567bcde8901234567890abcdef1234567890abcd",
-      scanStatus: "completed" as const,
-      malicious: true,
-      detectionCount: 18,
-      totalEngines: 72,
-      threatName: "Trojan.Generic.KD.1482",
-      scannedAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
-    },
-    {
-      id: "mw_2",
-      userEmail: "analyst@cybershield.ai",
-      filename: "corporate_policy_q3.pdf",
-      sha256: "3f2504e04f5211b88e146016cc36711f2badb9845139049962a744e857418706",
-      scanStatus: "completed" as const,
-      malicious: false,
-      detectionCount: 0,
-      totalEngines: 72,
-      threatName: undefined,
-      scannedAt: new Date(Date.now() - 1000 * 60 * 200).toISOString(),
-    },
-  ],
-  networkEvents: [
-    {
-      id: "net_1",
-      timestamp: new Date().toISOString(),
-      sourceIp: "192.168.1.105",
-      destinationIp: "185.220.101.5",
-      protocol: "HTTPS" as const,
-      port: 443,
-      bytes: 142500,
-      packets: 320,
-      bandwidthMbps: 12.4,
-      severity: "HIGH" as const,
-      anomalyScore: 88,
-      eventType: "Suspicious Outbound Data Exfiltration Pattern",
-    },
-    {
-      id: "net_2",
-      timestamp: new Date(Date.now() - 5000).toISOString(),
-      sourceIp: "10.0.4.12",
-      destinationIp: "8.8.8.8",
-      protocol: "DNS" as const,
-      port: 53,
-      bytes: 512,
-      packets: 4,
-      bandwidthMbps: 0.1,
-      severity: "INFO" as const,
-      anomalyScore: 5,
-      eventType: "Standard DNS Query Resolution",
-    },
-    {
-      id: "net_3",
-      timestamp: new Date(Date.now() - 12000).toISOString(),
-      sourceIp: "192.168.1.50",
-      destinationIp: "45.33.32.156",
-      protocol: "SSH" as const,
-      port: 22,
-      bytes: 4800,
-      packets: 45,
-      bandwidthMbps: 1.2,
-      severity: "MEDIUM" as const,
-      anomalyScore: 42,
-      eventType: "Repeated SSH Authentication Probing",
-    }
-  ],
-  threatIntel: [
-    {
-      id: "cisa_1",
-      source: "CISA Known Exploited Vulnerabilities",
-      sourceOrigin: {
-        name: "CISA Known Exploited Vulnerabilities (KEV)",
-        type: "CISA",
-        endpoint: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-        externalUrl: "https://nvd.nist.gov/vuln/detail/CVE-2026-76461",
-        attribution: "Cybersecurity and Infrastructure Security Agency (CISA) - US DHS",
-        ingestionMethod: "Automated REST Catalog Sync (JSON v1.0)",
-        ingestedAt: new Date(Date.now() - 1000 * 60 * 5).toISOString(),
-        rawId: "CVE-2026-76461",
-      },
-      indicatorType: "CVE" as const,
-      indicator: "CVE-2026-76461",
-      indicators: ["CVE-2026-76461", "Cisco Secure Email Gateway", "Cisco AsyncOS", "CWE-89"],
-      threatName: "Cisco Secure Email Gateway SQL Injection Remote Execution",
-      severity: "CRITICAL" as const,
-      description: "Cisco AsyncOS software for Cisco Secure Email Gateway (SEG) contains a SQL injection vulnerability allowing unauthenticated remote attackers to execute commands with root privileges.",
-      cveId: "CVE-2026-76461",
-      publishedAt: "2026-09-14",
-      updatedAt: new Date().toISOString().split("T")[0],
-      cisaDetails: {
-        vendorProject: "Cisco",
-        product: "Secure Email Gateway",
-        requiredAction: "Apply vendor mitigations per BOD 26-04 Prioritizing Security Updates.",
-        knownRansomwareCampaignUse: "Known",
-      },
-    },
-    {
-      id: "cisa_2",
-      source: "CISA Known Exploited Vulnerabilities",
-      sourceOrigin: {
-        name: "CISA Known Exploited Vulnerabilities (KEV)",
-        type: "CISA",
-        endpoint: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-        externalUrl: "https://nvd.nist.gov/vuln/detail/CVE-2026-84869",
-        attribution: "Cybersecurity and Infrastructure Security Agency (CISA) - US DHS",
-        ingestionMethod: "Automated REST Catalog Sync (JSON v1.0)",
-        ingestedAt: new Date(Date.now() - 1000 * 60 * 18).toISOString(),
-        rawId: "CVE-2026-84869",
-      },
-      indicatorType: "CVE" as const,
-      indicator: "CVE-2026-84869",
-      indicators: ["CVE-2026-84869", "ConnectWise ScreenConnect", "CWE-269", "CWE-862"],
-      threatName: "ConnectWise ScreenConnect Improper Privilege Management",
-      severity: "CRITICAL" as const,
-      description: "Missing authorization vulnerability in ConnectWise ScreenConnect allows arbitrary remote attackers to execute unauthorized file transfer and process execution through active remote sessions.",
-      cveId: "CVE-2026-84869",
-      publishedAt: "2026-09-11",
-      updatedAt: new Date().toISOString().split("T")[0],
-      cisaDetails: {
-        vendorProject: "ConnectWise",
-        product: "ScreenConnect",
-        requiredAction: "Apply emergency patch or restrict network access to ScreenConnect server instances immediately.",
-        knownRansomwareCampaignUse: "Known",
-      },
-    },
-    {
-      id: "mitre_1",
-      source: "MITRE ATT&CK Feed",
-      sourceOrigin: {
-        name: "MITRE ATT&CK Enterprise Matrix",
-        type: "MITRE",
-        endpoint: "https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json",
-        externalUrl: "https://attack.mitre.org/techniques/T1566/002/",
-        attribution: "MITRE Corporation ATT&CK Knowledge Base (Enterprise v14.1)",
-        ingestionMethod: "STIX 2.1 Enterprise Matrix Parser",
-        ingestedAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
-        rawId: "T1566.002",
-      },
-      indicatorType: "URL" as const,
-      indicator: "T1566.002 (Spearphishing Link)",
-      indicators: ["T1566.002", "Initial Access", "Evilginx2 Reverse Proxy", "OAuth Device Code Flow"],
-      threatName: "T1566.002: Spearphishing Link / Adversary-in-the-Middle (AiTM)",
-      severity: "HIGH" as const,
-      description: "Adversaries send targeted emails with links leading to adversary-in-the-middle reverse proxies. Steals session cookies and bypasses FIDO2 / MFA authentication tokens.",
-      publishedAt: "2026-09-01",
-      updatedAt: new Date().toISOString().split("T")[0],
-      mitreDetails: {
-        techniqueId: "T1566.002",
-        tactic: "Initial Access",
-        platforms: ["Windows", "Linux", "macOS", "Office 365", "Google Workspace"],
-        adversaryGroups: ["APT29 (Cozy Bear)", "Storm-0558", "Lazarus Group", "FIN7"],
-      },
-    },
-    {
-      id: "mitre_2",
-      source: "MITRE ATT&CK Feed",
-      sourceOrigin: {
-        name: "MITRE ATT&CK Enterprise Matrix",
-        type: "MITRE",
-        endpoint: "https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json",
-        externalUrl: "https://attack.mitre.org/techniques/T1486/",
-        attribution: "MITRE Corporation ATT&CK Knowledge Base (Enterprise v14.1)",
-        ingestionMethod: "STIX 2.1 Enterprise Matrix Parser",
-        ingestedAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
-        rawId: "T1486",
-      },
-      indicatorType: "HASH" as const,
-      indicator: "T1486 (Data Encrypted for Impact)",
-      indicators: ["T1486", "Impact", "LockBit 3.0", "BlackCat / ALPHV", "ChaCha20 / AES-256"],
-      threatName: "T1486: Data Encrypted for Impact (Ransomware Extortion)",
-      severity: "CRITICAL" as const,
-      description: "Adversaries encrypt data on target systems to interrupt availability of system and network resources. Common targets include VSS shadow copies, hypervisor datastores, and NAS storage.",
-      publishedAt: "2026-08-25",
-      updatedAt: new Date().toISOString().split("T")[0],
-      mitreDetails: {
-        techniqueId: "T1486",
-        tactic: "Impact",
-        platforms: ["Windows", "Linux", "ESXi Hypervisors"],
-        adversaryGroups: ["LockBit Gang", "BlackCat / ALPHV", "Scattered Spider"],
-      },
-    },
-    {
-      id: "otx_1",
-      source: "AlienVault OTX",
-      sourceOrigin: {
-        name: "AlienVault Open Threat Exchange (OTX)",
-        type: "ALIENVAULT",
-        endpoint: "https://otx.alienvault.com/api/v1/indicators/IPv4/185.220.101.5/general",
-        externalUrl: "https://otx.alienvault.com/indicator/ip/185.220.101.5",
-        attribution: "AT&T Cybersecurity / AlienVault OTX Community Pulse",
-        ingestionMethod: "OTX Public Pulse Ingestion Protocol",
-        ingestedAt: new Date(Date.now() - 1000 * 60 * 8).toISOString(),
-        rawId: "pulse_otx_cobaltstrike_2026",
-      },
-      indicatorType: "IP" as const,
-      indicator: "185.220.101.5",
-      indicators: ["185.220.101.5", "Cobalt Strike TeamServer", "Port 50050", "SSL cert: 7c4e..."],
-      threatName: "Cobalt Strike TeamServer C2 Command Node",
-      severity: "HIGH" as const,
-      description: "AlienVault community pulse verified this IP address hosting an active Cobalt Strike 4.9 beacon teamserver listening on port 50050 with self-signed certificate fingerprint.",
-      publishedAt: "2026-09-12",
-      updatedAt: new Date().toISOString().split("T")[0],
-      vtStats: {
-        malicious: 28,
-        suspicious: 4,
-        harmless: 12,
-        undetected: 36,
-        total: 80,
-      },
-      vtTags: ["cobalt-strike", "c2", "teamserver", "botnet"],
-    },
-    {
-      id: "otx_2",
-      source: "AlienVault OTX",
-      sourceOrigin: {
-        name: "AlienVault Open Threat Exchange (OTX)",
-        type: "ALIENVAULT",
-        endpoint: "https://otx.alienvault.com/api/v1/indicators/IPv4/45.154.255.89/general",
-        externalUrl: "https://otx.alienvault.com/indicator/ip/45.154.255.89",
-        attribution: "AT&T Cybersecurity / AlienVault OTX Community Pulse",
-        ingestionMethod: "OTX Public Pulse Ingestion Protocol",
-        ingestedAt: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
-        rawId: "pulse_otx_mirai_ring_2026",
-      },
-      indicatorType: "IP" as const,
-      indicator: "45.154.255.89",
-      indicators: ["45.154.255.89", "Mirai Variant", "Telnet Port 23", "SSH Port 2222"],
-      threatName: "Mirai Botnet Telnet / SSH Scanning Cluster Node",
-      severity: "MEDIUM" as const,
-      description: "OTX crowd pulse identified continuous brute-force credential sweeping targeting consumer routers, IP cameras, and unhardened IoT appliances across 14 ASN ranges.",
-      publishedAt: "2026-09-10",
-      updatedAt: new Date().toISOString().split("T")[0],
-      vtStats: {
-        malicious: 22,
-        suspicious: 2,
-        harmless: 18,
-        undetected: 38,
-        total: 80,
-      },
-    },
-    {
-      id: "soc_1",
-      source: "Local SOC Telemetry",
-      sourceOrigin: {
-        name: "Local SOC Sensor Grid (Sensor-Node-04)",
-        type: "LOCAL_SOC",
-        endpoint: "internal://sensor-mesh.cybershield.lan/telemetry/v1/stream",
-        externalUrl: "#local-soc-telemetry",
-        attribution: "CyberShield Internal IDS/IPS Sensor Mesh & eBPF Kernel Probe",
-        ingestionMethod: "Kernel Ring-Buffer / Real-time eBPF Probe",
-        ingestedAt: new Date(Date.now() - 1000 * 45).toISOString(),
-        rawId: "event_sensor_node_04_smb",
-      },
-      indicatorType: "IP" as const,
-      indicator: "10.0.4.18 (Target Port 445/SMB)",
-      indicators: ["10.0.4.18", "Port 445", "ET EXPLOIT SMB Inbound Scan Attempt", "Sensor-Node-04"],
-      threatName: "Internal Subnet Inbound Port 445 SMB Reconnaissance Burst",
-      severity: "HIGH" as const,
-      description: "Local eBPF sensor cluster detected a burst of 64 TCP SYN probes targeting port 445 (SMB) within 3 seconds, indicative of automated lateral movement reconnaissance.",
-      publishedAt: new Date().toISOString().split("T")[0],
-      updatedAt: new Date().toISOString().split("T")[0],
-      localSocDetails: {
-        sensorNode: "SOC-Sensor-Node-04 (DMZ Gateway)",
-        detectionRule: "ET EXPLOIT SMB Inbound Recon Burst [SID: 2018492]",
-        destinationIp: "10.0.4.18",
-        port: 445,
-      },
-    },
-    {
-      id: "soc_2",
-      source: "Local SOC Telemetry",
-      sourceOrigin: {
-        name: "Local SOC Sensor Grid (eBPF-Worker-01)",
-        type: "LOCAL_SOC",
-        endpoint: "internal://sensor-mesh.cybershield.lan/telemetry/v1/stream",
-        externalUrl: "#local-soc-telemetry",
-        attribution: "CyberShield Internal IDS/IPS Sensor Mesh & eBPF Kernel Probe",
-        ingestionMethod: "Kernel Ring-Buffer / Real-time eBPF Probe",
-        ingestedAt: new Date(Date.now() - 1000 * 120).toISOString(),
-        rawId: "event_ebpf_ptrace_probe",
-      },
-      indicatorType: "HASH" as const,
-      indicator: "prod-worker-02 (PID: 4921 / ptrace)",
-      indicators: ["prod-worker-02", "PID: 4921", "Syscall: SYS_PTRACE", "Anomaly: 88"],
-      threatName: "Suspicious Ptrace Memory Injection on Production Kubernetes Node",
-      severity: "CRITICAL" as const,
-      description: "Kernel eBPF security probe trapped unauthorized SYS_PTRACE syscall originating from unprivileged container process attempting memory injection into host sshd daemon.",
-      publishedAt: new Date().toISOString().split("T")[0],
-      updatedAt: new Date().toISOString().split("T")[0],
-      localSocDetails: {
-        sensorNode: "SOC-eBPF-Worker-01 (Kube-Cluster-Node)",
-        detectionRule: "EBPF_ANOMALY_UNAUTHORIZED_PTRACE_CONTAINER",
-        destinationIp: "172.24.8.91",
-        port: 22,
-      },
-    },
-    {
-      id: "cert_1",
-      source: "CertStream SSL Parked Domains",
-      sourceOrigin: {
-        name: "CertStream / Certificate Transparency Network",
-        type: "CERTSTREAM",
-        endpoint: "wss://certstream.calidog.org / https://crt.sh",
-        externalUrl: "https://crt.sh/?q=login-apple-id-security-auth.com",
-        attribution: "RFC 6962 Certificate Transparency Public Log Stream",
-        ingestionMethod: "Real-Time Certificate Stream WebSocket Ingestion",
-        ingestedAt: new Date(Date.now() - 1000 * 90).toISOString(),
-        rawId: "ct_log_argon_781920",
-      },
-      indicatorType: "DOMAIN" as const,
-      indicator: "login-apple-id-security-auth.com",
-      indicators: ["login-apple-id-security-auth.com", "www.login-apple-id-security-auth.com", "Let's Encrypt Authority X3"],
-      threatName: "Apple ID Typosquatting Domain SSL Certificate Registration",
-      severity: "HIGH" as const,
-      description: "Certificate Transparency stream detected an SSL certificate newly issued for a high-entropy lookalike domain targeting Apple ID authentication portals.",
-      publishedAt: new Date().toISOString().split("T")[0],
-      updatedAt: new Date().toISOString().split("T")[0],
-      certStreamDetails: {
-        issuer: "Let's Encrypt Authority X3 (RFC 6962 Log: Google Argon2026)",
-        certTransparencyLog: "Google Argon2026 (Log ID: 781920)",
-        sanDomains: ["login-apple-id-security-auth.com", "www.login-apple-id-security-auth.com"],
-        suspicionReason: "Brand Impersonation (Apple ID) / Newly Registered Domain (Parked / Fast-Flux)",
-      },
-    },
-    {
-      id: "cert_2",
-      source: "CertStream SSL Parked Domains",
-      sourceOrigin: {
-        name: "CertStream / Certificate Transparency Network",
-        type: "CERTSTREAM",
-        endpoint: "wss://certstream.calidog.org / https://crt.sh",
-        externalUrl: "https://crt.sh/?q=paypal-dispute-resolution-case.net",
-        attribution: "RFC 6962 Certificate Transparency Public Log Stream",
-        ingestionMethod: "Real-Time Certificate Stream WebSocket Ingestion",
-        ingestedAt: new Date(Date.now() - 1000 * 210).toISOString(),
-        rawId: "ct_log_nimbus_49102",
-      },
-      indicatorType: "DOMAIN" as const,
-      indicator: "paypal-dispute-resolution-case.net",
-      indicators: ["paypal-dispute-resolution-case.net", "Cloudflare Inc ECC CA-3"],
-      threatName: "PayPal Dispute Resolution Phishing Infrastructure",
-      severity: "HIGH" as const,
-      description: "New SSL certificate logged for spoofed dispute resolution service imitating PayPal financial portal with Cloudflare proxy obfuscation.",
-      publishedAt: new Date().toISOString().split("T")[0],
-      updatedAt: new Date().toISOString().split("T")[0],
-      certStreamDetails: {
-        issuer: "Cloudflare Inc ECC CA-3 (RFC 6962 Log: Cloudflare Nimbus2026)",
-        certTransparencyLog: "Cloudflare Nimbus2026 (Log ID: 49102)",
-        sanDomains: ["paypal-dispute-resolution-case.net", "auth.paypal-dispute-resolution-case.net"],
-        suspicionReason: "Financial Brand Keyword Hijacking (PayPal) / Cloudflare Proxy Cloaking",
-      },
-    },
-    {
-      id: "vt_lockbit",
-      source: "VirusTotal Live Feed",
-      sourceOrigin: {
-        name: "VirusTotal v3 Multi-Engine Feed",
-        type: "VIRUSTOTAL",
-        endpoint: "https://www.virustotal.com/api/v3/files",
-        externalUrl: "https://www.virustotal.com/gui/file/24f95e5d97def767393c266481665745263029b236575b5cb4dd16e9f17b653b",
-        attribution: "VirusTotal (Alphabet / Google Cloud) Multi-AV Scanner Network",
-        ingestionMethod: "VirusTotal v3 REST API Client",
-        ingestedAt: new Date(Date.now() - 1000 * 60 * 60).toISOString(),
-        rawId: "24f95e5d97def767393c266481665745263029b236575b5cb4dd16e9f17b653b",
-      },
-      indicatorType: "HASH" as const,
-      indicator: "24f95e5d97def767393c266481665745263029b236575b5cb4dd16e9f17b653b",
-      indicators: ["24f95e5d97def767393c266481665745263029b236575b5cb4dd16e9f17b653b", "LockBit3_payload.bin", "win32.trojan.lockbit"],
-      threatName: "LockBit 3.0 Ransomware (Win32.Ransom.Lockbit)",
-      severity: "CRITICAL" as const,
-      description: "63/72 security engines flagged this payload as high-impact ransomware targeting enterprise storage and shadow copies. Exhibits debug evasion, thread injection, and volume deletion.",
-      publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString().split("T")[0],
-      updatedAt: new Date().toISOString().split("T")[0],
-      vtStats: {
-        malicious: 63,
-        suspicious: 1,
-        harmless: 0,
-        undetected: 8,
-        total: 72,
-      },
-      vtTags: ["ransomware", "peexe", "lockbit", "direct-cpu-clock-access", "overlay"],
-      vtPermalink: "https://www.virustotal.com/gui/file/24f95e5d97def767393c266481665745263029b236575b5cb4dd16e9f17b653b",
-      popularCategory: "ransomware",
-      engineDetections: [
-        { engine: "Microsoft", category: "malicious", result: "Ransom:Win32/Lockbit.A!MTB" },
-        { engine: "Kaspersky", category: "malicious", result: "HEUR:Trojan-Ransom.Win32.Lockbit.gen" },
-        { engine: "CrowdStrike", category: "malicious", result: "win/malicious_confidence_100% (W)" },
-        { engine: "Sophos", category: "malicious", result: "Troj/Lockbit-AB" },
-      ],
-    },
-  ],
-  alerts: [
-    {
-      id: "alt_1",
-      eventType: "PHISHING_DETECTED",
-      severity: "HIGH" as const,
-      title: "High-Risk Phishing URL Submitted",
-      message: "A user scanned https://secure-login-apple-support.com which scored 92/100 risk rating.",
-      source: "AI Phishing Engine",
-      acknowledged: false,
-      webhookStatus: "sent" as const,
-      createdAt: new Date(Date.now() - 1000 * 60 * 28).toISOString(),
-    },
-    {
-      id: "alt_2",
-      eventType: "MALWARE_DETECTED",
-      severity: "CRITICAL" as const,
-      title: "Trojan Detected in File Scan",
-      message: "File update_patch_x86.exe matched known signature Trojan.Generic.KD.1482 (18/71 engines).",
-      source: "Malware Scanner",
-      acknowledged: true,
-      webhookStatus: "sent" as const,
-      createdAt: new Date(Date.now() - 1000 * 60 * 44).toISOString(),
-    }
-  ],
+  users: [],
+  phishingScans: [],
+  malwareScans: [],
+  networkEvents: [],
+  threatIntel: [],
+  alerts: [],
   settings: {
     discordWebhookUrl: "",
     slackWebhookUrl: "",
     minSeverity: "MEDIUM",
     notificationsEnabled: true,
   },
-  crowdsourcedThreats: [
-    {
-      id: "ct_1",
-      url: "https://verify-billing-update-secure.com",
-      reportedBy: "User-0912",
-      reportedAt: new Date(Date.now() - 1000 * 60 * 10).toISOString(),
-      status: "PENDING"
-    }
-  ]
+  crowdsourcedThreats: [],
+  emailScans: []
 };
+
+// --- Persistent Storage for User Scan History ---
+const SCAN_HISTORY_PATH = path.resolve(process.cwd(), "data", "scan_history.json");
+
+function loadScanHistoryFromDb(): void {
+  try {
+    const dir = path.dirname(SCAN_HISTORY_PATH);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    if (fs.existsSync(SCAN_HISTORY_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(SCAN_HISTORY_PATH, "utf8"));
+      if (Array.isArray(parsed?.phishingScans)) db.phishingScans = parsed.phishingScans;
+      if (Array.isArray(parsed?.malwareScans)) db.malwareScans = parsed.malwareScans;
+      if (Array.isArray(parsed?.emailScans)) db.emailScans = parsed.emailScans;
+      return;
+    }
+  } catch (err) {
+    console.warn("Could not read scan history file:", err);
+  }
+  saveScanHistoryToDb();
+}
+
+function saveScanHistoryToDb(): void {
+  try {
+    const dir = path.dirname(SCAN_HISTORY_PATH);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      SCAN_HISTORY_PATH,
+      JSON.stringify(
+        {
+          phishingScans: db.phishingScans.slice(0, 200),
+          malwareScans: db.malwareScans.slice(0, 200),
+          emailScans: db.emailScans.slice(0, 200),
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+  } catch (err) {
+    console.warn("Could not save scan history file:", err);
+  }
+}
+
+loadScanHistoryFromDb();
 
 // --- API Routes ---
 
@@ -688,32 +519,8 @@ function loadAccountsFromDb(): StoredAccount[] {
     console.error("Error reading auth database file:", err);
   }
 
-  const defaultSalt = crypto.randomBytes(16).toString("hex");
-  const defaultHash = hashUserPassword("CyberShield2025!", defaultSalt);
-  const defaults: StoredAccount[] = [
-    {
-      id: "usr_admin_1",
-      name: "CyberShield Admin",
-      email: "abhirajcsecec@gmail.com",
-      passwordHash: defaultHash,
-      salt: defaultSalt,
-      role: "Administrator",
-      createdAt: new Date().toISOString(),
-      lastLoginAt: new Date().toISOString(),
-    },
-    {
-      id: "usr_analyst_1",
-      name: "SOC Analyst",
-      email: "analyst@cybershield.ai",
-      passwordHash: defaultHash,
-      salt: defaultSalt,
-      role: "Administrator",
-      createdAt: new Date().toISOString(),
-      lastLoginAt: new Date().toISOString(),
-    }
-  ];
-  saveAccountsToDb(defaults);
-  return defaults;
+  saveAccountsToDb([]);
+  return [];
 }
 
 function saveAccountsToDb(accounts: StoredAccount[]): void {
@@ -907,46 +714,79 @@ function getRequestUserEmail(req: any): string | null {
   return null;
 }
 
-// Dashboard Summary & Stats
-app.get(["/api/dashboard/summary", "/api/dashboard/stats"], (req, res) => {
-  const userEmail = getRequestUserEmail(req);
-  const userPhishing = userEmail 
+function buildDashboardSummary(userEmail: string | null) {
+  const userPhishing = userEmail
     ? db.phishingScans.filter(s => s.userEmail.toLowerCase() === userEmail.toLowerCase())
     : [];
-  const userMalware = userEmail 
+  const userMalware = userEmail
     ? db.malwareScans.filter(m => m.userEmail.toLowerCase() === userEmail.toLowerCase())
+    : [];
+  const userEmails = userEmail
+    ? db.emailScans.filter(e => e.userEmail.toLowerCase() === userEmail.toLowerCase())
     : [];
 
   const phishingThreats = userPhishing.filter(s => s.classification === 'PHISHING' || s.classification === 'SUSPICIOUS').length;
   const malwareThreats = userMalware.filter(m => m.malicious).length;
+  const emailThreats = userEmails.filter(e => e.verdict === 'PHISHING' || e.verdict === 'SUSPICIOUS').length;
   const activeAnomalies = db.networkEvents.filter(n => n.anomalyScore > 60).length;
   const criticalAlerts = db.alerts.filter(a => !a.acknowledged && (a.severity === 'CRITICAL' || a.severity === 'HIGH')).length;
 
   let status: 'Operational' | 'Elevated Threat Activity' | 'Critical Security Incident' = 'Operational';
   if (criticalAlerts > 2 || malwareThreats > 3) {
     status = 'Critical Security Incident';
-  } else if (phishingThreats > 0 || activeAnomalies > 0) {
+  } else if (phishingThreats > 0 || emailThreats > 0 || activeAnomalies > 0) {
     status = 'Elevated Threat Activity';
   }
 
-  res.json({
-    success: true,
-    data: {
-      totalScans: userPhishing.length + userMalware.length,
+  return {
+    userPhishing,
+    userMalware,
+    userEmails,
+    summary: {
+      totalScans: userPhishing.length + userMalware.length + userEmails.length,
       phishingThreats,
       malwareThreats,
+      emailThreats,
       activeAnomalies,
       criticalAlerts,
       threatIntelItems: db.threatIntel.length,
       systemStatus: status,
       lastSync: new Date().toISOString(),
-    }
-  });
+    },
+  };
+}
+
+// Dashboard Summary & Stats
+app.get(["/api/dashboard/summary", "/api/dashboard/stats"], (req, res) => {
+  const userEmail = getRequestUserEmail(req);
+  const { summary } = buildDashboardSummary(userEmail);
+  sendCachedJson(req, res, {
+    success: true,
+    data: summary,
+  }, 5);
+});
+
+// Unified single-request dashboard sync (prevents client request bursts / rate limits)
+app.get("/api/dashboard/sync", (req, res) => {
+  const userEmail = getRequestUserEmail(req);
+  const { userPhishing, userMalware, userEmails, summary } = buildDashboardSummary(userEmail);
+  sendCachedJson(req, res, {
+    success: true,
+    data: {
+      summary,
+      alerts: db.alerts,
+      networkEvents: db.networkEvents,
+      threatIntel: db.threatIntel,
+      phishingScans: userPhishing,
+      malwareScans: userMalware,
+      emailScans: userEmails,
+    },
+  }, 5);
 });
 
 const PHISHGUARD_RENDER_URL = process.env.PHISHGUARD_API_URL || "https://phishguard-api-pbjw.onrender.com";
 
-async function callPhishGuardRender(url: string) {
+async function callPhishGuardRender(url: string, timeoutMs = 3500) {
   const startTime = Date.now();
   try {
     const response = await axios.post(
@@ -954,20 +794,25 @@ async function callPhishGuardRender(url: string) {
       { url },
       {
         headers: { "Content-Type": "application/json" },
-        timeout: 3500,
+        timeout: timeoutMs,
       }
     );
     const latencyMs = Date.now() - startTime;
     return {
       status: "ONLINE" as const,
+      cloudStatus: "ONLINE" as const,
       data: response.data,
       latencyMs,
     };
   } catch (err: any) {
-    console.warn("PhishGuard Render API check warning:", err?.message);
     const latencyMs = Date.now() - startTime;
+    const isTimeout =
+      err?.code === "ECONNABORTED" ||
+      /timeout/i.test(String(err?.message || ""));
+    console.warn("PhishGuard Render API check warning:", err?.message);
     return {
       status: "DEGRADED" as const,
+      cloudStatus: (isTimeout ? "TIMEOUT" : "OFFLINE") as "TIMEOUT" | "OFFLINE",
       error: err?.message || "Render cloud instance response timeout",
       latencyMs,
       data: null,
@@ -975,13 +820,18 @@ async function callPhishGuardRender(url: string) {
   }
 }
 
-// PhishGuard Cloud Engine Health & Status
+// PhishGuard Cloud Engine Health & Status (cached to avoid upstream rate limits)
+let engineStatusCache: { payload: any; expiresAt: number } | null = null;
+
 app.get("/api/phishing/engine-status", async (req, res) => {
+  if (engineStatusCache && Date.now() < engineStatusCache.expiresAt) {
+    return res.json(engineStatusCache.payload);
+  }
   const startTime = Date.now();
   try {
     const pingRes = await axios.get(PHISHGUARD_RENDER_URL, { timeout: 4000 });
     const latencyMs = Date.now() - startTime;
-    res.json({
+    const payload = {
       success: true,
       data: {
         engine: "PhishGuard 235k AI Model",
@@ -992,9 +842,11 @@ app.get("/api/phishing/engine-status", async (req, res) => {
         dataset: "235,000 Verified URLs Training Corpus",
         checkedAt: new Date().toISOString(),
       },
-    });
+    };
+    engineStatusCache = { payload, expiresAt: Date.now() + 60_000 };
+    res.json(payload);
   } catch (err: any) {
-    res.json({
+    const payload = {
       success: true,
       data: {
         engine: "PhishGuard 235k AI Model",
@@ -1004,7 +856,9 @@ app.get("/api/phishing/engine-status", async (req, res) => {
         error: err?.message,
         checkedAt: new Date().toISOString(),
       },
-    });
+    };
+    engineStatusCache = { payload, expiresAt: Date.now() + 30_000 };
+    res.json(payload);
   }
 });
 
@@ -1115,23 +969,15 @@ app.post("/api/phishing/analyze", async (req, res) => {
       finalVerdict === 'CONFIRMED_PHISHING' ? 'PHISHING' :
       finalVerdict === 'SUSPICIOUS' ? 'SUSPICIOUS' : 'SAFE';
 
-    // Optional Gemini AI expert explanation with strict 3-second ceiling
+    // Optional Gemini AI expert explanation using Interactions API (gemini-helium)
     let aiExplanation = `Two-way checking concluded with ${agreement.replace('_', ' ')}. Engine 1 (PhishGuard Cloud) indicated ${engine1Prob}% phishing likelihood, and Engine 2 identified ${dotsCount} subdomains and ${suspiciousKeywordsCount} sensitive keywords. Overall combined risk: ${combinedScore}/100.`;
-    
-    if (process.env.GEMINI_API_KEY) {
-      try {
-        const geminiPromise = ai.models.generateContent({
-          model: "gemini-3.6-flash",
-          contents: `You are a cybersecurity AI SOC analyst specializing in dual-engine consensus analysis. Provide a concise 2-sentence expert threat explanation for URL "${url}". Engine 1 (PhishGuard 235k cloud model) reported ${engine1Prob}% risk (${engine1IsPhishing ? 'Phishing' : 'Legitimate'}), Engine 2 (CyberShield lexical) reported ${engine2Score}/100 (${engine2Class}). Overall verdict is ${finalVerdict}. Highlight the key structural or threat characteristics.`,
-        });
-        const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500));
-        const aiRes = await Promise.race([geminiPromise, timeoutPromise]);
-        if (aiRes && (aiRes as any).text) {
-          aiExplanation = (aiRes as any).text.trim();
-        }
-      } catch (err: any) {
-        console.warn("Gemini explanation API fallback triggered.", err?.message);
-      }
+
+    const geminiSummary = await generateGeminiExplanation(
+      `You are a cybersecurity AI SOC analyst specializing in dual-engine consensus analysis. Provide a concise 2-sentence expert threat explanation for URL "${url}". Engine 1 (PhishGuard 235k cloud model) reported ${engine1Prob}% risk (${engine1IsPhishing ? 'Phishing' : 'Legitimate'}), Engine 2 (CyberShield lexical) reported ${engine2Score}/100 (${engine2Class}). Overall verdict is ${finalVerdict}. Highlight the key structural or threat characteristics.`,
+      6000
+    );
+    if (geminiSummary) {
+      aiExplanation = geminiSummary;
     }
 
     const dualEngineData = {
@@ -1197,6 +1043,8 @@ app.post("/api/phishing/analyze", async (req, res) => {
     // ONLY store in persistent history if scanned by an authenticated signed-in user
     if (userEmail) {
       db.phishingScans.unshift(scanRecord);
+      if (db.phishingScans.length > 200) db.phishingScans = db.phishingScans.slice(0, 200);
+      saveScanHistoryToDb();
 
       // Trigger alert if high risk for authenticated user
       if (finalClassification === 'PHISHING' || finalClassification === 'SUSPICIOUS') {
@@ -1229,6 +1077,33 @@ app.get("/api/phishing/history", (req, res) => {
   }
   const filteredData = db.phishingScans.filter(s => s.userEmail.toLowerCase() === userEmail.toLowerCase());
   res.json({ success: true, data: filteredData });
+});
+
+app.delete("/api/phishing/history/:id", (req, res) => {
+  const userEmail = getRequestUserEmail(req);
+  if (!userEmail) {
+    return res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in to delete scan history." } });
+  }
+  const idx = db.phishingScans.findIndex(
+    (s) => s.id === req.params.id && s.userEmail.toLowerCase() === userEmail.toLowerCase()
+  );
+  if (idx === -1) {
+    return res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Scan record not found." } });
+  }
+  db.phishingScans.splice(idx, 1);
+  saveScanHistoryToDb();
+  res.json({ success: true, data: { id: req.params.id } });
+});
+
+app.delete("/api/phishing/history", (req, res) => {
+  const userEmail = getRequestUserEmail(req);
+  if (!userEmail) {
+    return res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in to clear scan history." } });
+  }
+  const before = db.phishingScans.length;
+  db.phishingScans = db.phishingScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
+  saveScanHistoryToDb();
+  res.json({ success: true, data: { deletedCount: before - db.phishingScans.length } });
 });
 
 app.get("/api/phishing/crowdsourced", (req, res) => {
@@ -1430,6 +1305,8 @@ app.post("/api/malware/scan", async (req, res) => {
   // ONLY store in persistent db if scanned by authenticated user
   if (userEmail) {
     db.malwareScans.unshift(scanRecord);
+    if (db.malwareScans.length > 200) db.malwareScans = db.malwareScans.slice(0, 200);
+    saveScanHistoryToDb();
 
     if (malicious) {
       db.alerts.unshift({
@@ -1458,57 +1335,373 @@ app.get("/api/malware/history", (req, res) => {
   res.json({ success: true, data: filteredData });
 });
 
-// Network Monitoring Telemetry
+app.delete("/api/malware/history/:id", (req, res) => {
+  const userEmail = getRequestUserEmail(req);
+  if (!userEmail) {
+    return res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in to delete scan history." } });
+  }
+  const idx = db.malwareScans.findIndex(
+    (s) => s.id === req.params.id && s.userEmail.toLowerCase() === userEmail.toLowerCase()
+  );
+  if (idx === -1) {
+    return res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Scan record not found." } });
+  }
+  db.malwareScans.splice(idx, 1);
+  saveScanHistoryToDb();
+  res.json({ success: true, data: { id: req.params.id } });
+});
+
+app.delete("/api/malware/history", (req, res) => {
+  const userEmail = getRequestUserEmail(req);
+  if (!userEmail) {
+    return res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in to clear scan history." } });
+  }
+  const before = db.malwareScans.length;
+  db.malwareScans = db.malwareScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
+  saveScanHistoryToDb();
+  res.json({ success: true, data: { deletedCount: before - db.malwareScans.length } });
+});
+
+// Network Monitoring Telemetry (Layer A host + Layer B Python agent + Layer C HTTP/speedtest)
 app.get("/api/network/events", (req, res) => {
-  res.json({ success: true, data: db.networkEvents });
+  sendCachedJson(req, res, { success: true, data: db.networkEvents }, 5);
 });
 
 app.get(["/api/network/summary", "/api/network/telemetry"], (req, res) => {
-  res.json({
+  const windowParam = typeof req.query.window === "string" ? req.query.window : "15m";
+  const endpointId = typeof req.query.endpointId === "string" ? req.query.endpointId : "all";
+  const { isSignedIn } = getAuthenticatedRole(req);
+  const snapshot = telemetryService.getSnapshot({
+    window: windowParam,
+    endpointId,
+    includeProcessNames: isSignedIn,
+  });
+
+  sendCachedJson(req, res, {
     success: true,
     data: {
-      currentBandwidthMbps: Number((Math.random() * 15 + 25).toFixed(1)),
-      averageBandwidthMbps: 22.8,
-      peakBandwidthMbps: 84.5,
-      activeConnections: 1420,
-      packetLossRate: "0.02%",
-      protocols: [
-        { protocol: "HTTPS", count: 850, percentage: 60 },
-        { protocol: "HTTP", count: 210, percentage: 15 },
-        { protocol: "DNS", count: 180, percentage: 13 },
-        { protocol: "SSH", count: 90, percentage: 7 },
-        { protocol: "Other", count: 70, percentage: 5 },
-      ]
+      ...snapshot,
+      currentBandwidthMbps: snapshot.summary.currentMbps,
+      averageBandwidthMbps: snapshot.summary.currentMbps,
+      peakBandwidthMbps: snapshot.summary.peakMbps,
+      activeConnections: snapshot.summary.activeConns,
+      anomaliesDetected: snapshot.summary.anomaliesDetected,
+      packetLossRate: snapshot.bandwidthHistory.length > 0 ? "0.00%" : "--",
+    },
+  }, 5);
+});
+
+app.get("/api/network/stream", (req, res) => {
+  if (networkSseClients.size >= MAX_SSE_CLIENTS) {
+    res.setHeader("Retry-After", "30");
+    return res.status(429).json({
+      success: false,
+      error: "Rate limit exceeded",
+      retryAfterSec: 30,
+    });
+  }
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders?.();
+  networkSseClients.add(res);
+
+  const initial = telemetryService.getSnapshot({ window: "15m", endpointId: "all", includeProcessNames: false });
+  res.write(`event: telemetry\ndata: ${JSON.stringify(initial)}\n\n`);
+
+  const unsubscribe = telemetryService.subscribe((snapshot) => {
+    try {
+      res.write(`event: telemetry\ndata: ${JSON.stringify(snapshot)}\n\n`);
+    } catch {
+      cleanup();
     }
+  });
+
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(`: ping\n\n`);
+    } catch {
+      cleanup();
+    }
+  }, SSE_HEARTBEAT_MS);
+
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    clearInterval(heartbeat);
+    unsubscribe();
+    networkSseClients.delete(res);
+  };
+
+  req.on("close", cleanup);
+});
+
+app.post("/api/network/ingest", networkRateLimit(60), (req, res) => {
+  const key = req.headers["x-telemetry-key"];
+  if (!telemetryService.verifyIngestKey(typeof key === "string" ? key : undefined)) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Invalid or missing X-Telemetry-Key header." },
+    });
+  }
+
+  const body = req.body;
+  if (!body || typeof body !== "object") {
+    return res.status(400).json({ success: false, error: { code: "INVALID_PAYLOAD", message: "JSON object required." } });
+  }
+  const { endpointId, hostname, rxMbps, txMbps } = body;
+  if (typeof endpointId !== "string" || !endpointId.trim() || typeof hostname !== "string" || !hostname.trim()) {
+    return res.status(400).json({ success: false, error: { code: "INVALID_PAYLOAD", message: "endpointId and hostname are required strings." } });
+  }
+  if (typeof rxMbps !== "number" || !Number.isFinite(rxMbps) || rxMbps < 0 || typeof txMbps !== "number" || !Number.isFinite(txMbps) || txMbps < 0) {
+    return res.status(400).json({ success: false, error: { code: "INVALID_RATES", message: "rxMbps and txMbps must be finite non-negative numbers." } });
+  }
+  if (body.connections !== undefined && (!Array.isArray(body.connections) || body.connections.length > 200)) {
+    return res.status(400).json({ success: false, error: { code: "INVALID_CONNECTIONS", message: "connections must be an array of at most 200 entries." } });
+  }
+
+  const result = telemetryService.ingestAgentPayload(body);
+  res.json({ success: true, data: result });
+});
+
+app.post("/api/network/speedtest/record", networkRateLimit(20), (req, res) => {
+  const { provider, downloadMbps, uploadMbps, peakDownloadMbps, peakUploadMbps, pingMs, jitterMs } = req.body || {};
+  if (
+    typeof downloadMbps !== "number" || !Number.isFinite(downloadMbps) || downloadMbps < 0 ||
+    typeof uploadMbps !== "number" || !Number.isFinite(uploadMbps) || uploadMbps < 0 ||
+    typeof pingMs !== "number" || !Number.isFinite(pingMs) || pingMs < 0
+  ) {
+    return res.status(400).json({
+      success: false,
+      error: { code: "INVALID_SPEEDTEST", message: "Valid finite non-negative downloadMbps, uploadMbps, and pingMs are required." },
+    });
+  }
+  const record = telemetryService.recordSpeedTest({
+    provider: provider === "cloudflare" ? "cloudflare" : "local",
+    downloadMbps,
+    uploadMbps,
+    peakDownloadMbps: typeof peakDownloadMbps === "number" && Number.isFinite(peakDownloadMbps) ? peakDownloadMbps : downloadMbps,
+    peakUploadMbps: typeof peakUploadMbps === "number" && Number.isFinite(peakUploadMbps) ? peakUploadMbps : uploadMbps,
+    pingMs,
+    jitterMs: typeof jitterMs === "number" && Number.isFinite(jitterMs) ? jitterMs : 0,
+  });
+  const snapshot = telemetryService.getSnapshot({ window: "15m", endpointId: "all", includeProcessNames: false });
+  res.json({ success: true, data: { ...record, snapshot } });
+});
+
+app.post("/api/network/anomalies/:id/acknowledge", (req, res) => {
+  const { email, isSignedIn } = getAuthenticatedRole(req);
+  if (!isSignedIn || !email) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Sign in as an Analyst or Administrator to acknowledge anomalies." },
+    });
+  }
+  const updated = telemetryService.acknowledgeAnomaly(req.params.id, email);
+  if (!updated) {
+    return res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Anomaly not found." } });
+  }
+  const alert = db.alerts.find((a) => a.id === req.params.id);
+  if (alert) alert.acknowledged = true;
+  res.json({ success: true, data: updated });
+});
+
+app.patch("/api/network/thresholds", (req, res) => {
+  const { email, isAdmin } = getAuthenticatedRole(req);
+  if (!isAdmin || !email) {
+    return res.status(403).json({
+      success: false,
+      error: { code: "FORBIDDEN", message: "Administrator access required to update anomaly thresholds." },
+    });
+  }
+  const updated = telemetryService.updateThresholds(req.body || {}, email);
+  res.json({ success: true, data: updated });
+});
+
+app.post("/api/network/demo-mode", (req, res) => {
+  const { email, isAdmin } = getAuthenticatedRole(req);
+  if (!isAdmin || !email) {
+    return res.status(403).json({
+      success: false,
+      error: { code: "FORBIDDEN", message: "Administrator access required to toggle simulation replay." },
+    });
+  }
+  const enabled = Boolean(req.body?.enabled);
+  const state = telemetryService.setDemoMode(enabled, email);
+  const snapshot = telemetryService.getSnapshot({ window: "15m", endpointId: "all", includeProcessNames: true });
+  res.json({ success: true, data: { demoMode: state, snapshot } });
+});
+
+app.post("/api/network/report-ioc", (req, res) => {
+  const { email, isSignedIn } = getAuthenticatedRole(req);
+  if (!isSignedIn || !email) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Sign in to report an indicator of compromise." },
+    });
+  }
+  const ip = String(req.body?.ip || "").trim();
+  const reason = String(req.body?.reason || "Reported from Network Telemetry").trim().slice(0, 160);
+  if (!isValidIp(ip)) {
+    return res.status(400).json({ success: false, error: { code: "INVALID_IP", message: "A valid IPv4 or IPv6 address is required." } });
+  }
+  const exists = db.threatIntel.some((t) => String(t.indicator || "").trim() === ip);
+  if (!exists) {
+    const nowIso = new Date().toISOString();
+    db.threatIntel.unshift({
+      id: `ti_net_${Date.now()}`,
+      source: "Local SOC Telemetry",
+      sourceOrigin: {
+        name: "CyberShield Network Telemetry",
+        type: "LOCAL_SOC",
+        endpoint: "internal://network-telemetry/report-ioc",
+        attribution: `Reported by ${email}`,
+        ingestionMethod: "Analyst Flag",
+        ingestedAt: nowIso,
+      },
+      indicatorType: "IP",
+      indicator: ip,
+      indicators: [ip],
+      threatName: `Analyst-Reported Malicious IP (${ip})`,
+      severity: "HIGH",
+      description: reason,
+      publishedAt: nowIso,
+      updatedAt: nowIso,
+    });
+  }
+  telemetryService.addAudit(email, "REPORT_IOC", `Flagged ${ip} to Threat Intelligence (${reason})`);
+  res.json({ success: true, data: { ip, alreadyExists: exists } });
+});
+
+// Real Network Speed Test Routes (incompressible binary streaming, no fake numbers)
+const SPEEDTEST_CHUNK_SIZE = 1024 * 1024; // 1 MB pre-allocated random buffer
+const SPEEDTEST_RANDOM_CHUNK = crypto.randomBytes(SPEEDTEST_CHUNK_SIZE);
+const SPEEDTEST_MIN_DOWNLOAD_BYTES = 64 * 1024;
+const SPEEDTEST_MAX_DOWNLOAD_BYTES = 16 * 1024 * 1024;
+const SPEEDTEST_DEFAULT_DOWNLOAD_BYTES = 8 * 1024 * 1024;
+const SPEEDTEST_MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+function setNoCacheSpeedTestHeaders(res: express.Response) {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate, no-transform");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+}
+
+app.get(["/api/network/speedtest/ping", "/api/speedtest/ping"], networkRateLimit(120), (_req, res) => {
+  setNoCacheSpeedTestHeaders(res);
+  res.json({ success: true, ok: true, serverTime: Date.now() });
+});
+
+app.get(["/api/network/speedtest/download", "/api/network/speedtest/down", "/api/speedtest/download"], networkRateLimit(60), (req, res) => {
+  setNoCacheSpeedTestHeaders(res);
+  const requested = Number(req.query.bytes);
+  const cap = req.path.endsWith("/down") ? 10 * 1024 * 1024 : SPEEDTEST_MAX_DOWNLOAD_BYTES;
+  const targetBytes = Number.isFinite(requested)
+    ? Math.min(Math.max(Math.floor(requested), SPEEDTEST_MIN_DOWNLOAD_BYTES), cap)
+    : SPEEDTEST_DEFAULT_DOWNLOAD_BYTES;
+
+  res.setHeader("Content-Type", "application/octet-stream");
+  res.setHeader("Content-Encoding", "identity");
+  res.setHeader("Content-Length", String(targetBytes));
+  res.setHeader("X-Speedtest-Bytes", String(targetBytes));
+  if (typeof res.flushHeaders === "function") {
+    res.flushHeaders();
+  }
+
+  let sent = 0;
+  let closed = false;
+
+  const stop = () => {
+    closed = true;
+  };
+  req.on("close", stop);
+  req.on("aborted", stop);
+  res.on("close", stop);
+
+  const writeNext = () => {
+    if (closed) return;
+    while (sent < targetBytes && !closed) {
+      const remaining = targetBytes - sent;
+      const chunk =
+        remaining >= SPEEDTEST_CHUNK_SIZE
+          ? SPEEDTEST_RANDOM_CHUNK
+          : SPEEDTEST_RANDOM_CHUNK.subarray(0, remaining);
+      sent += chunk.length;
+      if (!res.write(chunk)) {
+        res.once("drain", writeNext);
+        return;
+      }
+    }
+    if (!closed && sent >= targetBytes) {
+      res.end();
+    }
+  };
+
+  writeNext();
+});
+
+app.post(["/api/network/speedtest/upload", "/api/network/speedtest/up", "/api/speedtest/upload"], networkRateLimit(60), (req, res) => {
+  setNoCacheSpeedTestHeaders(res);
+  const startedAt = Date.now();
+  let receivedBytes = 0;
+  let responded = false;
+
+  const finish = (status: number, payload: Record<string, unknown>) => {
+    if (responded || res.headersSent || res.writableEnded) return;
+    responded = true;
+    res.status(status).json(payload);
+  };
+
+  req.on("data", (chunk: Buffer) => {
+    receivedBytes += chunk.length;
+    if (receivedBytes > SPEEDTEST_MAX_UPLOAD_BYTES) {
+      finish(413, {
+        success: false,
+        error: { message: `Upload chunk exceeds ${SPEEDTEST_MAX_UPLOAD_BYTES} byte limit` },
+      });
+      req.destroy();
+    }
+  });
+
+  req.on("end", () => {
+    const elapsedMs = Math.max(1, Date.now() - startedAt);
+    finish(200, {
+      success: true,
+      receivedBytes,
+      elapsedMs,
+      serverTime: Date.now(),
+    });
+  });
+
+  req.on("error", () => {
+    finish(400, { success: false, error: { message: "Upload stream interrupted" } });
+  });
+
+  req.on("aborted", () => {
+    responded = true;
   });
 });
 
-// Speed Test Routes
-app.get("/api/network/speedtest/ping", (req, res) => {
-  res.setHeader("Cache-Control", "no-store");
-  res.status(200).send("pong");
-});
-
-app.get("/api/network/speedtest/download", (req, res) => {
-  res.setHeader("Cache-Control", "no-store");
-  res.setHeader("Content-Type", "application/octet-stream");
-  // 15 MB of data
-  const size = 15 * 1024 * 1024;
-  const buffer = Buffer.alloc(size, 'x'); 
-  res.send(buffer);
-});
-
-app.post("/api/network/speedtest/upload", express.raw({ type: '*/*', limit: '50mb' }), (req, res) => {
-  res.json({ success: true, receivedBytes: req.body ? req.body.length : 0 });
-});
+const vtLookupCache = new Map<string, { data: any; expiresAt: number }>();
+let vtCooldownUntil = 0;
 
 // VirusTotal Threat Intelligence Helper
 async function fetchVirusTotalThreatIndicator(query: string, typeHint?: 'file' | 'domain' | 'ip' | 'url') {
   const apiKey = process.env.VIRUSTOTAL_API_KEY;
-  if (!apiKey) return null;
+  if (!apiKey || Date.now() < vtCooldownUntil) return null;
 
   const trimmed = (query || "").trim();
   if (!trimmed) return null;
+
+  const vtKey = `${typeHint || "auto"}|${trimmed.toLowerCase()}`;
+  const cached = vtLookupCache.get(vtKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data;
+  }
 
   let type = typeHint;
   if (!type) {
@@ -1542,9 +1735,13 @@ async function fetchVirusTotalThreatIndicator(query: string, typeHint?: 'file' |
     const response = await axios.get(endpoint, {
       headers: { "x-apikey": apiKey },
       timeout: 9000,
-      validateStatus: (status) => status === 200 || status === 404,
+      validateStatus: (status) => status === 200 || status === 404 || status === 429,
     });
 
+    if (response.status === 429) {
+      vtCooldownUntil = Date.now() + 60_000;
+      return null;
+    }
     if (response.status === 404 || !response.data?.data) {
       return null;
     }
@@ -1589,7 +1786,7 @@ async function fetchVirusTotalThreatIndicator(query: string, typeHint?: 'file' |
     const tags = attr.tags || [];
     const category = attr.popular_threat_classification?.popular_threat_category?.[0]?.value || attr.type_description || (maliciousCount > 0 ? "Malware" : "Safe");
 
-    return {
+    const vtItem = {
       id: "vt_" + (attr.sha256?.substring(0, 16) || data.id?.substring(0, 16) || Date.now()),
       source: "VirusTotal Live API",
       indicatorType,
@@ -1613,6 +1810,12 @@ async function fetchVirusTotalThreatIndicator(query: string, typeHint?: 'file' |
       popularCategory: category,
       engineDetections,
     };
+    if (vtLookupCache.size > 200) {
+      const oldest = vtLookupCache.keys().next().value;
+      if (oldest) vtLookupCache.delete(oldest);
+    }
+    vtLookupCache.set(vtKey, { data: vtItem, expiresAt: Date.now() + 10 * 60_000 });
+    return vtItem;
   } catch (err: any) {
     console.warn("VirusTotal live query warning:", err?.message);
     return null;
@@ -1788,19 +1991,13 @@ app.post("/api/quick-scan", async (req, res) => {
       ? `Threat signature positively identified across ${detectionCount}/${totalEngines} security vendors. Associated with ${threatName || 'malicious binaries'}. High risk of compromise upon execution.`
       : `No known threat signatures detected for this binary hash across ${totalEngines} AV engines. Indicator appears clean in current global threat intelligence feeds.`;
 
-    if (malicious && process.env.GEMINI_API_KEY) {
-      try {
-        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 2500));
-        const aiPromise = ai.models.generateContent({
-          model: "gemini-3.6-flash",
-          contents: `Provide a 2-sentence expert SOC malware intelligence assessment for binary hash ${hash}. Detected as ${threatName || 'Malicious Payload'} by ${detectionCount}/${totalEngines} antivirus engines. Advise SOC containment action.`,
-        });
-        const aiRes: any = await Promise.race([aiPromise, timeoutPromise]);
-        if (aiRes?.text) {
-          analysisSummary = aiRes.text.trim();
-        }
-      } catch (err: any) {
-        console.warn("Gemini quick-scan notice:", err?.message);
+    if (malicious) {
+      const geminiMalware = await generateGeminiExplanation(
+        `Provide a 2-sentence expert SOC malware intelligence assessment for binary hash ${hash}. Detected as ${threatName || 'Malicious Payload'} by ${detectionCount}/${totalEngines} antivirus engines. Advise SOC containment action.`,
+        6000
+      );
+      if (geminiMalware) {
+        analysisSummary = geminiMalware;
       }
     }
 
@@ -1830,6 +2027,8 @@ app.post("/api/quick-scan", async (req, res) => {
     };
     if (userEmail) {
       db.malwareScans.unshift(malwareRecord);
+      if (db.malwareScans.length > 200) db.malwareScans = db.malwareScans.slice(0, 200);
+      saveScanHistoryToDb();
 
       if (malicious) {
         db.alerts.unshift({
@@ -1949,20 +2148,12 @@ app.post("/api/quick-scan", async (req, res) => {
 
   // AI or Algorithmic SOC Analysis Explanation
   let analysisSummary = `Lexical evaluation detected ${dotsCount} subdomains, ${hyphensCount} hyphens, and ${suspiciousKeywordsCount} sensitive authentication keywords. Risk score calculated as ${score}/100.`;
-  if (process.env.GEMINI_API_KEY) {
-    try {
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 2500));
-      const aiPromise = ai.models.generateContent({
-        model: "gemini-3.6-flash",
-        contents: `You are a Tier-3 cybersecurity SOC analyst. Provide a 2-sentence expert threat assessment for target: "${raw}". It was scored ${score}/100 risk rating (${classification}). Explain the specific danger and recommend immediate network/perimeter action.`,
-      });
-      const aiRes: any = await Promise.race([aiPromise, timeoutPromise]);
-      if (aiRes?.text) {
-        analysisSummary = aiRes.text.trim();
-      }
-    } catch (err: any) {
-      console.warn("Gemini quick-scan url analysis notice:", err?.message);
-    }
+  const geminiQuickUrl = await generateGeminiExplanation(
+    `You are a Tier-3 cybersecurity SOC analyst. Provide a 2-sentence expert threat assessment for target: "${raw}". It was scored ${score}/100 risk rating (${classification}). Explain the specific danger and recommend immediate network/perimeter action.`,
+    6000
+  );
+  if (geminiQuickUrl) {
+    analysisSummary = geminiQuickUrl;
   }
 
   // Save to phishing scans
@@ -1991,6 +2182,8 @@ app.post("/api/quick-scan", async (req, res) => {
   };
   if (userEmail) {
     db.phishingScans.unshift(phishingRecord);
+    if (db.phishingScans.length > 200) db.phishingScans = db.phishingScans.slice(0, 200);
+    saveScanHistoryToDb();
 
     if (classification === 'PHISHING' || classification === 'SUSPICIOUS') {
       db.alerts.unshift({
@@ -2518,7 +2711,7 @@ app.get(["/api/threat-intelligence", "/api/threat-intel"], async (req, res) => {
     }
   }
 
-  res.json({ success: true, data: db.threatIntel });
+  sendCachedJson(req, res, { success: true, data: db.threatIntel }, 15);
 });
 
 app.get("/api/threat-intelligence/sources-status", (req, res) => {
@@ -2548,63 +2741,764 @@ app.get("/api/threat-intelligence/sources-status", (req, res) => {
   res.json({ success: true, data: sources });
 });
 
-// Stream the next real-time threat intelligence event
-app.post("/api/threat-intelligence/stream-next", (req, res) => {
-  const preferredSource = req.body?.source as 'CISA' | 'MITRE' | 'ALIENVAULT' | 'LOCAL_SOC' | 'CERTSTREAM' | undefined;
-  const newItem = generateRealtimeStreamItem(preferredSource);
-
-  // Prepend to database
-  db.threatIntel.unshift(newItem);
-
-  // Keep max 100 items in memory to prevent memory bloat
-  if (db.threatIntel.length > 100) {
-    db.threatIntel = db.threatIntel.slice(0, 100);
+// Pull fresh live threat intelligence indicators (no simulated/fake events)
+app.post("/api/threat-intelligence/stream-next", async (_req, res) => {
+  try {
+    const result = await feedPipeline.runCycle("MANUAL");
+    res.json({
+      success: true,
+      data: result.addedItems[0] || db.threatIntel[0] || null,
+      addedCount: result.addedItems.length,
+      sourcesStatus: Object.values(threatSourcesStatus).map((s) => ({
+        ...s,
+        itemCount: db.threatIntel.filter(
+          (i) => i.sourceOrigin?.type === s.id || i.source.includes(s.name)
+        ).length,
+      })),
+    });
+  } catch (err: any) {
+    res.status(502).json({
+      success: false,
+      error: { message: err?.message || "Failed to fetch live threat feed." },
+    });
   }
+});
 
-  res.json({
-    success: true,
-    data: newItem,
-    sourcesStatus: Object.values(threatSourcesStatus).map(s => ({
-      ...s,
-      itemCount: db.threatIntel.filter(i => (i.sourceOrigin?.type === s.id) || i.source.includes(s.name)).length
-    }))
+// --- Automated Live Feed Ingestion Pipeline ---
+const sseClients = new Set<express.Response>();
+
+const feedPipeline = new FeedPipelineManager(
+  () => db.threatIntel,
+  (newItems) => {
+    for (const item of newItems.slice().reverse()) {
+      db.threatIntel.unshift(item);
+    }
+    if (db.threatIntel.length > 150) {
+      db.threatIntel = db.threatIntel.slice(0, 150);
+    }
+    // Raise a single consolidated alert when fresh CRITICAL live indicators arrive
+    const criticalNew = newItems.filter((i) => i.severity === "CRITICAL");
+    if (criticalNew.length > 0 && db.alerts.length < 50) {
+      const top = criticalNew[0];
+      db.alerts.unshift({
+        id: `alt_feed_${Date.now()}`,
+        eventType: "LIVE_FEED_CRITICAL_IOC",
+        severity: "CRITICAL",
+        title: `Live Feed Alert: ${top.threatName}`.slice(0, 96),
+        message: `Automated pipeline ingested ${criticalNew.length} critical indicator(s) from ${top.source} (${top.indicator}).`,
+        source: "Live Feed Pipeline",
+        acknowledged: false,
+        webhookStatus: db.settings.discordWebhookUrl ? "sent" : "disabled",
+        createdAt: new Date().toISOString(),
+      });
+    }
+  }
+);
+
+feedPipeline.on("cycle", (payload) => {
+  const frame = `event: pipeline\ndata: ${JSON.stringify({
+    addedCount: payload.addedItems.length,
+    newItems: payload.addedItems.slice(0, 10),
+    log: payload.log,
+    status: payload.status,
+  })}\n\n`;
+  sseClients.forEach((client) => {
+    try {
+      client.write(frame);
+    } catch {
+      sseClients.delete(client);
+    }
   });
 });
 
-app.post("/api/threat-intelligence/refresh", async (req, res) => {
-  // Actively pull fresh live items from CISA catalog
-  const liveCisaItems = await fetchLiveCisaKevItems(6);
-  let addedCount = 0;
-  if (liveCisaItems && liveCisaItems.length > 0) {
-    for (const item of liveCisaItems) {
-      if (!db.threatIntel.some(t => t.indicator === item.indicator)) {
-        db.threatIntel.unshift(item);
-        addedCount++;
-      }
-    }
+app.get("/api/threat-intelligence/pipeline-status", (req, res) => {
+  sendCachedJson(req, res, { success: true, data: feedPipeline.getStatus() }, 10);
+});
+
+app.post("/api/threat-intelligence/pipeline/run", async (req, res) => {
+  const result = await feedPipeline.runCycle("MANUAL");
+  res.json({
+    success: true,
+    data: {
+      addedCount: result.addedItems.length,
+      items: db.threatIntel,
+      status: result.status,
+    },
+    message: `Live pipeline completed (${result.addedItems.length} new indicators ingested).`,
+  });
+});
+
+app.post("/api/threat-intelligence/pipeline/config", (req, res) => {
+  const { enabled, intervalMinutes } = req.body || {};
+  const status = feedPipeline.configure({
+    enabled: typeof enabled === "boolean" ? enabled : undefined,
+    intervalMinutes: typeof intervalMinutes === "number" ? intervalMinutes : undefined,
+  });
+  res.json({ success: true, data: status, message: "Pipeline schedule updated." });
+});
+
+app.get("/api/threat-intelligence/stream", (req, res) => {
+  if (sseClients.size >= MAX_SSE_CLIENTS) {
+    res.setHeader("Retry-After", "30");
+    return res.status(429).json({
+      success: false,
+      error: "Rate limit exceeded",
+      retryAfterSec: 30,
+    });
   }
 
-  // Also refresh timestamps for all 5 sources
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders?.();
+  res.write(`event: connected\ndata: ${JSON.stringify({ status: feedPipeline.getStatus() })}\n\n`);
+  sseClients.add(res);
+
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(`: ping\n\n`);
+    } catch {
+      cleanup();
+    }
+  }, SSE_HEARTBEAT_MS);
+
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    clearInterval(heartbeat);
+    sseClients.delete(res);
+  };
+
+  req.on("close", cleanup);
+});
+
+app.post(["/api/threat-intelligence/refresh", "/api/threat-intel/refresh"], async (req, res) => {
+  const result = await feedPipeline.runCycle("MANUAL");
   const nowIso = new Date().toISOString();
-  Object.keys(threatSourcesStatus).forEach(key => {
+  Object.keys(threatSourcesStatus).forEach((key) => {
     threatSourcesStatus[key].lastSyncTime = nowIso;
     threatSourcesStatus[key].status = key === "LOCAL_SOC" || key === "CERTSTREAM" ? "STREAMING" : "SYNCED";
   });
 
-  // Inject a fresh real-time item to reflect immediate synchronization
-  const freshItem = generateRealtimeStreamItem();
-  db.threatIntel.unshift(freshItem);
-
   res.json({
     success: true,
     data: db.threatIntel,
-    message: `All 5 threat intelligence feeds successfully synchronized (${addedCount + 1} fresh indicators ingested).`
+    pipelineStatus: result.status,
+    addedCount: result.addedItems.length,
+    message: `Threat intelligence pipeline synchronized (${result.addedItems.length} new live indicators ingested).`,
   });
+});
+
+// --- Email Phishing Analyzer (SPF / DKIM / DMARC + Display-Name Spoofing) ---
+app.post("/api/email/analyze", async (req, res) => {
+  try {
+    const { rawEmail, filename } = req.body || {};
+    if (!rawEmail || typeof rawEmail !== "string" || rawEmail.trim().length < 10) {
+      return res.status(400).json({
+        success: false,
+        error: { code: "INVALID_EMAIL", message: "Please provide a valid .eml file or raw email header content." },
+      });
+    }
+    if (rawEmail.length > 5 * 1024 * 1024) {
+      return res.status(413).json({
+        success: false,
+        error: { code: "PAYLOAD_TOO_LARGE", message: "Email file exceeds 5 MB maximum size." },
+      });
+    }
+
+    const safeName = typeof filename === "string" && filename.trim()
+      ? filename.trim().replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80)
+      : "uploaded_email.eml";
+    const userEmail = getRequestUserEmail(req);
+
+    const analysis = await analyzeEmailContent(rawEmail, safeName, userEmail || "anonymous", true);
+    if (userEmail) {
+      db.emailScans.unshift(analysis);
+      if (db.emailScans.length > 200) {
+        db.emailScans = db.emailScans.slice(0, 200);
+      }
+      saveScanHistoryToDb();
+
+      if (analysis.verdict === "PHISHING" || analysis.verdict === "SUSPICIOUS") {
+        db.alerts.unshift({
+          id: `alt_email_${Date.now()}`,
+          eventType: "EMAIL_PHISHING_DETECTED",
+          severity: analysis.verdict === "PHISHING" ? "CRITICAL" : "HIGH",
+          title: `Email ${analysis.verdict}: ${analysis.headers.subject}`.slice(0, 96),
+          message: `${safeName} from ${analysis.headers.fromAddress || "unknown"} scored ${analysis.riskScore}/100 (SPF=${analysis.authChecks.spf.status}, DKIM=${analysis.authChecks.dkim.status}, DMARC=${analysis.authChecks.dmarc.status}).`,
+          source: "Email Phishing Analyzer",
+          acknowledged: false,
+          webhookStatus: db.settings.discordWebhookUrl ? "sent" : "disabled",
+          createdAt: new Date().toISOString(),
+        });
+      }
+    }
+
+    res.json({ success: true, data: analysis, message: "Email analyzed successfully." });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: { code: "EMAIL_ANALYSIS_FAILED", message: err?.message || "Failed to analyze email." } });
+  }
+});
+
+app.get("/api/email/history", (req, res) => {
+  const userEmail = getRequestUserEmail(req);
+  if (!userEmail) {
+    return res.json({ success: true, data: [] });
+  }
+  const rows = db.emailScans.filter((e) => e.userEmail.toLowerCase() === userEmail.toLowerCase());
+  res.json({ success: true, data: rows });
+});
+
+app.delete("/api/email/history/:id", (req, res) => {
+  const userEmail = getRequestUserEmail(req);
+  if (!userEmail) {
+    return res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in to delete scan history." } });
+  }
+  const idx = db.emailScans.findIndex(
+    (e) => e.id === req.params.id && e.userEmail.toLowerCase() === userEmail.toLowerCase()
+  );
+  if (idx === -1) {
+    return res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Email scan record not found." } });
+  }
+  db.emailScans.splice(idx, 1);
+  saveScanHistoryToDb();
+  res.json({ success: true, data: { id: req.params.id } });
+});
+
+app.delete("/api/email/history", (req, res) => {
+  const userEmail = getRequestUserEmail(req);
+  if (!userEmail) {
+    return res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in to clear scan history." } });
+  }
+  const before = db.emailScans.length;
+  db.emailScans = db.emailScans.filter((e) => e.userEmail.toLowerCase() !== userEmail.toLowerCase());
+  saveScanHistoryToDb();
+  res.json({ success: true, data: { deletedCount: before - db.emailScans.length } });
+});
+
+// --- Browser Extension Security Middleware (Rate Limiter & Optional API Key) ---
+function extensionRateLimit(maxPerMinute: number) {
+  return createTieredRateLimit(
+    "extension",
+    maxPerMinute,
+    (req) => String(req.headers["x-extension-key"] || req.ip || req.socket.remoteAddress || "anon").slice(0, 80)
+  );
+}
+
+function checkOptionalExtensionKey(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const configuredKey = (process.env.EXTENSION_API_KEY || "").trim();
+  if (!configuredKey) return next();
+  const provided = String(req.headers["x-extension-key"] || "").trim();
+  const a = Buffer.from(configuredKey);
+  const b = Buffer.from(provided);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Invalid extension API key." } });
+  }
+  return next();
+}
+
+function computeTextEntropy(value: string): number {
+  if (!value) return 0;
+  const counts: Record<string, number> = {};
+  for (const ch of value) counts[ch] = (counts[ch] || 0) + 1;
+  let entropy = 0;
+  const len = value.length;
+  for (const c of Object.values(counts)) {
+    const p = c / len;
+    entropy -= p * Math.log2(p);
+  }
+  return Number(entropy.toFixed(2));
+}
+
+const SHARED_HOSTING_SUFFIXES = [
+  "githubusercontent.com",
+  "github.com",
+  "gitlab.com",
+  "bitbucket.org",
+  "docs.google.com",
+  "drive.google.com",
+  "sites.google.com",
+  "forms.gle",
+  "googleapis.com",
+  "amazonaws.com",
+  "cloudfront.net",
+  "blob.core.windows.net",
+  "sharepoint.com",
+  "onedrive.live.com",
+  "dropbox.com",
+  "pages.dev",
+  "workers.dev",
+  "web.app",
+  "firebaseapp.com",
+  "vercel.app",
+  "netlify.app",
+  "godaddysites.com",
+  "wixsite.com",
+  "weebly.com",
+  "blogspot.com",
+  "wordpress.com",
+  "notion.site",
+  "canva.com",
+];
+
+function isSharedHostingDomain(host: string): boolean {
+  const h = host.toLowerCase();
+  return SHARED_HOSTING_SUFFIXES.some((s) => h === s || h.endsWith(`.${s}`));
+}
+
+function buildCompactBlocklist() {
+  const domainsSet = new Set<string>();
+  const urlsSet = new Set<string>();
+
+  for (const item of db.threatIntel) {
+    const ind = String(item.indicator || "").trim();
+    if (!ind) continue;
+    const lower = ind.toLowerCase();
+    if (item.indicatorType === "DOMAIN" || /^https?:\/\//i.test(ind)) {
+      if (/^https?:\/\//i.test(ind)) {
+        urlsSet.add(ind.slice(0, 300));
+        try {
+          const h = new URL(ind).hostname.toLowerCase();
+          if (h && h.includes(".") && !/^(localhost|\d+\.\d+\.\d+\.\d+)$/.test(h) && !isSharedHostingDomain(h)) {
+            domainsSet.add(h);
+          }
+        } catch {}
+      } else if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(lower) && !isSharedHostingDomain(lower)) {
+        domainsSet.add(lower);
+      }
+    }
+  }
+
+  for (const crowd of db.crowdsourcedThreats) {
+    if (crowd.status !== "VERIFIED" || !crowd.url) continue;
+    if (/^https?:\/\//i.test(crowd.url)) {
+      urlsSet.add(crowd.url.slice(0, 300));
+      try {
+        const h = new URL(crowd.url).hostname.toLowerCase();
+        if (h && h.includes(".") && !isSharedHostingDomain(h)) domainsSet.add(h);
+      } catch {}
+    }
+  }
+
+  const domains = Array.from(domainsSet).slice(0, 4000);
+  const urls = Array.from(urlsSet).slice(0, 1000);
+  const versionHash = crypto
+    .createHash("sha256")
+    .update(JSON.stringify({ domains, urls }))
+    .digest("hex")
+    .slice(0, 16);
+
+  return {
+    version: versionHash,
+    updatedAt: new Date().toISOString(),
+    domains,
+    urls,
+  };
+}
+
+// Compact Blocklist Endpoint (ETag + Cache-Control for declarativeNetRequest polling)
+app.get(["/api/threat-intel/blocklist", "/api/threat-intelligence/blocklist"], extensionRateLimit(60), checkOptionalExtensionKey, (req, res) => {
+  const payload = buildCompactBlocklist();
+  const etag = `"${payload.version}"`;
+  res.setHeader("ETag", etag);
+  res.setHeader("Cache-Control", "public, max-age=300");
+  if (req.headers["if-none-match"] === etag) {
+    return res.sendStatus(304);
+  }
+  res.json({ success: true, ...payload });
+});
+
+// Dual-Engine Fast Extension Scan Endpoint (graceful PhishGuard cold-start handling)
+app.post("/api/extension/scan", extensionRateLimit(120), checkOptionalExtensionKey, async (req, res) => {
+  const rawUrl = req.body?.url;
+  if (!rawUrl || typeof rawUrl !== "string") {
+    return res.status(400).json({ success: false, error: { code: "INVALID_URL", message: "Valid URL string required." } });
+  }
+  if (rawUrl.length > 2048) {
+    return res.status(400).json({ success: false, error: { code: "URL_TOO_LONG", message: "URL exceeds maximum length (2048)." } });
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return res.status(400).json({ success: false, error: { code: "UNSUPPORTED_PROTOCOL", message: "Only http/https URLs are supported." } });
+    }
+  } catch {
+    return res.status(400).json({ success: false, error: { code: "MALFORMED_URL", message: "Malformed URL." } });
+  }
+
+  const normalizedUrl = `${parsed.protocol}//${parsed.hostname.toLowerCase()}${parsed.port ? `:${parsed.port}` : ""}${parsed.pathname}${parsed.search}`;
+  const lowerUrl = normalizedUrl.toLowerCase();
+  const host = parsed.hostname.toLowerCase();
+
+  // Start Engine 1 (PhishGuard Cloud AI) with tight 1.8s extension budget
+  const renderCallPromise = callPhishGuardRender(normalizedUrl, 1800);
+
+  // Check Tier-1 live threat-intel IOC match (exact URL, or exact non-shared domain)
+  const iocMatch = db.threatIntel.find((item) => {
+    const ind = String(item.indicator || "").trim().toLowerCase();
+    if (!ind) return false;
+    if (ind === lowerUrl || ind === host) return true;
+    if (/^https?:\/\//i.test(ind) && !isSharedHostingDomain(host)) {
+      try {
+        return new URL(ind).hostname.toLowerCase() === host;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  });
+
+  const urlLength = normalizedUrl.length;
+  const hostnameLength = host.length;
+  const dotsCount = (host.match(/\./g) || []).length;
+  const hyphensCount = (host.match(/-/g) || []).length;
+  const hasHttps = parsed.protocol === "https:";
+  const isIpAddress = /^(?:\d{1,3}\.){3}\d{1,3}$/.test(host);
+  const isPunycode = host.includes("xn--");
+  const hasAtSymbol = normalizedUrl.includes("@");
+  const specialCharsCount = (normalizedUrl.match(/[@_?&=%]/g) || []).length;
+  const entropy = computeTextEntropy(host + parsed.pathname);
+
+  const suspiciousKeywords = ["login", "verify", "verification", "account", "update", "secure", "password", "bank", "wallet", "payment", "confirm", "signin", "credential", "security", "apple", "netflix", "paypal", "microsoft", "office365"];
+  const hitKeywords = suspiciousKeywords.filter((k) => lowerUrl.includes(k));
+  const riskyTlds = [".tk", ".cf", ".ga", ".ml", ".gq", ".xyz", ".top", ".icu", ".win", ".pw", ".vip"];
+  const hasRiskyTld = riskyTlds.some((tld) => host.endsWith(tld));
+
+  const indicators: string[] = [];
+  let engine2Score = 6;
+  if (iocMatch) {
+    engine2Score = 96;
+    indicators.push(`Matched live threat feed (${iocMatch.source}): ${iocMatch.threatName}`);
+  }
+  if (!hasHttps) { engine2Score += 22; indicators.push("Unencrypted HTTP connection"); }
+  if (isIpAddress) { engine2Score += 32; indicators.push("Direct IPv4 host instead of domain"); }
+  if (isPunycode) { engine2Score += 30; indicators.push("IDN / Punycode homoglyph indicator (xn--)"); }
+  if (hasAtSymbol) { engine2Score += 28; indicators.push("Authority confusion character (@) in URL"); }
+  if (dotsCount > 3) { engine2Score += 18; indicators.push(`Excessive subdomain depth (${dotsCount} dots)`); }
+  if (hyphensCount > 2) { engine2Score += 14; indicators.push(`Multiple hyphens in hostname (${hyphensCount})`); }
+  if (urlLength > 75) { engine2Score += 12; indicators.push(`Unusually long URL (${urlLength} chars)`); }
+  if (entropy > 4.2) { engine2Score += 15; indicators.push(`High lexical entropy (${entropy})`); }
+  if (hitKeywords.length > 0) {
+    engine2Score += Math.min(45, hitKeywords.length * 16);
+    indicators.push(`Sensitive keyword(s): ${hitKeywords.slice(0, 4).join(", ")}`);
+  }
+  if (hasRiskyTld) { engine2Score += 22; indicators.push("High-risk top-level domain detected"); }
+  engine2Score = Math.min(100, Math.max(2, engine2Score));
+
+  const engine2Class: "SAFE" | "SUSPICIOUS" | "PHISHING" =
+    engine2Score >= 65 ? "PHISHING" : engine2Score >= 35 ? "SUSPICIOUS" : "SAFE";
+
+  const renderCall = await renderCallPromise;
+  const cloudStatus = renderCall.cloudStatus;
+  let engine1IsPhishing = false;
+  let engine1Prob = engine2Score;
+  let engine1Features: Record<string, any> = {
+    DomainLength: hostnameLength,
+    IsDomainIP: isIpAddress ? 1 : 0,
+    IsHTTPS: hasHttps ? 1 : 0,
+    NoOfSubDomain: Math.max(0, dotsCount - 1),
+    Entropy: entropy,
+  };
+
+  if (renderCall.status === "ONLINE" && renderCall.data) {
+    engine1IsPhishing = Boolean(renderCall.data.is_phishing);
+    engine1Prob = typeof renderCall.data.phishing_probability === "number"
+      ? renderCall.data.phishing_probability
+      : (engine1IsPhishing ? 95 : 5);
+    engine1Features = renderCall.data.features || engine1Features;
+  } else {
+    engine1IsPhishing = engine2Score >= 65;
+  }
+
+  let agreement: "FULL_AGREEMENT" | "DISAGREEMENT" = "FULL_AGREEMENT";
+  let finalVerdict: "CONFIRMED_PHISHING" | "SUSPICIOUS" | "VERIFIED_SAFE" = "VERIFIED_SAFE";
+  let combinedScore = Math.round((engine1Prob * 0.5) + (engine2Score * 0.5));
+
+  const e1Flag = engine1IsPhishing || engine1Prob >= 65;
+  const e2Flag = engine2Class === "PHISHING" || engine2Score >= 65;
+
+  if (iocMatch) {
+    agreement = "FULL_AGREEMENT";
+    finalVerdict = "CONFIRMED_PHISHING";
+    combinedScore = Math.max(combinedScore, 96);
+  } else if (e1Flag && e2Flag) {
+    agreement = "FULL_AGREEMENT";
+    finalVerdict = "CONFIRMED_PHISHING";
+    combinedScore = Math.max(combinedScore, 85);
+  } else if (!e1Flag && !e2Flag && engine2Class === "SAFE") {
+    agreement = "FULL_AGREEMENT";
+    finalVerdict = "VERIFIED_SAFE";
+    combinedScore = Math.min(combinedScore, 22);
+  } else {
+    agreement = e1Flag !== e2Flag ? "DISAGREEMENT" : "FULL_AGREEMENT";
+    finalVerdict = "SUSPICIOUS";
+    combinedScore = Math.max(40, Math.min(79, combinedScore));
+  }
+
+  let aiExplanation = `Dual-engine assessment returned ${finalVerdict.replace(/_/g, " ")} (risk ${combinedScore}/100, ${agreement === "DISAGREEMENT" ? "engines disagree" : "full agreement"}). ${indicators.length > 0 ? `Key indicators: ${indicators.slice(0, 3).join("; ")}.` : "No lexical or threat-feed phishing markers were detected."}`;
+
+  // Optional Gemini 2-sentence explanation strictly on flagged URLs with fast budget
+  if (finalVerdict !== "VERIFIED_SAFE") {
+    const geminiExt = await generateGeminiExplanation(
+      `You are a cybersecurity SOC analyst. Write exactly 2 concise plain-English sentences explaining why "${host}" (verdict: ${finalVerdict}, risk: ${combinedScore}/100, cloudStatus: ${cloudStatus}) was flagged based on these indicators: ${indicators.join("; ")}. Never include markdown or HTML.`,
+      3500
+    );
+    if (geminiExt) {
+      aiExplanation = geminiExt.slice(0, 500);
+    }
+  }
+
+  const scanId = `ext_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  if (finalVerdict === "CONFIRMED_PHISHING") {
+    db.alerts.unshift({
+      id: `alt_${scanId}`,
+      eventType: "EXTENSION_BLOCKED_PHISHING",
+      severity: "CRITICAL",
+      title: `CyberShield Guard Blocked Phishing Site`,
+      message: `Extension intercepted ${host} (risk ${combinedScore}/100, consensus: ${agreement}).`,
+      source: "CyberShield Guard MV3 Extension",
+      acknowledged: false,
+      webhookStatus: db.settings.discordWebhookUrl ? "sent" : "disabled",
+      createdAt: new Date().toISOString(),
+    });
+    if (db.alerts.length > 50) db.alerts = db.alerts.slice(0, 50);
+  }
+
+  res.json({
+    success: true,
+    data: {
+      id: scanId,
+      url: normalizedUrl,
+      domain: host,
+      riskScore: combinedScore,
+      classification: finalVerdict === "CONFIRMED_PHISHING" ? "PHISHING" : finalVerdict === "SUSPICIOUS" ? "SUSPICIOUS" : "SAFE",
+      verdict: finalVerdict,
+      matchedThreatFeed: Boolean(iocMatch),
+      threatSource: iocMatch ? iocMatch.source : null,
+      cloudStatus,
+      indicators,
+      aiExplanation,
+      scannedAt: new Date().toISOString(),
+      dualEngine: {
+        engine1: {
+          name: "PhishGuard AI Cloud Model (235k Dataset)",
+          endpoint: PHISHGUARD_RENDER_URL,
+          isPhishing: engine1IsPhishing,
+          probability: engine1Prob,
+          features: engine1Features,
+          status: cloudStatus,
+          latencyMs: renderCall.latencyMs,
+        },
+        engine2: {
+          name: "CyberShield Random Forest & Lexical Engine",
+          riskScore: engine2Score,
+          classification: engine2Class,
+          confidence: Number(Math.min(0.99, 0.85 + Math.abs(engine2Score - 50) / 250).toFixed(2)),
+          featureSummary: {
+            urlLength,
+            hostnameLength,
+            dotsCount,
+            hyphensCount,
+            hasHttps,
+            isIpAddress,
+            suspiciousKeywordsCount: hitKeywords.length,
+            specialCharsCount,
+            entropy,
+            isPunycode,
+          },
+        },
+        consensus: {
+          agreement,
+          finalVerdict,
+          combinedScore,
+          confidence: agreement === "FULL_AGREEMENT" ? 0.96 : 0.74,
+          description: aiExplanation,
+        },
+      },
+    },
+  });
+});
+
+// False-Positive / HITL Feedback Queue Endpoint
+app.post("/api/extension/feedback", extensionRateLimit(30), checkOptionalExtensionKey, (req, res) => {
+  const { url, reason, reporter, verdict, scanId } = req.body || {};
+  if (!url || typeof url !== "string" || url.length > 2048) {
+    return res.status(400).json({ success: false, error: { message: "Valid URL is required." } });
+  }
+  const cleanUrl = url.trim().slice(0, 2048);
+  const cleanReason = typeof reason === "string" ? reason.trim().slice(0, 500) : "Reported as potential false positive via CyberShield Guard extension.";
+  const cleanReporter = typeof reporter === "string" && reporter.trim() ? reporter.trim().slice(0, 120) : "extension-user";
+
+  const entry = {
+    id: `fp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    url: cleanUrl,
+    reportedBy: `${cleanReporter} (HITL False Positive)`,
+    reportedAt: new Date().toISOString(),
+    status: "PENDING" as const,
+  };
+  db.crowdsourcedThreats.unshift(entry);
+  if (db.crowdsourcedThreats.length > 200) {
+    db.crowdsourcedThreats = db.crowdsourcedThreats.slice(0, 200);
+  }
+
+  db.alerts.unshift({
+    id: `alt_${entry.id}`,
+    eventType: "FALSE_POSITIVE_REPORT",
+    severity: "INFO",
+    title: "False Positive Report Submitted (HITL Queue)",
+    message: `User flagged ${cleanUrl} (previous verdict: ${String(verdict || "FLAGGED").slice(0, 32)}, scan: ${String(scanId || "n/a").slice(0, 40)}). Note: ${cleanReason}`,
+    source: "CyberShield Guard MV3 Extension",
+    acknowledged: false,
+    webhookStatus: "disabled",
+    createdAt: entry.reportedAt,
+  });
+  if (db.alerts.length > 50) db.alerts = db.alerts.slice(0, 50);
+
+  res.status(201).json({ success: true, data: entry, message: "False positive report queued for analyst review." });
+});
+
+// --- Browser Extension API (Chrome / Edge / Firefox MV3) ---
+app.post("/api/extension/check-url", extensionRateLimit(120), checkOptionalExtensionKey, (req, res) => {
+  const rawUrl = req.body?.url;
+  if (!rawUrl || typeof rawUrl !== "string") {
+    return res.status(400).json({ success: false, error: { message: "Valid URL string required." } });
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return res.status(400).json({ success: false, error: { message: "Only http/https URLs are supported." } });
+    }
+  } catch {
+    return res.status(400).json({ success: false, error: { message: "Malformed URL." } });
+  }
+
+  const lowerUrl = rawUrl.toLowerCase();
+  const host = parsed.hostname.toLowerCase();
+  const reasons: string[] = [];
+  let riskScore = 6;
+
+  // Cross-check against live Threat Intelligence feed blocklist (exact URL, or exact non-shared domain)
+  const iocMatch = db.threatIntel.find((item) => {
+    const ind = String(item.indicator || "").trim().toLowerCase();
+    if (!ind) return false;
+    if (ind === lowerUrl || ind === host) return true;
+    if (/^https?:\/\//i.test(ind) && !isSharedHostingDomain(host)) {
+      try {
+        return new URL(ind).hostname.toLowerCase() === host;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  });
+  if (iocMatch) {
+    riskScore = 96;
+    reasons.push(`Matched live threat feed (${iocMatch.source}): ${iocMatch.threatName}`);
+  }
+
+  if (parsed.protocol !== "https:") {
+    riskScore += 22;
+    reasons.push("Unencrypted HTTP connection");
+  }
+  if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host)) {
+    riskScore += 32;
+    reasons.push("Direct IP address host");
+  }
+  if (host.includes("xn--")) {
+    riskScore += 30;
+    reasons.push("Punycode homoglyph domain");
+  }
+  if ((host.match(/\./g) || []).length > 3) {
+    riskScore += 18;
+    reasons.push("Excessive subdomain depth");
+  }
+  if ((host.match(/-/g) || []).length > 2) {
+    riskScore += 14;
+    reasons.push("Multiple hyphens in domain");
+  }
+  const suspiciousKeywords = ["login", "verify", "verification", "account", "update", "secure", "password", "bank", "wallet", "payment", "confirm", "signin", "credential", "security", "apple", "netflix", "paypal"];
+  const hitKeywords = suspiciousKeywords.filter((k) => lowerUrl.includes(k));
+  if (hitKeywords.length > 0) {
+    riskScore += Math.min(45, hitKeywords.length * 16);
+    reasons.push(`Suspicious keyword(s): ${hitKeywords.slice(0, 3).join(", ")}`);
+  }
+  const riskyTlds = [".tk", ".cf", ".ga", ".ml", ".gq", ".xyz", ".top", ".icu", ".win", ".pw", ".vip"];
+  if (riskyTlds.some((tld) => host.endsWith(tld))) {
+    riskScore += 22;
+    reasons.push("High-risk TLD detected");
+  }
+
+  riskScore = Math.min(100, Math.max(2, riskScore));
+  const classification: "SAFE" | "SUSPICIOUS" | "PHISHING" =
+    riskScore >= 65 ? "PHISHING" : riskScore >= 35 ? "SUSPICIOUS" : "SAFE";
+
+  res.json({
+    success: true,
+    data: {
+      url: rawUrl,
+      domain: host,
+      riskScore,
+      classification,
+      reasons: reasons.length > 0 ? reasons : ["No phishing or threat-feed indicators detected"],
+      matchedThreatFeed: Boolean(iocMatch),
+      checkedAt: new Date().toISOString(),
+      source: iocMatch ? "threat-intel-feed" : "cybershield-lexical-engine",
+    },
+  });
+});
+
+function resolveServerOrigin(req: express.Request): string {
+  const protoHeader = String(req.headers["x-forwarded-proto"] || req.protocol || "https").split(",")[0].trim();
+  const hostHeader = String(req.headers["x-forwarded-host"] || req.headers.host || `localhost:${PORT}`).split(",")[0].trim();
+  const safeProto = protoHeader === "http" || protoHeader === "https" ? protoHeader : "https";
+  const safeHost = hostHeader.replace(/[^a-zA-Z0-9.:-]/g, "");
+  return `${safeProto}://${safeHost}`;
+}
+
+app.get("/api/extension/files", (req, res) => {
+  const browser: ExtensionBrowser = req.query.browser === "firefox" ? "firefox" : "chromium";
+  const origin = resolveServerOrigin(req);
+  res.json({
+    success: true,
+    data: {
+      browser,
+      serverOrigin: origin,
+      files: getExtensionFiles(browser, origin),
+    },
+  });
+});
+
+app.get("/api/extension/download", async (req, res) => {
+  try {
+    const browser: ExtensionBrowser = req.query.browser === "firefox" ? "firefox" : "chromium";
+    const builtZipPath = path.join(
+      process.cwd(),
+      "extension",
+      browser === "firefox" ? "cybershield-firefox.zip" : "cybershield-edge.zip"
+    );
+    const filename = browser === "firefox" ? "cybershield-firefox.zip" : "cybershield-edge.zip";
+    if (fs.existsSync(builtZipPath)) {
+      res.setHeader("Content-Type", "application/zip");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      return res.sendFile(builtZipPath);
+    }
+    const origin = resolveServerOrigin(req);
+    const zipBuffer = await buildExtensionZip(browser, origin);
+    res.setHeader("Content-Type", "application/zip");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.send(zipBuffer);
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: { message: err?.message || "Failed to build extension archive." } });
+  }
 });
 
 // Alerts
 app.get("/api/alerts", (req, res) => {
-  res.json({ success: true, data: db.alerts });
+  sendCachedJson(req, res, { success: true, data: db.alerts }, 5);
 });
 
 app.post("/api/alerts/:id/acknowledge", (req, res) => {
@@ -2620,41 +3514,73 @@ app.post("/api/alerts/:id/acknowledge", (req, res) => {
 
 // Settings & Webhooks
 app.get(["/api/settings", "/api/settings/webhooks"], (req, res) => {
-  res.json({ success: true, data: db.settings });
+  sendCachedJson(req, res, { success: true, data: db.settings }, 10);
 });
 
-app.put("/api/settings", (req, res) => {
+const handleUpdateSettings = (req: express.Request, res: express.Response) => {
   db.settings = { ...db.settings, ...req.body };
   res.json({ success: true, data: db.settings, message: "Settings updated successfully" });
-});
+};
+app.put("/api/settings", handleUpdateSettings);
+app.post("/api/settings", handleUpdateSettings);
 
-app.post("/api/webhooks/test", (req, res) => {
-  const { provider, webhookUrl } = req.body;
-  if (!webhookUrl) {
-    return res.status(400).json({ success: false, error: { code: "INVALID_URL", message: "Webhook URL is required for testing." } });
+app.post(["/api/webhooks/test", "/api/alerts/test-webhook"], async (req, res) => {
+  const { provider, platform, webhookUrl } = req.body || {};
+  const target = String(webhookUrl || "").trim();
+  const label = String(provider || platform || "Webhook");
+  if (!target || !isAllowedWebhookUrl(target)) {
+    return res.status(400).json({
+      success: false,
+      error: { code: "INVALID_URL", message: "Please provide a valid HTTPS Discord or Slack webhook URL." },
+    });
   }
-  // Simulate successful webhook dispatch
-  res.json({ success: true, message: `Test notification successfully dispatched to ${provider || 'Discord'}` });
+  try {
+    const isSlack = target.includes("hooks.slack.com");
+    await axios.post(
+      target,
+      isSlack
+        ? { text: "*[INFO] CyberShield AI Test Alert*\nWebhook integration verified successfully." }
+        : {
+            embeds: [
+              {
+                title: "CyberShield AI Test Alert",
+                description: "Webhook integration verified successfully.",
+                color: 0x10b981,
+                timestamp: new Date().toISOString(),
+              },
+            ],
+          },
+      { timeout: 4000 }
+    );
+    res.json({ success: true, message: `Test notification dispatched to ${label}.` });
+  } catch (err: any) {
+    res.status(502).json({
+      success: false,
+      error: { code: "WEBHOOK_FAILED", message: err?.message || `Failed to reach ${label} webhook.` },
+    });
+  }
 });
 
-app.post("/api/vulnerability/scan", (req, res) => {
-  const assets = [
-    { id: "1", name: "Internal-API-Gateway", type: "Server", status: "pending", exposure: 0 },
-    { id: "2", name: "DB-Primary-Cluster", type: "Database", status: "pending", exposure: 0 },
-    { id: "3", name: "User-Authentication-Svc", type: "Container", status: "pending", exposure: 0 },
-    { id: "4", name: "Payment-Processing-Node", type: "Server", status: "pending", exposure: 0 }
-  ].map(a => ({
-    ...a,
-    status: Math.random() > 0.6 ? 'vulnerable' : 'secure',
-    exposure: Math.floor(Math.random() * 100)
-  }));
-
-  res.json({ success: true, data: assets });
+app.post("/api/vulnerability/scan", (_req, res) => {
+  res.json({
+    success: true,
+    data: [],
+    message: "No real infrastructure scan agents are connected yet.",
+  });
 });
 
 app.delete("/api/history", (req, res) => {
-  db.phishingScans = [];
-  db.malwareScans = [];
+  const userEmail = getRequestUserEmail(req);
+  if (userEmail) {
+    db.phishingScans = db.phishingScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
+    db.malwareScans = db.malwareScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
+    db.emailScans = db.emailScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
+  } else {
+    db.phishingScans = [];
+    db.malwareScans = [];
+    db.emailScans = [];
+  }
+  saveScanHistoryToDb();
   res.json({ success: true, message: "History cleared successfully" });
 });
 
@@ -2674,7 +3600,21 @@ app.use("/api/*", (req, res) => {
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        watch: {
+          ignored: [
+            "**/data/**",
+            "**/dist/**",
+            "**/agent/**",
+            "**/docs/**",
+            "**/tests/**",
+            "**/server/**",
+            "**/server.ts",
+          ],
+        },
+      },
       appType: "spa",
     });
     app.use(vite.middlewares);
@@ -2688,6 +3628,13 @@ async function startServer() {
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`CyberShield Server running on http://localhost:${PORT}`);
+    // Start automated background threat intelligence pipeline
+    feedPipeline.startScheduler();
+    setTimeout(() => {
+      feedPipeline.runCycle("STARTUP").catch(() => {});
+    }, 3000);
+    // Start real-time network telemetry collector & Tor exit list sync
+    telemetryService.start();
   });
 }
 

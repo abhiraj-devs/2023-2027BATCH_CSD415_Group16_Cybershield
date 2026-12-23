@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scanning URL — CyberShield Guard</title>
+  <link rel="stylesheet" href="theme.css" />
+</head>
+<body>
+  <main class="interstitial-shell">
+    <section class="interstitial-card" style="max-width:480px;text-align:center;">
+      <div class="radar-wrap">
+        <div class="radar-ring"></div>
+        <div class="radar-ring delay"></div>
+        <img src="icons/icon-48.png" alt="CyberShield Guard" width="44" height="44" style="position:relative;z-index:1;" />
+      </div>
+
+      <span class="badge badge-info">PRE-RENDER INSPECTION</span>
+      <h1 style="font-size:19px;margin:14px 0 6px;">Inspecting Destination Safely</h1>
+      <div class="mono" id="hostLabel" style="font-size:13px;color:#34d399;word-break:break-all;">—</div>
+
+      <div class="step-list">
+        <span style="color:#34d399;">✓ Checking local blocklist</span>
+        <span>→</span>
+        <span id="stepDual" style="color:#f8fafc;">Running dual-engine AI</span>
+      </div>
+
+      <p class="dim" id="statusNote" style="font-size:12px;margin:0 0 18px;line-height:1.5;">
+        Cross-checking PhishGuard Cloud AI and CyberShield local heuristics before loading the page.
+      </p>
+
+      <button class="btn btn-ghost" type="button" id="cancelBtn">Cancel &amp; Go Back</button>
+    </section>
+  </main>
+  <script src="scanning.js"></script>
+</body>
+</html>

@@ -5,6 +5,9 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   deleteUser,
+  reauthenticateWithPopup,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
   signOut, 
   onAuthStateChanged,
   browserPopupRedirectResolver
@@ -27,7 +30,7 @@ interface AuthContextType {
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
-  deleteCurrentAccount: () => Promise<void>;
+  deleteCurrentAccount: (password?: string) => Promise<void>;
   resendVerificationEmail: () => Promise<boolean>;
   checkEmailVerificationStatus: () => Promise<boolean>;
 }
@@ -124,9 +127,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const cred = await signInWithEmailAndPassword(auth, normalizedEmail, password);
       setUser(cred.user);
     } catch (err: any) {
-      console.error("Firebase sign in error:", err);
       let msg = err.message || "Failed to sign in. Please verify your credentials.";
-      if (
+      if (err.code === "auth/operation-not-allowed") {
+        msg = "Email/Password sign-in is not enabled in Firebase Authentication. Please use Google Sign In or enable Email/Password in your Firebase Console.";
+      } else if (
         err.code === "auth/invalid-credential" || 
         err.code === "auth/user-not-found" || 
         err.code === "auth/wrong-password"
@@ -136,6 +140,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         msg = "Please enter a valid email address.";
       } else if (err.code === "auth/too-many-requests") {
         msg = "Too many failed attempts. Please try again later.";
+      } else {
+        console.error("Firebase sign in error:", err);
       }
       setError(msg);
       throw new Error(msg);
@@ -149,14 +155,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const cred = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
       setUser(cred.user);
     } catch (err: any) {
-      console.error("Firebase registration error:", err);
       let msg = err.message || "Failed to register account.";
-      if (err.code === "auth/email-already-in-use") {
+      if (err.code === "auth/operation-not-allowed") {
+        msg = "Email/Password registration is not enabled in Firebase Authentication. Please use Google Sign In or enable Email/Password in your Firebase Console.";
+      } else if (err.code === "auth/email-already-in-use") {
         msg = "This email is already registered. Please sign in instead.";
       } else if (err.code === "auth/weak-password") {
         msg = "Password should be at least 6 characters.";
       } else if (err.code === "auth/invalid-email") {
         msg = "Please enter a valid email address.";
+      } else {
+        console.error("Firebase registration error:", err);
       }
       setError(msg);
       throw new Error(msg);
@@ -177,37 +186,145 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const deleteCurrentAccount = async () => {
+  const withTimeout = async <T,>(promise: Promise<T>, ms: number, label: string): Promise<T> => {
+    let timer: number | undefined;
+    try {
+      return await Promise.race([
+        promise,
+        new Promise<never>((_, reject) => {
+          timer = window.setTimeout(() => {
+            reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s`));
+          }, ms);
+        }),
+      ]);
+    } finally {
+      if (timer !== undefined) window.clearTimeout(timer);
+    }
+  };
+
+  const isGoogleUser = (currentUser: User) =>
+    currentUser.providerData?.some((p) => p.providerId === "google.com") ?? false;
+
+  const clearLocalSession = () => {
+    try {
+      localStorage.removeItem("cybershield_user");
+      localStorage.removeItem("cybershield_token");
+    } catch {}
+  };
+
+  const isEmailPasswordUser = (currentUser: User) =>
+    currentUser.providerData?.some((p) => p.providerId === "password") ?? false;
+
+  const isRecentLoginFresh = (currentUser: User): boolean => {
+    const lastSignIn = currentUser.metadata?.lastSignInTime;
+    if (!lastSignIn) return false;
+    const lastMs = Date.parse(lastSignIn);
+    return Number.isFinite(lastMs) && Date.now() - lastMs < 4 * 60 * 1000;
+  };
+
+  const makeReauthError = (message: string) => {
+    const err = new Error(message) as Error & { code?: string };
+    err.code = "auth/requires-recent-login";
+    return err;
+  };
+
+  const deleteCurrentAccount = async (password?: string) => {
     setError(null);
     const currentUser = auth.currentUser;
     const email = currentUser?.email || user?.email || "";
-    if (!currentUser) return;
+    if (!currentUser) {
+      if (email) {
+        try {
+          await deleteAccountApi(email);
+        } catch (e) {
+          console.warn("Server account purge warning:", e);
+        }
+      }
+      clearLocalSession();
+      setUser(null);
+      return;
+    }
 
     try {
       const uid = currentUser.uid;
+      const usesGoogle = isGoogleUser(currentUser);
+      const usesPassword = isEmailPasswordUser(currentUser);
+
+      // Step 1: Synchronously check sign-in age (no await before popup!) so browsers never block Google re-auth.
+      if (password && usesPassword && currentUser.email) {
+        try {
+          const credential = EmailAuthProvider.credential(currentUser.email, password);
+          await withTimeout(
+            reauthenticateWithCredential(currentUser, credential),
+            10000,
+            "Password verification"
+          );
+        } catch (credErr: any) {
+          if (
+            credErr?.code === "auth/wrong-password" ||
+            credErr?.code === "auth/invalid-credential"
+          ) {
+            throw makeReauthError("Incorrect password. Please enter your current password to confirm deletion.");
+          }
+          if (credErr?.code === "auth/too-many-requests") {
+            throw makeReauthError("Too many attempts. Please wait a moment and try again.");
+          }
+          throw makeReauthError(credErr?.message || "Password verification failed. Please try again.");
+        }
+      } else if (!isRecentLoginFresh(currentUser)) {
+        if (usesGoogle) {
+          try {
+            await reauthenticateWithPopup(currentUser, googleProvider, browserPopupRedirectResolver);
+          } catch (reauthErr: any) {
+            if (
+              reauthErr?.code === "auth/popup-closed-by-user" ||
+              reauthErr?.code === "auth/cancelled-popup-request"
+            ) {
+              throw makeReauthError("Google verification was cancelled. Please verify your account to delete it.");
+            }
+            if (reauthErr?.code === "auth/popup-blocked") {
+              throw makeReauthError("Browser blocked the Google verification popup. Please allow popups, or sign out and sign back in.");
+            }
+            if (reauthErr?.code === "auth/user-mismatch") {
+              throw makeReauthError("Please verify with the same Google account that is currently signed in.");
+            }
+            throw makeReauthError("Please re-verify with Google or sign out and sign back in to delete your account.");
+          }
+        } else if (usesPassword) {
+          throw makeReauthError("For security, please enter your password to confirm account deletion.");
+        }
+      }
+
+      // Step 2: Best-effort Firestore profile deletion with strict timeout so offline/blocked DBs never hang
       try {
-        await deleteDoc(doc(db, "users", uid));
+        await withTimeout(deleteDoc(doc(db, "users", uid)), 5000, "Firestore user profile delete");
       } catch (e) {
         console.warn("Firestore user doc deletion warning:", e);
       }
 
       if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
         try {
-          await deleteDoc(doc(db, "admins", uid));
+          await withTimeout(deleteDoc(doc(db, "admins", uid)), 5000, "Firestore admin profile delete");
         } catch (e) {
           console.warn("Firestore admin doc deletion warning:", e);
         }
       }
 
+      // Step 3: Delete Firebase Authentication user
       try {
-        await deleteUser(currentUser);
+        await withTimeout(deleteUser(currentUser), 10000, "Firebase account deletion");
       } catch (delErr: any) {
-        if (delErr.code === "auth/requires-recent-login") {
-          throw new Error("Security verification expired. Please sign out, sign back in, and try deleting your account again.");
+        if (delErr?.code === "auth/requires-recent-login") {
+          throw makeReauthError(
+            usesGoogle
+              ? "Security verification expired. Please click Delete again to re-verify with Google, or sign out and sign back in."
+              : "Security verification expired. Please enter your password or sign out, sign back in, and try again."
+          );
         }
         console.warn("Firebase deleteUser warning:", delErr);
       }
 
+      // Step 4: Purge server-side account record (AbortController-bounded)
       if (email) {
         try {
           await deleteAccountApi(email);
@@ -216,16 +333,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
-      try {
-        localStorage.removeItem("cybershield_user");
-        localStorage.removeItem("cybershield_token");
-      } catch {}
-
+      clearLocalSession();
       setUser(null);
     } catch (err: any) {
-      console.error("Failed to delete user account:", err);
-      setError(err.message || "Failed to delete account");
-      throw err;
+      const isExpectedReauth = err?.code === "auth/requires-recent-login";
+      if (!isExpectedReauth) {
+        console.error("Failed to delete user account:", err);
+      } else {
+        console.warn("Account deletion requires recent login:", err.message);
+      }
+      const message = err?.message || "Failed to delete account";
+      setError(message);
+      const outErr = new Error(message) as Error & { code?: string };
+      if (err?.code) outErr.code = err.code;
+      throw outErr;
     }
   };
 

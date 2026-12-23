@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CyberShield Guard</title>
+  <link rel="stylesheet" href="theme.css" />
+</head>
+<body class="popup-body">
+  <div class="popup-wrap">
+    <!-- Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <img src="icons/icon-32.png" alt="CyberShield Guard" width="24" height="24" />
+        <div>
+          <div style="font-size:13px;font-weight:700;line-height:1.1;">CyberShield Guard</div>
+          <div class="dim mono" style="font-size:10px;">Dual-Engine MV3 Shield</div>
+        </div>
+      </div>
+      <span class="badge badge-safe" id="globalBadge">ACTIVE</span>
+    </div>
+
+    <!-- Active Tab Status Card -->
+    <div class="card" style="padding:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span class="subcard-title">Current Tab</span>
+        <span class="badge" id="tabStatusBadge">IDLE</span>
+      </div>
+      <div class="mono" id="tabDomain" style="font-size:13px;font-weight:700;margin-top:6px;word-break:break-all;">—</div>
+      <div class="muted" id="tabSummary" style="font-size:11px;margin-top:4px;line-height:1.45;">
+        Monitoring top-level HTTP/HTTPS navigations.
+      </div>
+      <div class="grid-2" style="margin-top:10px;gap:8px;">
+        <button class="btn btn-secondary" type="button" id="rescanBtn" style="font-size:11px;padding:7px 8px;">Rescan Now</button>
+        <button class="btn btn-secondary" type="button" id="trustBtn" style="font-size:11px;padding:7px 8px;">Allowlist Domain</button>
+      </div>
+    </div>
+
+    <!-- Manual URL Checker -->
+    <div class="card" style="padding:12px;">
+      <label class="subcard-title" for="manualUrlInput">Quick Manual URL Check</label>
+      <div style="display:flex;gap:6px;margin-top:7px;">
+        <input class="input" id="manualUrlInput" type="text" placeholder="https://example.com" style="font-size:11px;padding:7px 9px;" />
+        <button class="btn btn-primary" type="button" id="manualScanBtn" style="font-size:11px;padding:7px 10px;">Scan</button>
+      </div>
+      <div id="manualResult" class="hidden" style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#0b1120;border:1px solid #1e293b;font-size:11px;"></div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="grid-4">
+      <div class="stat-tile">
+        <div class="stat-num" id="statScanned">0</div>
+        <div class="stat-lbl">Scanned</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-num" id="statBlocked" style="color:#f87171;">0</div>
+        <div class="stat-lbl">Blocked</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-num" id="statRules">0</div>
+        <div class="stat-lbl">Rules</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-num" id="statSync" style="font-size:10px;line-height:1.4;">—</div>
+        <div class="stat-lbl">Last Sync</div>
+      </div>
+    </div>
+
+    <!-- Footer Actions -->
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-secondary" type="button" id="pauseBtn" style="flex:1;font-size:11px;padding:8px;">Pause Protection</button>
+      <button class="btn btn-ghost" type="button" id="optionsBtn" style="font-size:11px;padding:8px 10px;">Settings</button>
+      <button class="btn btn-primary" type="button" id="dashboardBtn" style="font-size:11px;padding:8px 10px;">Dashboard</button>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

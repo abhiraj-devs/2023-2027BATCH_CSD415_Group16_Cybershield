@@ -12,12 +12,16 @@ import {
   Layers, 
   ShieldAlert, 
   ShieldCheck,
-  Check
+  Check,
+  Trash2
 } from "lucide-react";
 import { PhishingScan, CrowdsourcedThreat } from "../types";
 import { 
   analyzePhishingUrl, 
   fetchPhishingHistory, 
+  deletePhishingScan,
+  clearPhishingHistory,
+  notifyScansUpdated,
   fetchCrowdsourcedThreats, 
   verifyCrowdsourcedThreat, 
   discardCrowdsourcedThreat,
@@ -34,16 +38,56 @@ export default function PhishingView() {
   const [crowdsourcedThreats, setCrowdsourcedThreats] = useState<CrowdsourcedThreat[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [engineStatus, setEngineStatus] = useState<any>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
     if (user?.email) {
-      fetchPhishingHistory(user.email).then(setHistory).catch(() => {});
+      fetchPhishingHistory(user.email).then((rows) => setHistory(Array.isArray(rows) ? rows : [])).catch(() => {});
     } else {
       setHistory([]);
     }
-    fetchCrowdsourcedThreats().then(setCrowdsourcedThreats).catch(() => {});
+    fetchCrowdsourcedThreats().then((rows) => setCrowdsourcedThreats(Array.isArray(rows) ? rows : [])).catch(() => {});
     fetchPhishGuardStatus().then(setEngineStatus).catch(() => {});
   }, [user]);
+
+  const handleDeleteHistoryItem = async (id: string) => {
+    if (!user?.email) {
+      setHistory((prev) => prev.filter((item) => item.id !== id));
+      if (currentResult?.id === id) setCurrentResult(null);
+      return;
+    }
+    setDeletingId(id);
+    try {
+      await deletePhishingScan(id, user.email);
+      setHistory((prev) => prev.filter((item) => item.id !== id));
+      if (currentResult?.id === id) setCurrentResult(null);
+      notifyScansUpdated();
+    } catch (err: any) {
+      setError(err?.message || "Failed to delete scan record.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleClearHistory = async () => {
+    if (history.length === 0) return;
+    if (!user?.email) {
+      setHistory([]);
+      return;
+    }
+    if (!confirm("Delete all of your saved phishing scan history?")) return;
+    setClearing(true);
+    try {
+      await clearPhishingHistory(user.email);
+      setHistory([]);
+      notifyScansUpdated();
+    } catch (err: any) {
+      setError(err?.message || "Failed to clear phishing scan history.");
+    } finally {
+      setClearing(false);
+    }
+  };
 
   const handleVerifyThreat = async (id: string) => {
     await verifyCrowdsourcedThreat(id);
@@ -78,6 +122,9 @@ export default function PhishingView() {
       const data = await analyzePhishingUrl(targetUrl.trim(), user?.email || undefined);
       setCurrentResult(data);
       setHistory((prev) => [data, ...prev.filter((item) => item.id !== data.id)]);
+      if (user?.email) {
+        notifyScansUpdated();
+      }
     } catch (err: any) {
       setError(err.message || "Analysis failed");
     } finally {
@@ -92,12 +139,8 @@ export default function PhishingView() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold font-mono text-zinc-900 dark:text-zinc-100 flex items-center space-x-2">
-              <Layers size={22} className="text-emerald-500" />
               <span>Two-Way Phishing Detection Engine</span>
             </h1>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold uppercase tracking-wider">
-              Dual-Engine Active
-            </span>
           </div>
           <p className="text-xs text-zinc-500 mt-1">
             Simultaneous cross-verification between PhishGuard Cloud AI and CyberShield Deep Lexical Engine.
@@ -157,30 +200,6 @@ export default function PhishingView() {
             </button>
           </div>
 
-          {/* Quick preset tests */}
-          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-            <span className="text-[10px] font-mono text-zinc-500 uppercase">Try Sample:</span>
-            <button
-              type="button"
-              onClick={() => {
-                setUrlInput("http://paypa1-security-update.verify-account.tk/login");
-                handleAnalyze(undefined, "http://paypa1-security-update.verify-account.tk/login");
-              }}
-              className="px-2 py-1 rounded bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-rose-400 text-[10px] font-mono border border-zinc-200 dark:border-zinc-800"
-            >
-              Malicious PayPal Phish
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setUrlInput("https://www.google.com/search?q=cybersecurity");
-                handleAnalyze(undefined, "https://www.google.com/search?q=cybersecurity");
-              }}
-              className="px-2 py-1 rounded bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-emerald-400 text-[10px] font-mono border border-zinc-200 dark:border-zinc-800"
-            >
-              Safe Google Domain
-            </button>
-          </div>
         </form>
 
         {error && (
@@ -434,6 +453,103 @@ export default function PhishingView() {
           </div>
         </div>
       )}
+      {/* Phishing URL Scan History */}
+      <div className="p-5 rounded-xl bg-white dark:bg-[#111111] border border-zinc-200 dark:border-zinc-800 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center flex-wrap gap-2">
+            <h2 className="text-sm font-bold font-mono text-zinc-900 dark:text-zinc-100">
+              Recent URL Scans
+            </h2>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
+              {history.length} Recorded
+            </span>
+            {history.length > 0 && (
+              <button
+                type="button"
+                onClick={handleClearHistory}
+                disabled={clearing}
+                className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-mono font-bold flex items-center space-x-1 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 size={11} />
+                <span>{clearing ? "Clearing..." : "Clear All"}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {history.length === 0 ? (
+          <div className="py-10 text-center text-xs font-mono text-zinc-500">
+            {user?.email
+              ? "No URL scans recorded yet. Analyze a URL above to save it to your history and dashboard."
+              : "No URL scans in this session. Sign in to save scan history to your account."}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs font-mono">
+              <thead>
+                <tr className="border-b border-zinc-200 dark:border-zinc-800 text-[10px] uppercase text-zinc-500">
+                  <th className="pb-2.5 pr-3 font-medium">URL</th>
+                  <th className="pb-2.5 pr-3 font-medium">Verdict</th>
+                  <th className="pb-2.5 pr-3 font-medium">Risk Score</th>
+                  <th className="pb-2.5 pr-3 font-medium">Timestamp</th>
+                  <th className="pb-2.5 font-medium text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800/60">
+                {history.map((scan) => (
+                  <tr
+                    key={scan.id}
+                    onClick={() => setCurrentResult(scan)}
+                    className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition-colors cursor-pointer"
+                  >
+                    <td className="py-3 pr-3 text-zinc-900 dark:text-zinc-200 truncate max-w-xs sm:max-w-md" title={scan.url}>
+                      {scan.url}
+                    </td>
+                    <td className="py-3 pr-3">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                          scan.classification === "PHISHING"
+                            ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                            : scan.classification === "SUSPICIOUS"
+                            ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                            : "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                        }`}
+                      >
+                        {scan.classification}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-3 text-zinc-700 dark:text-zinc-300 font-bold">
+                      {scan.riskScore}/100
+                    </td>
+                    <td className="py-3 pr-3 text-zinc-500 whitespace-nowrap">
+                      {new Date(scan.scannedAt).toLocaleString([], {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </td>
+                    <td className="py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteHistoryItem(scan.id)}
+                        disabled={deletingId === scan.id}
+                        className="p-1.5 rounded hover:bg-rose-500/15 text-zinc-500 hover:text-rose-400 transition-colors cursor-pointer disabled:opacity-40"
+                        title="Delete scan"
+                        aria-label="Delete scan"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

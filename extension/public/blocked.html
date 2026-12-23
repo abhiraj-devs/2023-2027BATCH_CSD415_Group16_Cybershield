@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Site Blocked — CyberShield Guard</title>
+  <link rel="stylesheet" href="theme.css" />
+</head>
+<body>
+  <main class="interstitial-shell">
+    <section class="interstitial-card danger" id="cardRoot">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img src="icons/icon-32.png" alt="CyberShield Guard" width="28" height="28" />
+          <span class="mono" style="font-size:13px;font-weight:700;">CyberShield Guard</span>
+        </div>
+        <span class="badge badge-danger" id="verdictBadge">CONFIRMED PHISHING</span>
+      </div>
+
+      <h1 id="headline" style="font-size:22px;margin:16px 0 6px;line-height:1.25;">
+        Warning: Dangerous Website Blocked
+      </h1>
+      <p class="muted" id="subline" style="font-size:13px;margin:0;line-height:1.5;">
+        CyberShield Guard intercepted this navigation before the page loaded to protect your credentials and device.
+      </p>
+
+      <div class="url-box">
+        <span class="url-text" id="defangedUrl">hxxps://example[.]com</span>
+        <button class="btn btn-secondary" type="button" id="copyBtn" style="white-space:nowrap;font-size:12px;padding:7px 10px;">
+          Copy Defanged URL
+        </button>
+      </div>
+
+      <div class="subcard" style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="subcard-title">Combined Risk Score</span>
+          <span class="mono" id="riskScoreText" style="font-size:14px;font-weight:700;">0 / 100</span>
+        </div>
+        <div class="risk-meter-track">
+          <div class="risk-meter-fill" id="riskMeterFill"></div>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div class="subcard">
+          <div class="subcard-title">Engine 1 • PhishGuard AI</div>
+          <div class="subcard-value" id="engine1Value">—</div>
+          <div class="dim mono" id="engine1Meta" style="font-size:11px;margin-top:3px;">Cloud status: —</div>
+        </div>
+        <div class="subcard">
+          <div class="subcard-title">Engine 2 • Random Forest</div>
+          <div class="subcard-value" id="engine2Value">—</div>
+          <div class="dim mono" id="engine2Meta" style="font-size:11px;margin-top:3px;">Local lexical engine</div>
+        </div>
+        <div class="subcard">
+          <div class="subcard-title">Consensus Status</div>
+          <div class="subcard-value" id="consensusValue">—</div>
+          <div class="dim mono" id="consensusMeta" style="font-size:11px;margin-top:3px;">Two-way verification</div>
+        </div>
+      </div>
+
+      <div class="subcard" style="margin-bottom:12px;">
+        <div class="subcard-title">Structural Risk Indicators</div>
+        <ul class="list-clean" id="indicatorsList"></ul>
+      </div>
+
+      <div class="xai-box">
+        <div class="subcard-title" style="color:#34d399;margin-bottom:5px;">Explainable AI (Google Gemini) Rationale</div>
+        <div id="xaiText">Analyzing threat signals...</div>
+      </div>
+
+      <div class="actions-row">
+        <button class="btn btn-primary" type="button" id="backBtn">Back to Safety</button>
+        <button class="btn btn-secondary" type="button" id="feedbackBtn">Report False Positive</button>
+        <span class="mono muted" id="feedbackStatus" style="font-size:12px;"></span>
+      </div>
+
+      <details class="disclosure">
+        <summary>Advanced → Proceed anyway (Unsafe)</summary>
+        <div style="margin-top:10px;">
+          <p class="muted" style="font-size:12px;margin:0 0 10px;line-height:1.5;">
+            Bypassing this warning exposes you to potential credential theft or malware. A one-time session bypass will be granted for this tab only (expires in 2 minutes).
+          </p>
+          <button class="btn btn-danger" type="button" id="proceedBtn" style="font-size:12px;padding:7px 12px;">
+            I Understand the Risk — Proceed Anyway
+          </button>
+        </div>
+      </details>
+    </section>
+  </main>
+  <script src="blocked.js"></script>
+</body>
+</html>

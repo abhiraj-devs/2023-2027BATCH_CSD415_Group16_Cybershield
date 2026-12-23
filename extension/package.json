@@ -1,0 +1,23 @@
+{
+  "name": "cybershield-guard-extension",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "icons": "node scripts/generate-icons.mjs",
+    "dev": "node scripts/build.mjs --watch",
+    "build": "node scripts/generate-icons.mjs && node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint:firefox": "npx --yes web-ext lint --source-dir dist",
+    "zip:edge": "node scripts/zip.mjs edge",
+    "zip:firefox": "node scripts/zip.mjs firefox",
+    "zip": "node scripts/zip.mjs all"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "esbuild": "^0.25.0",
+    "jszip": "^3.10.2",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.3"
+  }
+}

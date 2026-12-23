@@ -10,11 +10,138 @@ export interface DashboardSummary {
   totalScans: number;
   phishingThreats: number;
   malwareThreats: number;
+  emailThreats?: number;
   activeAnomalies: number;
   criticalAlerts: number;
   threatIntelItems: number;
   systemStatus: 'Operational' | 'Elevated Threat Activity' | 'Critical Security Incident';
   lastSync: string;
+}
+
+export interface EmailAuthCheck {
+  protocol: "SPF" | "DKIM" | "DMARC";
+  status: "PASS" | "FAIL" | "SOFTFAIL" | "NEUTRAL" | "NONE" | "TEMPERROR" | "PERMERROR" | "UNKNOWN";
+  headerEvidence: string;
+  dnsRecordFound: boolean;
+  dnsRecordSnippet?: string;
+  policy?: string;
+  selector?: string;
+  domain?: string;
+  details: string;
+}
+
+export interface EmailSpoofingFlag {
+  type: string;
+  severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  title: string;
+  evidence: string;
+}
+
+export interface EmailExtractedLink {
+  url: string;
+  domain: string;
+  anchorText?: string;
+  textDomainMismatch: boolean;
+  riskScore: number;
+  classification: "SAFE" | "SUSPICIOUS" | "PHISHING";
+  reasons: string[];
+}
+
+export interface EmailAttachmentInfo {
+  filename: string;
+  contentType: string;
+  riskLevel: "SAFE" | "MEDIUM" | "HIGH" | "CRITICAL";
+  reason: string;
+}
+
+export interface EmailAnalysisResult {
+  id: string;
+  userEmail: string;
+  filename: string;
+  analyzedAt: string;
+  verdict: "SAFE" | "SUSPICIOUS" | "PHISHING";
+  riskScore: number;
+  confidence: number;
+  headers: {
+    fromRaw: string;
+    fromDisplayName: string;
+    fromAddress: string;
+    fromDomain: string;
+    replyToRaw: string;
+    replyToAddress: string;
+    replyToDomain: string;
+    returnPathRaw: string;
+    returnPathDomain: string;
+    toRaw: string;
+    subject: string;
+    date: string;
+    messageId: string;
+    relayCount: number;
+  };
+  authChecks: {
+    spf: EmailAuthCheck;
+    dkim: EmailAuthCheck;
+    dmarc: EmailAuthCheck;
+  };
+  spoofingFlags: EmailSpoofingFlag[];
+  links: EmailExtractedLink[];
+  attachments: EmailAttachmentInfo[];
+  urgencySignals: string[];
+  summary: string;
+  recommendations: string[];
+  rawHeadersPreview: string;
+}
+
+export interface PipelineFeedStat {
+  id: string;
+  name: string;
+  endpoint: string;
+  mode: "LIVE" | "KEY_REQUIRED" | "DISABLED";
+  status: "IDLE" | "RUNNING" | "SYNCED" | "DEGRADED" | "STANDBY";
+  lastRun: string | null;
+  lastLatencyMs: number | null;
+  ingestedCount: number;
+  totalIngested: number;
+  lastError: string | null;
+}
+
+export interface PipelineRunLog {
+  id: string;
+  startedAt: string;
+  completedAt: string;
+  durationMs: number;
+  trigger: "AUTO" | "MANUAL" | "STARTUP";
+  addedCount: number;
+  feedResults: Array<{ id: string; status: string; added: number; latencyMs: number; error?: string }>;
+}
+
+export interface PipelineStatus {
+  enabled: boolean;
+  isRunning: boolean;
+  intervalMinutes: number;
+  totalCycles: number;
+  totalIngested: number;
+  lastCycleAt: string | null;
+  nextCycleAt: string | null;
+  feeds: PipelineFeedStat[];
+  recentLogs: PipelineRunLog[];
+}
+
+export interface ExtensionFileEntry {
+  name: string;
+  description: string;
+  content: string;
+}
+
+export interface ExtensionCheckResult {
+  url: string;
+  domain: string;
+  riskScore: number;
+  classification: "SAFE" | "SUSPICIOUS" | "PHISHING";
+  reasons: string[];
+  matchedThreatFeed: boolean;
+  checkedAt: string;
+  source: string;
 }
 
 export interface SecurityAlert {
@@ -27,6 +154,7 @@ export interface SecurityAlert {
   acknowledged: boolean;
   webhookStatus: 'sent' | 'failed' | 'pending' | 'disabled';
   createdAt: string;
+  timestamp?: string;
 }
 
 export interface NetworkEvent {
@@ -63,6 +191,7 @@ export interface ThreatItem {
   threatName: string;
   severity: 'INFO' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   description: string;
+  cveId?: string;
   publishedAt: string;
   updatedAt: string;
   vtStats?: {

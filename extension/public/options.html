@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Settings — CyberShield Guard</title>
+  <link rel="stylesheet" href="theme.css" />
+</head>
+<body>
+  <main class="options-shell">
+    <header style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="icons/icon-48.png" alt="CyberShield Guard" width="38" height="38" />
+        <div>
+          <h1 style="font-size:20px;margin:0;">CyberShield Guard Settings</h1>
+          <p class="dim mono" style="font-size:12px;margin:2px 0 0;">Cross-Browser Manifest V3 • Edge &amp; Firefox</p>
+        </div>
+      </div>
+      <span class="badge badge-safe" id="savedBadge" style="opacity:0;transition:opacity 0.2s;">SAVED</span>
+    </header>
+
+    <!-- Backend Connection -->
+    <section class="card" style="display:flex;flex-direction:column;gap:12px;">
+      <h2 style="font-size:15px;margin:0;">CyberShield AI Backend Connection</h2>
+      <div>
+        <label class="field-label" for="apiBaseUrl">API Base URL</label>
+        <input class="input" id="apiBaseUrl" type="url" placeholder="http://localhost:3000" />
+      </div>
+      <div>
+        <label class="field-label" for="apiKey">Extension API Key (Optional, stored locally)</label>
+        <input class="input" id="apiKey" type="password" placeholder="Leave blank if server key is not required" />
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <button class="btn btn-primary" type="button" id="saveBtn">Save Settings</button>
+        <button class="btn btn-secondary" type="button" id="testConnBtn">Test Connection</button>
+        <span class="mono muted" id="connStatus" style="font-size:12px;"></span>
+      </div>
+    </section>
+
+    <!-- Protection Mode -->
+    <section class="card" style="display:flex;flex-direction:column;gap:10px;">
+      <h2 style="font-size:15px;margin:0;">Interception Mode</h2>
+      <label class="radio-card">
+        <input type="radio" name="mode" value="strict" />
+        <div>
+          <div style="font-size:13px;font-weight:700;">Strict Pre-Render Mode (Recommended for security demos)</div>
+          <div class="muted" style="font-size:12px;margin-top:2px;">Holds uncached tabs on a fast scanning interstitial until dual-engine AI verifies the destination (3,000 ms ceiling).</div>
+        </div>
+      </label>
+      <label class="radio-card">
+        <input type="radio" name="mode" value="smart" />
+        <div>
+          <div style="font-size:13px;font-weight:700;">Smart Fast-Pass Mode</div>
+          <div class="muted" style="font-size:12px;margin-top:2px;">Runs &lt;5 ms local lexical checks first; suspicious links wait for dual-engine AI while low-risk sites load with async background verification.</div>
+        </div>
+      </label>
+    </section>
+
+    <!-- Reliability & Privacy -->
+    <section class="card">
+      <h2 style="font-size:15px;margin:0 0 8px;">Fail Mode &amp; Privacy</h2>
+      <div class="toggle-row">
+        <div>
+          <div style="font-size:13px;font-weight:600;">Fail-Open When Backend Is Unreachable</div>
+          <div class="dim" style="font-size:12px;">When enabled, timeouts allow browsing with an amber warning badge. Disable for Fail-Closed blocking.</div>
+        </div>
+        <input type="checkbox" id="failOpenToggle" />
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div style="font-size:13px;font-weight:600;">Strip Sensitive Query Parameters</div>
+          <div class="dim" style="font-size:12px;">Redacts tokens, session IDs, auth codes, and long values before remote API scanning.</div>
+        </div>
+        <input type="checkbox" id="stripQueryToggle" />
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div style="font-size:13px;font-weight:600;">Desktop Threat Notifications</div>
+          <div class="dim" style="font-size:12px;">Show a browser notification when a critical phishing page is blocked.</div>
+        </div>
+        <input type="checkbox" id="notifyToggle" />
+      </div>
+    </section>
+
+    <!-- Blocklist Sync & Cache -->
+    <section class="card" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <h2 style="font-size:15px;margin:0;">Tier-1 Blocklist &amp; Verdict Cache</h2>
+        <span class="mono muted" id="syncSummary" style="font-size:11px;">Not synced yet</span>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-secondary" type="button" id="syncNowBtn">Sync Blocklist Now</button>
+        <button class="btn btn-ghost" type="button" id="clearCacheBtn">Clear Verdict Cache</button>
+      </div>
+      <div class="mono muted" id="syncStatus" style="font-size:12px;"></div>
+    </section>
+
+    <!-- Allowlist -->
+    <section class="card" style="display:flex;flex-direction:column;gap:12px;">
+      <h2 style="font-size:15px;margin:0;">Allowlisted Domains</h2>
+      <div style="display:flex;gap:8px;">
+        <input class="input" id="allowlistInput" type="text" placeholder="trusted.example.com" />
+        <button class="btn btn-secondary" type="button" id="addAllowlistBtn" style="white-space:nowrap;">Add Domain</button>
+      </div>
+      <div id="allowlistChips" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+    </section>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

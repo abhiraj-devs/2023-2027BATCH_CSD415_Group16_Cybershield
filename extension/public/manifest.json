@@ -1,0 +1,76 @@
+{
+  "manifest_version": 3,
+  "name": "CyberShield Guard",
+  "version": "1.0.0",
+  "description": "Real-time dual-engine phishing & threat-intel pre-render protection integrated with CyberShield AI.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "CyberShield Guard",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
+  },
+  "permissions": [
+    "declarativeNetRequest",
+    "webNavigation",
+    "storage",
+    "alarms",
+    "tabs",
+    "activeTab",
+    "notifications"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost:3000/*",
+        "http://127.0.0.1:3000/*",
+        "https://ais-dev-5nfy72lgqyehk4mhhxk3ff-837714570442.asia-southeast1.run.app/*",
+        "https://ais-pre-5nfy72lgqyehk4mhhxk3ff-837714570442.asia-southeast1.run.app/*"
+      ],
+      "js": ["handshake.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "blocked.html",
+        "scanning.html",
+        "theme.css",
+        "icons/*"
+      ],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self';"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "cybershield-guard@cybershield.ai",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["browsingActivity"]
+      }
+    }
+  }
+}

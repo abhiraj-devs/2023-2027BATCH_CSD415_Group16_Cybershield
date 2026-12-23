@@ -3,5 +3,8 @@
   "description": "Real-Time AI Threat Detection Platform featuring Two-Way Dual-Engine Phishing Link Verification, 72-Engine Malware Hash Analysis, eBPF Network Telemetry, and Threat Intelligence.",
   "capabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
   ]
 }
