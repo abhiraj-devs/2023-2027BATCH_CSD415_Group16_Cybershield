@@ -23,7 +23,7 @@ export default function Layout({
   children,
   activeTab,
   setActiveTab,
-  criticalAlertsCount = 1,
+  criticalAlertsCount = 0,
   isDarkMode = true,
   toggleTheme,
 }: LayoutProps) {
@@ -157,9 +157,11 @@ export default function Layout({
             title="Security Alerts"
           >
             <Bell size={16} />
-            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600 text-white font-bold text-[9px] flex items-center justify-center">
-              {criticalAlertsCount > 0 ? criticalAlertsCount : 1}
-            </span>
+            {criticalAlertsCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white font-bold text-[9px] flex items-center justify-center">
+                {criticalAlertsCount > 99 ? "99+" : criticalAlertsCount}
+              </span>
+            )}
           </button>
           <button
             onClick={() => setActiveTab("settings")}

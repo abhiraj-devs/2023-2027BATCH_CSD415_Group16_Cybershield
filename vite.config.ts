@@ -8,6 +8,17 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  optimizeDeps: {
+    include: [
+      'lucide-react',
+      'recharts',
+      'hash-wasm',
+      'motion',
+      'firebase/app',
+      'firebase/auth',
+      'firebase/firestore',
+    ],
+  },
   server: {
     port: 3000,
     host: true,

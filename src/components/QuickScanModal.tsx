@@ -4,7 +4,6 @@ import {
   X, 
   Zap, 
   ShieldAlert, 
-  ShieldCheck, 
   AlertTriangle, 
   Copy, 
   Check, 
@@ -415,15 +414,13 @@ export default function QuickScanModal({ isOpen, onClose, onNavigateToView }: Qu
                       : 'bg-emerald-950/40 border-emerald-800/80 text-emerald-100'
                   }`}>
                     <div className="flex items-start space-x-3">
-                      <div className={`p-2 rounded mt-0.5 shrink-0 ${
-                        result.verdict === 'MALICIOUS' ? 'bg-rose-900/60 text-rose-400' :
-                        result.verdict === 'SUSPICIOUS' ? 'bg-amber-900/60 text-amber-400' :
-                        'bg-emerald-900/60 text-emerald-400'
-                      }`}>
-                        {result.verdict === 'MALICIOUS' ? <ShieldAlert size={20} /> :
-                         result.verdict === 'SUSPICIOUS' ? <AlertTriangle size={20} /> :
-                         <ShieldCheck size={20} />}
-                      </div>
+                      {(result.verdict === 'MALICIOUS' || result.verdict === 'SUSPICIOUS') && (
+                        <div className={`p-2 rounded mt-0.5 shrink-0 ${
+                          result.verdict === 'MALICIOUS' ? 'bg-rose-900/60 text-rose-400' : 'bg-amber-900/60 text-amber-400'
+                        }`}>
+                          {result.verdict === 'MALICIOUS' ? <ShieldAlert size={20} /> : <AlertTriangle size={20} />}
+                        </div>
+                      )}
 
                       <div>
                         <div className="flex items-center space-x-2">

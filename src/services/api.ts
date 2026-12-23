@@ -236,7 +236,92 @@ export async function discardCrowdsourcedThreat(id: string): Promise<any> {
   return safeFetchJson<any>(`/api/phishing/crowdsourced/${encodeURIComponent(id)}/discard`, { method: "POST" });
 }
 
-// Malware Analysis
+export interface MalwareServiceStatus {
+  vtConfigured: boolean;
+  malwareBazaarConfigured: boolean;
+  quota: import("../types").MalwareQuotaInfo;
+  cacheSize: number;
+  maxCacheEntries: number;
+  cooldownActive: boolean;
+  cooldownSec: number;
+  zeroUploadMode: boolean;
+  recentAuditCount: number;
+}
+
+export async function fetchMalwareServiceStatus(signal?: AbortSignal): Promise<MalwareServiceStatus> {
+  return safeFetchJson<MalwareServiceStatus>("/api/malware/status", { signal, ttlMs: 15_000 });
+}
+
+export async function analyzeMalwarePayload(
+  payload: {
+    hashes: { sha256?: string; sha1?: string; md5?: string; primary?: string };
+    fileName?: string;
+    fileSize?: number;
+    source: "FILE" | "HASH";
+    staticAnalysis?: import("../types").StaticForensicsResult | null;
+    bypassCache?: boolean;
+  },
+  userEmail?: string
+): Promise<MalwareScan> {
+  const headers: Record<string, string> = {};
+  if (userEmail) headers["X-User-Email"] = userEmail;
+  return safeFetchJson<MalwareScan>("/api/malware/analyze", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ ...payload, userEmail }),
+    invalidatePrefixes: userEmail ? ["/api/malware/scans", "/api/malware/history", "/api/dashboard"] : ["/api/malware/status"],
+  });
+}
+
+export async function fetchMalwareScans(email: string, limit = 50, signal?: AbortSignal): Promise<MalwareScan[]> {
+  const query = `?limit=${encodeURIComponent(String(limit))}&userEmail=${encodeURIComponent(email)}`;
+  return safeFetchJson<MalwareScan[]>(`/api/malware/scans${query}`, {
+    headers: { "X-User-Email": email },
+    signal,
+    ttlMs: 15_000,
+  });
+}
+
+export async function deleteMalwareScanById(id: string, email: string): Promise<any> {
+  return safeFetchJson<any>(`/api/malware/scans/${encodeURIComponent(id)}?userEmail=${encodeURIComponent(email)}`, {
+    method: "DELETE",
+    headers: { "X-User-Email": email },
+    invalidatePrefixes: ["/api/malware/scans", "/api/malware/history", "/api/dashboard"],
+  });
+}
+
+export async function clearMalwareScans(email: string): Promise<any> {
+  return safeFetchJson<any>(`/api/malware/scans?userEmail=${encodeURIComponent(email)}`, {
+    method: "DELETE",
+    headers: { "X-User-Email": email },
+    invalidatePrefixes: ["/api/malware/scans", "/api/malware/history", "/api/dashboard"],
+  });
+}
+
+export async function reportMalwareIoc(
+  payload: { hash: string; threatName?: string; reason?: string; severity?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" },
+  email: string
+): Promise<{ hash: string; hashType: string; alreadyExists: boolean }> {
+  return safeFetchJson<{ hash: string; hashType: string; alreadyExists: boolean }>("/api/malware/report-ioc", {
+    method: "POST",
+    headers: { "X-User-Email": email },
+    body: JSON.stringify({ ...payload, userEmail: email }),
+    invalidatePrefixes: ["/api/threat-intel"],
+  });
+}
+
+export async function escalateMalwareAlert(
+  payload: { hash: string; fileName?: string; verdict?: string; note?: string },
+  email: string
+): Promise<SecurityAlert> {
+  return safeFetchJson<SecurityAlert>("/api/malware/escalate-alert", {
+    method: "POST",
+    headers: { "X-User-Email": email },
+    body: JSON.stringify({ ...payload, userEmail: email }),
+    invalidatePrefixes: ["/api/alerts", "/api/dashboard"],
+  });
+}
+
 export async function scanMalwareFile(
   filename: string,
   sha256: string,

@@ -11,7 +11,6 @@ import {
   Bug,
   MailWarning
 } from "lucide-react";
-import { downloadSecurityOverviewPDF } from "../services/pdfExport";
 import {
   fetchPhishingHistory,
   fetchMalwareHistory,
@@ -146,7 +145,8 @@ export default function DashboardView({
   const handleInstantPdf = async () => {
     setPdfExporting(true);
     try {
-      const [ph, mw, em] = await Promise.all([
+      const [{ downloadSecurityOverviewPDF }, ph, mw, em] = await Promise.all([
+        import("../services/pdfExport"),
         fetchPhishingHistory(user?.email || undefined).catch(() => []),
         fetchMalwareHistory(user?.email || undefined).catch(() => []),
         fetchEmailHistory(user?.email || undefined).catch(() => []),

@@ -11,7 +11,6 @@ import {
   CloudLightning, 
   Layers, 
   ShieldAlert, 
-  ShieldCheck,
   Check,
   Trash2
 } from "lucide-react";
@@ -222,15 +221,15 @@ export default function PhishingView() {
               : "bg-emerald-950/20 border-emerald-500/30 text-emerald-300"
           }`}>
             <div className="flex items-start gap-3">
-              <div className="mt-1">
-                {currentResult.classification === "PHISHING" ? (
-                  <ShieldAlert className="w-7 h-7 text-rose-500" />
-                ) : currentResult.classification === "SUSPICIOUS" ? (
-                  <AlertTriangle className="w-7 h-7 text-amber-400" />
-                ) : (
-                  <ShieldCheck className="w-7 h-7 text-emerald-400" />
-                )}
-              </div>
+              {(currentResult.classification === "PHISHING" || currentResult.classification === "SUSPICIOUS") && (
+                <div className="mt-1">
+                  {currentResult.classification === "PHISHING" ? (
+                    <ShieldAlert className="w-7 h-7 text-rose-500" />
+                  ) : (
+                    <AlertTriangle className="w-7 h-7 text-amber-400" />
+                  )}
+                </div>
+              )}
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-bold tracking-wide uppercase font-mono">

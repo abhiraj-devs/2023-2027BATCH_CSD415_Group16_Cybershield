@@ -9,7 +9,7 @@
     "start": "node dist/server.cjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/antiBurst.test.ts"
+    "test": "tsx --test tests/antiBurst.test.ts tests/malwareForensics.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -20,6 +20,7 @@
     "express": "^4.21.2",
     "firebase": "^12.17.1",
     "firebase-admin": "^14.2.0",
+    "hash-wasm": "^4.13.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "jszip": "^3.10.2",

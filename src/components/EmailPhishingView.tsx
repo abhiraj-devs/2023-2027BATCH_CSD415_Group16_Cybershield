@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from "react";
 import {
   MailWarning,
   Upload,
-  ShieldCheck,
   ShieldAlert,
   AlertTriangle,
   RefreshCw,
@@ -237,7 +236,7 @@ export default function EmailPhishingView() {
                 disabled={loading || !rawInput.trim()}
                 className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs font-mono uppercase flex items-center space-x-2 cursor-pointer disabled:opacity-50"
               >
-                {loading ? <RefreshCw size={13} className="animate-spin" /> : <ShieldCheck size={13} />}
+                {loading && <RefreshCw size={13} className="animate-spin" />}
                 <span>{loading ? "ANALYZING..." : "ANALYZE EMAIL"}</span>
               </button>
             </div>

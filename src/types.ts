@@ -266,16 +266,140 @@ export interface PhishingScan {
   dualEngine?: DualEngineData;
 }
 
+export type VtStatus = "OK" | "NOT_FOUND" | "RATE_LIMITED" | "UNCONFIGURED" | "ERROR";
+export type MalwareVerdict = "CLEAN" | "SUSPICIOUS" | "MALICIOUS" | "UNKNOWN";
+
+export interface MagicByteInfo {
+  detectedType: string;
+  category: "EXECUTABLE" | "ARCHIVE" | "DOCUMENT" | "IMAGE" | "SCRIPT" | "DATA" | "UNKNOWN";
+  magicHex: string;
+  description: string;
+  expectedExtensions: string[];
+}
+
+export interface FilenameSpoofingInfo {
+  sanitizedName: string;
+  originalHasRlo: boolean;
+  originalHasControlChars: boolean;
+  hasDoubleExtension: boolean;
+  doubleExtensionDetail?: string;
+  extensionMismatch: boolean;
+  declaredExtension: string;
+  mismatchReason?: string;
+}
+
+export interface PeSectionInfo {
+  name: string;
+  virtualSize: number;
+  virtualAddress: number;
+  rawSize: number;
+  rawPointer: number;
+  entropy: number;
+  characteristics: number;
+  permissions: string;
+  isRwx: boolean;
+  isPackedName: boolean;
+  isSizeAnomaly: boolean;
+}
+
+export interface PeHeaderInfo {
+  isValidPe: boolean;
+  format: "PE32" | "PE32+" | "UNKNOWN";
+  machine: string;
+  subsystem: string;
+  compileTimestamp: string | null;
+  timestampAnomaly?: string;
+  numberOfSections: number;
+  entryPointRva: number;
+  sections: PeSectionInfo[];
+  packedSectionFlags: string[];
+}
+
+export interface SuspiciousApiHit {
+  category: "INJECTION" | "EVASION" | "PERSISTENCE" | "KEYLOGGING" | "DOWNLOAD_EXEC" | "CRYPTO_RANSOM" | "POWERSHELL";
+  indicator: string;
+}
+
+export interface StaticForensicsResult {
+  fileSize: number;
+  bytesInspected: number;
+  truncated: boolean;
+  magicBytes: MagicByteInfo;
+  filenameAnalysis: FilenameSpoofingInfo;
+  entropy: number;
+  entropyClassification: string;
+  peInfo: PeHeaderInfo | null;
+  suspiciousApis: SuspiciousApiHit[];
+  extractedUrls: string[];
+  extractedIps: string[];
+  suspiciousStrings: string[];
+  heuristicRiskScore: number;
+  heuristicReasons: string[];
+}
+
+export interface EngineVerdict {
+  engine: string;
+  category: "malicious" | "suspicious" | "undetected" | "harmless" | "timeout" | "unsupported";
+  result: string;
+}
+
+export interface MalwareBazaarInfo {
+  found: boolean;
+  signature?: string;
+  fileType?: string;
+  tags?: string[];
+  firstSeen?: string;
+  reporter?: string;
+}
+
+export interface MalwareQuotaInfo {
+  remaining: number;
+  limit: number;
+  windowResetSec: number;
+  configured: boolean;
+}
+
 export interface MalwareScan {
   id: string;
   userEmail: string;
   filename: string;
   sha256: string;
+  md5?: string;
+  sha1?: string;
+  fileSize?: number;
+  source?: "FILE" | "HASH";
   scanStatus: 'completed' | 'scanning' | 'queued';
+  verdict?: MalwareVerdict;
   malicious: boolean;
   detectionCount: number;
+  suspiciousCount?: number;
   totalEngines: number;
   threatName?: string;
+  vtStatus?: VtStatus;
+  vtPermalink?: string;
+  lastAnalysisStats?: {
+    malicious: number;
+    suspicious: number;
+    undetected: number;
+    harmless: number;
+    timeout: number;
+    unsupported: number;
+  };
+  meaningfulName?: string;
+  typeDescription?: string;
+  signatureInfo?: string;
+  firstSubmissionDate?: string;
+  lastAnalysisDate?: string;
+  reputation?: number;
+  engines?: EngineVerdict[];
+  localIocMatch?: boolean;
+  localIocDetails?: string;
+  malwareBazaar?: MalwareBazaarInfo | null;
+  staticAnalysis?: StaticForensicsResult | null;
+  aiSummary?: string;
+  aiSource?: "GEMINI" | "DETERMINISTIC_FALLBACK";
+  cached?: boolean;
+  quota?: MalwareQuotaInfo;
   scannedAt: string;
 }
 

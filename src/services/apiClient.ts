@@ -66,6 +66,8 @@ export const ENDPOINT_TTLS: ReadonlyArray<{ match: RegExp; ttlMs: number }> = [
   { match: /^\/api\/dashboard\/summary/i, ttlMs: 15_000 },
   { match: /^\/api\/threat-intel(ligence)?\/pipeline-status/i, ttlMs: 30_000 },
   { match: /^\/api\/threat-intel(ligence)?/i, ttlMs: 45_000 },
+  { match: /^\/api\/malware\/status/i, ttlMs: 60_000 },
+  { match: /^\/api\/malware\/scans/i, ttlMs: 20_000 },
   { match: /^\/api\/alerts/i, ttlMs: 12_000 },
   { match: /^\/api\/settings/i, ttlMs: 30_000 },
 ];

@@ -584,7 +584,10 @@ export class NetworkTelemetryService {
       ? Date.now() - Date.parse(this.torListStatus.updatedAt)
       : Number.POSITIVE_INFINITY;
     if (this.torExitSet.size === 0 || !Number.isFinite(cacheAgeMs) || cacheAgeMs > 30 * 60_000) {
-      void this.refreshTorExitList();
+      const bootTorTimer = setTimeout(() => {
+        if (this.running) void this.refreshTorExitList();
+      }, 20_000);
+      bootTorTimer.unref?.();
     }
     this.torTimer = setInterval(() => {
       void this.refreshTorExitList();

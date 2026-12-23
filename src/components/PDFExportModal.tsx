@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { X, FileText, Download, ShieldCheck, Check, Filter, ClipboardCheck } from "lucide-react";
+import { X, FileText, Download, Check, Filter, ClipboardCheck } from "lucide-react";
 import {
   DashboardSummary,
   SecurityAlert,
@@ -202,8 +202,7 @@ export default function PDFExportModal({
                 key={item.label}
                 className="flex items-center justify-between p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 cursor-pointer"
               >
-                <span className="flex items-center space-x-2 text-zinc-800 dark:text-zinc-200 font-medium">
-                  <ShieldCheck size={14} className="text-emerald-500" />
+                <span className="text-zinc-800 dark:text-zinc-200 font-medium">
                   <span>{item.label}</span>
                 </span>
                 <input

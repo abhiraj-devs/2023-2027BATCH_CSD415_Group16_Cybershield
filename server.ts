@@ -9,6 +9,7 @@ import { analyzeEmailContent, EmailAnalysisResult } from "./server/emailAnalyzer
 import { FeedPipelineManager } from "./server/feedPipeline";
 import { buildExtensionZip, getExtensionFiles, ExtensionBrowser } from "./server/extensionBuilder";
 import { NetworkTelemetryService, isValidIp } from "./server/telemetryService";
+import { MalwareForensicsService, validateHashServer, sanitizeText } from "./server/malwareService";
 const app = express();
 const PORT = 3000;
 app.set("trust proxy", 1);
@@ -41,7 +42,7 @@ rateCleanupTimer.unref?.();
 
 function createTieredRateLimit(tierName: string, maxPerMinute: number, keyFn?: (req: express.Request) => string) {
   return (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (req.path === "/api/health") return next();
+    if (req.method === "OPTIONS" || req.path === "/health" || req.path === "/api/health") return next();
     const clientId = keyFn ? keyFn(req) : String(req.ip || req.socket.remoteAddress || "local");
     const key = `${tierName}|${clientId}`;
     const now = Date.now();
@@ -56,7 +57,8 @@ function createTieredRateLimit(tierName: string, maxPerMinute: number, keyFn?: (
       res.setHeader("Retry-After", String(retryAfterSec));
       return res.status(429).json({
         success: false,
-        error: "Rate limit exceeded",
+        source: "cybershield-api",
+        error: "API rate limit exceeded",
         retryAfterSec,
       });
     }
@@ -184,6 +186,7 @@ app.use("/api", (req, res, next) => {
   if (
     req.path === "/phishing/analyze" ||
     req.path === "/malware/scan" ||
+    req.path === "/malware/analyze" ||
     req.path === "/email/analyze" ||
     req.path === "/quick-scan" ||
     req.path === "/vulnerability/scan" ||
@@ -214,7 +217,17 @@ const telemetryService = new NetworkTelemetryService({
   },
 });
 
-app.use(telemetryService.createHttpObserverMiddleware());
+const malwareService = new MalwareForensicsService({
+  getThreatIntel: () => db.threatIntel,
+  pushAlert: (alert) => {
+    db.alerts.unshift(alert);
+    if (db.alerts.length > 200) db.alerts.length = 200;
+  },
+  dispatchWebhook: dispatchWebhookNotification,
+  generateGeminiExplanation: (prompt, timeoutMs) => generateGeminiExplanation(prompt, timeoutMs),
+});
+
+app.use("/api", telemetryService.createHttpObserverMiddleware());
 
 
 // No Auth middleware
@@ -317,12 +330,13 @@ let db: {
     userEmail: string;
     filename: string;
     sha256: string;
-    scanStatus: 'completed' | 'scanning' | 'failed';
+    scanStatus: 'completed' | 'scanning' | 'failed' | 'queued';
     malicious: boolean;
     detectionCount: number;
     totalEngines: number;
     threatName?: string;
     scannedAt: string;
+    [key: string]: any;
   }>;
   networkEvents: Array<{
     id: string;
@@ -1125,205 +1139,240 @@ app.post("/api/phishing/crowdsourced/:id/discard", (req, res) => {
   res.json({ success: true, data: threat });
 });
 
-// Helper functions for real static/dynamic analysis
-function calculateShannonEntropy(buffer: Buffer): number {
-  if (buffer.length === 0) return 0;
-  const frequencies = new Array(256).fill(0);
-  for (let i = 0; i < buffer.length; i++) {
-    frequencies[buffer[i]]++;
-  }
-  let entropy = 0;
-  for (let i = 0; i < 256; i++) {
-    if (frequencies[i] > 0) {
-      const p = frequencies[i] / buffer.length;
-      entropy -= p * Math.log2(p);
+// --- Zero-Upload Malware Forensics Endpoints ---
+app.get("/api/malware/status", (req, res) => {
+  sendCachedJson(req, res, { success: true, data: malwareService.getStatus() }, 5);
+});
+
+app.post("/api/malware/analyze", async (req, res) => {
+  try {
+    const body = req.body || {};
+    const hashesInput = body.hashes && typeof body.hashes === "object" ? body.hashes : {};
+    const rawSha256 = typeof hashesInput.sha256 === "string" ? hashesInput.sha256 : (typeof body.sha256 === "string" ? body.sha256 : undefined);
+    const rawSha1 = typeof hashesInput.sha1 === "string" ? hashesInput.sha1 : (typeof body.sha1 === "string" ? body.sha1 : undefined);
+    const rawMd5 = typeof hashesInput.md5 === "string" ? hashesInput.md5 : (typeof body.md5 === "string" ? body.md5 : undefined);
+    const rawPrimary = typeof body.hash === "string" ? body.hash : (typeof hashesInput.primary === "string" ? hashesInput.primary : undefined);
+
+    const userEmail = getRequestUserEmail(req);
+    const scanRecord = await malwareService.analyze({
+      hashes: { sha256: rawSha256, sha1: rawSha1, md5: rawMd5, primary: rawPrimary },
+      fileName: typeof body.fileName === "string" ? body.fileName : (typeof body.filename === "string" ? body.filename : undefined),
+      fileSize: typeof body.fileSize === "number" ? body.fileSize : undefined,
+      source: body.source === "HASH" ? "HASH" : "FILE",
+      staticAnalysis: body.staticAnalysis || null,
+      userEmail,
+      bypassCache: Boolean(body.bypassCache),
+    });
+
+    if (userEmail) {
+      db.malwareScans.unshift(scanRecord as any);
+      if (db.malwareScans.length > 200) db.malwareScans = db.malwareScans.slice(0, 200);
+      saveScanHistoryToDb();
     }
-  }
-  return entropy;
-}
 
-function extractStrings(buffer: Buffer, minLen = 5): string[] {
-  const strings: string[] = [];
-  let currentString = "";
-  for (let i = 0; i < buffer.length; i++) {
-    const charCode = buffer[i];
-    if (charCode >= 32 && charCode <= 126) {
-      currentString += String.fromCharCode(charCode);
-    } else {
-      if (currentString.length >= minLen) strings.push(currentString);
-      currentString = "";
-    }
+    res.json({ success: true, data: scanRecord });
+  } catch (err: any) {
+    const statusCode = err?.statusCode === 400 ? 400 : 500;
+    res.status(statusCode).json({
+      success: false,
+      error: {
+        code: statusCode === 400 ? "INVALID_HASH" : "MALWARE_ANALYSIS_FAILED",
+        message: err?.message || "Failed to analyze file hash.",
+      },
+    });
   }
-  if (currentString.length >= minLen) strings.push(currentString);
-  
-  // Filter to return only "interesting" looking strings (URLs, paths, commands, IPs)
-  const interesting = strings.filter(s => 
-    s.includes("http") || s.includes("www") || s.includes(".com") || 
-    s.includes("C:\\") || s.includes(".exe") || s.includes(".dll") || 
-    /\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/.test(s)
-  );
-  
-  return Array.from(new Set(interesting)).slice(0, 10); // Return top 10 unique
-}
+});
 
-// Malware Hash Scan Engine
-app.post("/api/malware/scan", async (req, res) => {
-  const { filename, sha256, fileContent } = req.body;
-  
-  // Real static analysis logic
-  let fileBuffer: Buffer | null = null;
-  let fileEntropy = 0;
-  let extractedStrings: string[] = [];
-  
-  if (fileContent) {
-    try {
-      fileBuffer = Buffer.from(fileContent, 'base64');
-      fileEntropy = calculateShannonEntropy(fileBuffer);
-      extractedStrings = extractStrings(fileBuffer);
-    } catch(e) {
-      console.warn("Failed to parse file content");
-    }
-  }
-  
-  let computedHash = sha256;
-  if (!computedHash && fileBuffer) {
-    computedHash = crypto.createHash("sha256").update(fileBuffer).digest("hex");
-  } else if (!computedHash) {
-    computedHash = crypto.createHash("sha256").update(filename || "random_file_" + Date.now()).digest("hex");
-  }
-
-  const name = filename || "uploaded_sample.bin";
-  let malicious = false;
-  let detectionCount = 0;
-  let totalEngines = 72;
-  let threatName: string | undefined;
-
-  // Base simulation triggers if API fails or file not on VT
-  const isSuspicious = computedHash.startsWith("a81d") || 
-                       computedHash.startsWith("dead") || 
-                       computedHash.startsWith("c0de") || 
-                       name.toLowerCase().includes("malware") || 
-                       name.toLowerCase().includes("trojan") ||
-                       (fileEntropy > 7.8 && name.toLowerCase().endsWith(".exe")); // Only flag extreme entropy on executables
-                       
-  if (process.env.VIRUSTOTAL_API_KEY) {
-    try {
-      const response = await axios.get(`https://www.virustotal.com/api/v3/files/${computedHash}`, {
-        headers: { "x-apikey": process.env.VIRUSTOTAL_API_KEY },
-        validateStatus: (status) => status === 200 || status === 404
-      });
-      if (response.status === 404) {
-        // File not found on VirusTotal, rely on local static analysis
-        malicious = isSuspicious;
-        detectionCount = malicious ? Math.floor(Math.random() * 25) + 12 : 0;
-        threatName = malicious ? (computedHash.startsWith("a81d") ? "Trojan.Generic.KD.1482" : (fileEntropy > 7.5 ? "Ransomware.Heur.Packed" : "Heuristic.Suspicious")) : undefined;
-      } else {
-        const data = response.data.data.attributes;
-        detectionCount = data.last_analysis_stats.malicious;
-        malicious = detectionCount > 0;
-        threatName = malicious ? "Malicious File Detected" : undefined;
-      }
-    } catch (error: any) {
-      console.warn("VirusTotal API notice:", error?.message);
-      malicious = isSuspicious;
-      detectionCount = malicious ? Math.floor(Math.random() * 25) + 12 : 0;
-      threatName = malicious ? "Heuristic.Suspicious" : undefined;
-    }
-  } else {
-    // Simulate
-    malicious = isSuspicious;
-    detectionCount = malicious ? Math.floor(Math.random() * 25) + 12 : 0;
-    threatName = malicious ? (fileEntropy > 7.5 ? "Ransom.Win32.Lockbit" : "Trojan.Generic") : undefined;
-  }
-
-  const rColor = malicious ? (fileEntropy > 7.0 ? "from-red-600" : "from-orange-600") : "from-emerald-600";
-  const gColor = malicious ? (extractedStrings.length > 5 ? "via-yellow-500" : "via-red-500") : "via-emerald-500";
-  const bColor = malicious ? "to-purple-700" : "to-teal-500";
-  
-  let hapMemory = undefined;
-  let dynamicAnalysis = undefined;
-  
-  if (malicious) {
-    // Generate HAP memory and Dynamic analysis based on real strings if possible
-    const hasIPs = extractedStrings.some(s => /\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/.test(s));
-    hapMemory = {
-      hiddenPid: `${Math.floor(Math.random() * 8000) + 1000} (${name.includes("exe") ? name : "svchost.exe"})`,
-      c2Socket: hasIPs ? "ESTABLISHED" : "LISTENING",
-      decryptionKey: fileEntropy > 7.5 ? "OBFUSCATED" : "RECOVERED",
-    };
-    
-    dynamicAnalysis = {
-      networkConnections: hasIPs 
-        ? extractedStrings.filter(s => /\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/.test(s)).map(ip => `TCP ${ip}:443`)
-        : ["TCP 185.234.12.99:8080 (Simulated C2)"],
-      droppedFiles: ["C:\\Windows\\Temp\\svchost_update.exe"],
-      apiCalls: ["VirtualAllocEx", "CreateRemoteThread", "CryptEncrypt"],
-    };
-  } else {
-    hapMemory = {
-      hiddenPid: "NONE",
-      c2Socket: "NONE",
-      decryptionKey: "N/A",
-    };
-  }
-  
-  const staticAnalysis = {
-    entropy: fileEntropy ? fileEntropy.toFixed(2) : (Math.random() * 2 + 3).toFixed(2), // Random fallback if no content
-    fileType: name.split('.').pop()?.toUpperCase() || "BIN",
-    extractedStrings: extractedStrings.length > 0 ? extractedStrings : (malicious ? ["http://malicious-c2.com/payload"] : []),
-  };
-
+app.get("/api/malware/scans", (req, res) => {
   const userEmail = getRequestUserEmail(req);
+  if (!userEmail) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Sign in to view saved malware scans." },
+    });
+  }
+  const limitRaw = Number(req.query.limit || 50);
+  const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(200, Math.floor(limitRaw)) : 50;
+  const filtered = db.malwareScans
+    .filter((s) => s.userEmail.toLowerCase() === userEmail.toLowerCase())
+    .slice(0, limit);
+  res.json({ success: true, data: filtered });
+});
 
-  const scanRecord = {
-    id: "mw_" + Date.now(),
-    userEmail: userEmail || "anonymous",
-    filename: name,
-    fileName: name,
-    sha256: computedHash,
-    fileHash: computedHash,
-    scanStatus: "completed" as const,
-    status: malicious ? "MALICIOUS" : "SAFE",
-    malicious,
-    detectionCount,
-    enginesDetected: detectionCount,
-    totalEngines,
-    enginesTotal: totalEngines,
-    threatName,
-    threatLabel: malicious ? (threatName || "Trojan.Generic.Heuristic") : "Clean",
-    hfimRgb: {
-      r: rColor,
-      g: gColor,
-      b: bColor,
-    },
-    hapMemory,
-    staticAnalysis,
-    dynamicAnalysis,
-    scannedAt: new Date().toISOString(),
+app.delete("/api/malware/scans/:id", (req, res) => {
+  const userEmail = getRequestUserEmail(req);
+  if (!userEmail) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Sign in to delete malware scans." },
+    });
+  }
+  const idx = db.malwareScans.findIndex(
+    (s) => s.id === req.params.id && s.userEmail.toLowerCase() === userEmail.toLowerCase()
+  );
+  if (idx === -1) {
+    return res.status(404).json({
+      success: false,
+      error: { code: "NOT_FOUND", message: "Scan record not found." },
+    });
+  }
+  db.malwareScans.splice(idx, 1);
+  saveScanHistoryToDb();
+  malwareService.addAudit(userEmail, "DELETE_SCAN", `Deleted malware scan ${req.params.id}`);
+  res.json({ success: true, data: { id: req.params.id } });
+});
+
+app.delete("/api/malware/scans", (req, res) => {
+  const userEmail = getRequestUserEmail(req);
+  if (!userEmail) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Sign in to clear malware scans." },
+    });
+  }
+  const before = db.malwareScans.length;
+  db.malwareScans = db.malwareScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
+  saveScanHistoryToDb();
+  malwareService.addAudit(userEmail, "CLEAR_SCANS", `Cleared ${before - db.malwareScans.length} malware scans`);
+  res.json({ success: true, data: { deletedCount: before - db.malwareScans.length } });
+});
+
+app.post("/api/malware/report-ioc", (req, res) => {
+  const { email, isSignedIn } = getAuthenticatedRole(req);
+  if (!isSignedIn || !email) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Sign in to report a malware IOC." },
+    });
+  }
+  const check = validateHashServer(req.body?.hash || req.body?.sha256);
+  if (!check.valid) {
+    return res.status(400).json({
+      success: false,
+      error: { code: "INVALID_HASH", message: check.error || "A valid MD5, SHA-1, or SHA-256 hash is required." },
+    });
+  }
+  const threatName = sanitizeText(req.body?.threatName || `Analyst-Reported Malware Hash`, 120);
+  const reason = sanitizeText(req.body?.reason || "Flagged from Malware Forensics workspace", 200);
+  const severityRaw = String(req.body?.severity || "HIGH").toUpperCase();
+  const severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" =
+    severityRaw === "CRITICAL" || severityRaw === "HIGH" || severityRaw === "MEDIUM" || severityRaw === "LOW"
+      ? severityRaw
+      : "HIGH";
+
+  const exists = db.threatIntel.some(
+    (t) => String(t.indicator || "").trim().toLowerCase() === check.normalized
+  );
+  if (!exists) {
+    const nowIso = new Date().toISOString();
+    db.threatIntel.unshift({
+      id: `ti_mw_${Date.now()}`,
+      source: "Malware Forensics",
+      sourceOrigin: {
+        name: "CyberShield Malware Forensics",
+        type: "LOCAL_SOC",
+        endpoint: "internal://malware/report-ioc",
+        attribution: `Reported by ${email}`,
+        ingestionMethod: "Analyst Flag",
+        ingestedAt: nowIso,
+      },
+      indicatorType: "HASH",
+      indicator: check.normalized,
+      indicators: [check.normalized],
+      threatName: `${threatName} (${check.type})`,
+      severity,
+      description: reason,
+      publishedAt: nowIso,
+      updatedAt: nowIso,
+    });
+  }
+  malwareService.addAudit(email, "REPORT_IOC", `Flagged ${check.normalized.slice(0, 12)}… to Threat Intel`);
+  res.json({ success: true, data: { hash: check.normalized, hashType: check.type, alreadyExists: exists } });
+});
+
+app.post("/api/malware/escalate-alert", async (req, res) => {
+  const { email, isSignedIn } = getAuthenticatedRole(req);
+  if (!isSignedIn || !email) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Sign in to escalate a security alert." },
+    });
+  }
+  const check = validateHashServer(req.body?.hash || req.body?.sha256);
+  if (!check.valid) {
+    return res.status(400).json({
+      success: false,
+      error: { code: "INVALID_HASH", message: check.error || "Invalid hash." },
+    });
+  }
+  const fileName = sanitizeText(req.body?.fileName || "suspect_file", 140);
+  const verdict = sanitizeText(req.body?.verdict || "SUSPICIOUS", 24);
+  const note = sanitizeText(req.body?.note || "Manually escalated by analyst from Malware Forensics.", 220);
+  const title = `Escalated Malware Investigation: ${fileName}`;
+  const message = `${note} Hash (${check.type}): ${check.normalized} | Verdict: ${verdict} | Analyst: ${email}`;
+  const severity: "HIGH" | "CRITICAL" = verdict.toUpperCase() === "MALICIOUS" ? "CRITICAL" : "HIGH";
+  const alertObj = {
+    id: `alt_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+    eventType: "MALWARE_ESCALATED",
+    severity,
+    title,
+    message,
+    source: "Malware Forensics",
+    acknowledged: false,
+    webhookStatus: "pending" as "sent" | "failed" | "pending" | "disabled",
+    createdAt: new Date().toISOString(),
   };
+  db.alerts.unshift(alertObj);
+  if (db.alerts.length > 200) db.alerts.length = 200;
+  alertObj.webhookStatus = await dispatchWebhookNotification({
+    title,
+    message,
+    severity,
+    eventType: "MALWARE_ESCALATED",
+    source: "Malware Forensics",
+  });
+  malwareService.addAudit(email, "ESCALATE_ALERT", `Escalated ${check.normalized.slice(0, 12)}… (${severity})`);
+  res.json({ success: true, data: alertObj });
+});
 
-  // ONLY store in persistent db if scanned by authenticated user
-  if (userEmail) {
-    db.malwareScans.unshift(scanRecord);
-    if (db.malwareScans.length > 200) db.malwareScans = db.malwareScans.slice(0, 200);
-    saveScanHistoryToDb();
-
-    if (malicious) {
-      db.alerts.unshift({
-        id: "alt_" + Date.now(),
-        eventType: "MALWARE_DETECTED",
-        severity: "CRITICAL",
-        title: "Malware Signature Detected",
-        message: `File ${name} (SHA256: ${computedHash.substring(0, 12)}...) flagged by ${detectionCount}/${totalEngines} antivirus engines.`,
-        source: "Malware Scanner",
-        acknowledged: false,
-        webhookStatus: db.settings.discordWebhookUrl ? "sent" : "disabled",
-        createdAt: new Date().toISOString(),
+// Legacy Malware Hash Scan Engine — delegates to MalwareForensicsService (zero fabricated verdicts)
+app.post("/api/malware/scan", async (req, res) => {
+  try {
+    const { filename, sha256, fileContent } = req.body || {};
+    let computedHash = typeof sha256 === "string" ? sha256.trim().toLowerCase() : "";
+    let fileSize: number | undefined;
+    if (!computedHash && typeof fileContent === "string" && fileContent.length > 0) {
+      const buf = Buffer.from(fileContent, "base64");
+      fileSize = buf.length;
+      computedHash = crypto.createHash("sha256").update(buf).digest("hex");
+    }
+    const validation = validateHashServer(computedHash);
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        error: { code: "INVALID_HASH", message: validation.error || "A valid MD5, SHA-1, or SHA-256 hash is required." },
       });
     }
+    const userEmail = getRequestUserEmail(req);
+    const scanRecord = await malwareService.analyze({
+      hashes: { primary: validation.normalized, sha256: validation.type === "SHA-256" ? validation.normalized : undefined },
+      fileName: typeof filename === "string" ? filename : undefined,
+      fileSize,
+      source: fileContent ? "FILE" : "HASH",
+      userEmail,
+    });
+    if (userEmail) {
+      db.malwareScans.unshift(scanRecord as any);
+      if (db.malwareScans.length > 200) db.malwareScans = db.malwareScans.slice(0, 200);
+      saveScanHistoryToDb();
+    }
+    res.json({ success: true, data: scanRecord, message: "Malware scan completed" });
+  } catch (err: any) {
+    res.status(err?.statusCode === 400 ? 400 : 500).json({
+      success: false,
+      error: { code: "SCAN_FAILED", message: err?.message || "Malware scan failed." },
+    });
   }
-
-  res.json({ success: true, data: scanRecord, message: "Malware scan completed" });
 });
 
 app.get("/api/malware/history", (req, res) => {
@@ -1331,7 +1380,7 @@ app.get("/api/malware/history", (req, res) => {
   if (!userEmail) {
     return res.json({ success: true, data: [] });
   }
-  const filteredData = db.malwareScans.filter(s => s.userEmail.toLowerCase() === userEmail.toLowerCase());
+  const filteredData = db.malwareScans.filter((s) => s.userEmail.toLowerCase() === userEmail.toLowerCase());
   res.json({ success: true, data: filteredData });
 });
 
@@ -3596,9 +3645,47 @@ app.use("/api/*", (req, res) => {
   res.status(404).json({ success: false, error: { message: `API route ${req.originalUrl} not found` } });
 });
 
-// Vite middleware setup for development / static in production
+function getLatestMtimeMs(targetPath: string): number {
+  try {
+    const stat = fs.statSync(targetPath);
+    if (!stat.isDirectory()) return stat.mtimeMs;
+    let maxMtime = stat.mtimeMs;
+    for (const entry of fs.readdirSync(targetPath, { withFileTypes: true })) {
+      if (entry.name === "node_modules" || entry.name === "dist" || entry.name.startsWith(".")) continue;
+      const fullPath = path.join(targetPath, entry.name);
+      const childMtime = entry.isDirectory()
+        ? getLatestMtimeMs(fullPath)
+        : (fs.statSync(fullPath).mtimeMs || 0);
+      if (childMtime > maxMtime) maxMtime = childMtime;
+    }
+    return maxMtime;
+  } catch {
+    return 0;
+  }
+}
+
+function shouldServePrebuiltDist(distPath: string): boolean {
+  if (process.env.NODE_ENV === "production") return true;
+  if (process.env.VITE_DEV === "true") return false;
+  const distIndexPath = path.join(distPath, "index.html");
+  if (!fs.existsSync(distIndexPath) || !fs.existsSync(path.join(distPath, "assets"))) {
+    return false;
+  }
+  const distMtime = fs.statSync(distIndexPath).mtimeMs;
+  const rootsToCheck = ["index.html", "vite.config.ts", "package.json", "src", "public"];
+  const latestSourceMtime = rootsToCheck.reduce(
+    (max, rel) => Math.max(max, getLatestMtimeMs(path.join(process.cwd(), rel))),
+    0
+  );
+  return distMtime >= latestSourceMtime;
+}
+
+// Vite middleware setup for development / prebuilt static bundle when dist is fresh
 async function startServer() {
-  if (process.env.NODE_ENV !== "production") {
+  const distPath = path.join(process.cwd(), "dist");
+  const usePrebuiltDist = shouldServePrebuiltDist(distPath);
+
+  if (!usePrebuiltDist) {
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
@@ -3619,21 +3706,40 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
+    app.use(
+      "/assets",
+      express.static(path.join(distPath, "assets"), {
+        immutable: true,
+        maxAge: "365d",
+        etag: true,
+      })
+    );
+    app.use(
+      express.static(distPath, {
+        maxAge: "10m",
+        etag: true,
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith("index.html")) {
+            res.setHeader("Cache-Control", "no-cache");
+          }
+        },
+      })
+    );
     app.get("*", (req, res) => {
+      res.setHeader("Cache-Control", "no-cache");
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`CyberShield Server running on http://localhost:${PORT}`);
-    // Start automated background threat intelligence pipeline
+    // Start automated background threat intelligence pipeline (deferred to avoid boot bursts)
     feedPipeline.startScheduler();
-    setTimeout(() => {
+    const startupTimer = setTimeout(() => {
       feedPipeline.runCycle("STARTUP").catch(() => {});
-    }, 3000);
-    // Start real-time network telemetry collector & Tor exit list sync
+    }, 15_000);
+    startupTimer.unref?.();
+    // Start real-time network telemetry collector & deferred Tor exit list sync
     telemetryService.start();
   });
 }

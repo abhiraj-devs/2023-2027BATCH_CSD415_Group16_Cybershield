@@ -1,15 +1,15 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense, lazy } from "react";
 import Layout from "./components/Layout";
 import DashboardView from "./components/DashboardView";
 import GuidedTour from "./components/GuidedTour";
-import PhishingView from "./components/PhishingView";
-import MalwareView from "./components/MalwareView";
-import VulnerabilityScannerView from "./components/VulnerabilityScannerView";
-import NetworkView from "./components/NetworkView";
-import ThreatIntelView from "./components/ThreatIntelView";
-import AlertsView from "./components/AlertsView";
-import SettingsView from "./components/SettingsView";
-import EmailPhishingView from "./components/EmailPhishingView";
+const PhishingView = lazy(() => import("./components/PhishingView"));
+const MalwareView = lazy(() => import("./components/MalwareView"));
+const VulnerabilityScannerView = lazy(() => import("./components/VulnerabilityScannerView"));
+const NetworkView = lazy(() => import("./components/NetworkView"));
+const ThreatIntelView = lazy(() => import("./components/ThreatIntelView"));
+const AlertsView = lazy(() => import("./components/AlertsView"));
+const SettingsView = lazy(() => import("./components/SettingsView"));
+const EmailPhishingView = lazy(() => import("./components/EmailPhishingView"));
 import { DashboardSummary, SecurityAlert, NetworkEvent, ThreatItem, PhishingScan, MalwareScan, EmailAnalysisResult } from "./types";
 import {
   fetchDashboardSync,
@@ -134,9 +134,7 @@ function MainApp() {
     };
   }, [userEmail, authLoading, syncChannel]);
 
-  const criticalAlertsCount = alerts.filter(
-    (a) => !a.acknowledged && (a.severity === "CRITICAL" || a.severity === "HIGH")
-  ).length;
+  const criticalAlertsCount = alerts.filter((a) => !a.acknowledged).length;
 
   return (
     <Layout
@@ -164,27 +162,35 @@ function MainApp() {
           onOpenQuickScan={() => window.dispatchEvent(new CustomEvent('open-quick-scan'))}
         />
       )}
-      {activeTab === "phishing" && <PhishingView />}
-      {activeTab === "emailPhishing" && <EmailPhishingView />}
-      {activeTab === "malware" && <MalwareView />}
-      {activeTab === "vulnerabilityScanner" && <VulnerabilityScannerView />}
-      {activeTab === "network" && (
-        <NetworkView
-          onScanInThreatIntel={(ip) => {
-            setSearchQuery(ip);
-            setActiveTab("threatIntel");
-          }}
-        />
-      )}
-      {activeTab === "threatIntel" && <ThreatIntelView searchQuery={searchQuery} />}
-      {activeTab === "alerts" && <AlertsView />}
-      {(activeTab === "settings" || activeTab === "extension") && (
-        <SettingsView
-          isDarkMode={isDarkMode}
-          onToggleTheme={() => setIsDarkMode((prev) => !prev)}
-          initialSection={activeTab === "extension" ? "extension" : "general"}
-        />
-      )}
+      <Suspense
+        fallback={
+          <div className="p-8 rounded-xl bg-[#0f0f10] border border-zinc-800/80 text-xs font-mono text-zinc-500">
+            Loading module...
+          </div>
+        }
+      >
+        {activeTab === "phishing" && <PhishingView />}
+        {activeTab === "emailPhishing" && <EmailPhishingView />}
+        {activeTab === "malware" && <MalwareView />}
+        {activeTab === "vulnerabilityScanner" && <VulnerabilityScannerView />}
+        {activeTab === "network" && (
+          <NetworkView
+            onScanInThreatIntel={(ip) => {
+              setSearchQuery(ip);
+              setActiveTab("threatIntel");
+            }}
+          />
+        )}
+        {activeTab === "threatIntel" && <ThreatIntelView searchQuery={searchQuery} />}
+        {activeTab === "alerts" && <AlertsView />}
+        {(activeTab === "settings" || activeTab === "extension") && (
+          <SettingsView
+            isDarkMode={isDarkMode}
+            onToggleTheme={() => setIsDarkMode((prev) => !prev)}
+            initialSection={activeTab === "extension" ? "extension" : "general"}
+          />
+        )}
+      </Suspense>
     </Layout>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { X, ArrowRight, ShieldCheck, Zap } from "lucide-react";
+import { X, ArrowRight, Zap } from "lucide-react";
 
 export default function GuidedTour({ run }: { run: boolean }) {
   const [isOpen, setIsOpen] = useState(() => {
@@ -52,7 +52,6 @@ export default function GuidedTour({ run }: { run: boolean }) {
     <div className="fixed bottom-6 right-6 z-50 max-w-sm w-full p-4 rounded-xl bg-zinc-900 border border-zinc-700 shadow-2xl text-zinc-100 space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-300">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-1.5">
-          <ShieldCheck size={16} className="text-emerald-400" />
           <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">
             {current.badge}
           </span>
