@@ -1,5 +1,6 @@
 import axios from "axios";
 import { EventEmitter } from "events";
+import { normalizeAlertTitle } from "./alertService";
 
 export interface PipelineFeedStat {
   id: "CISA" | "SPAMHAUS" | "FEODO" | "OPENPHISH" | "URLHAUS" | "VIRUSTOTAL";
@@ -317,7 +318,7 @@ export class FeedPipelineManager extends EventEmitter {
         indicatorType: "CVE",
         indicator: v.cveID,
         indicators: [v.cveID, v.vendorProject, v.product].filter(Boolean),
-        threatName: `${v.vendorProject || ""} ${v.product || ""} — ${v.vulnerabilityName || v.cveID}`.trim(),
+        threatName: normalizeAlertTitle(`${v.vendorProject || ""} ${v.product || ""} — ${v.vulnerabilityName || v.cveID}`),
         severity: isCritical ? "CRITICAL" : "HIGH",
         description: desc,
         cveId: v.cveID,

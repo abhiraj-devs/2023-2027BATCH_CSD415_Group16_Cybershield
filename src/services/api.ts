@@ -8,11 +8,33 @@ import {
   VulnerabilityAsset,
   CrowdsourcedThreat,
   QuickScanResult,
+  AlertCounts,
+  AlertIntegrationConfig,
+  AlertLifecycleStatus,
+  WebhookDeliveryLogEntry,
 } from "../types";
 import { apiClient, ApiRequestOptions } from "./apiClient";
+import { auth } from "./firebase";
 
 export { apiClient, ApiError } from "./apiClient";
 export type { ApiClientResult, CooldownState } from "./apiClient";
+
+async function getAuthHeaders(extra?: Record<string, string>): Promise<Record<string, string>> {
+  const headers: Record<string, string> = { ...(extra || {}) };
+  try {
+    const currentUser = auth.currentUser;
+    if (currentUser) {
+      const token = await currentUser.getIdToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      if (currentUser.email && !headers["X-User-Email"]) {
+        headers["X-User-Email"] = currentUser.email;
+      }
+    }
+  } catch {
+    // Guest / unauthenticated fallback
+  }
+  return headers;
+}
 
 export function invalidateApiCache(prefix?: string): void {
   apiClient.invalidate(prefix);
@@ -78,16 +100,98 @@ export async function fetchDashboardSummary(userEmail?: string, signal?: AbortSi
   return safeFetchJson<DashboardSummary>(`/api/dashboard/summary${query}`, { signal });
 }
 
-// Alerts
+// Alerts & Incident Lifecycle
+export interface AlertsWorkspaceResponse {
+  alerts: SecurityAlert[];
+  counts: AlertCounts;
+  lastUpdated: string;
+}
+
 export async function fetchAlerts(signal?: AbortSignal): Promise<SecurityAlert[]> {
-  return safeFetchJson<SecurityAlert[]>("/api/alerts", { signal });
+  const headers = await getAuthHeaders();
+  const res = await safeFetchJson<SecurityAlert[] | AlertsWorkspaceResponse>("/api/alerts", {
+    headers,
+    signal,
+  });
+  return Array.isArray(res) ? res : Array.isArray(res?.alerts) ? res.alerts : [];
+}
+
+export async function fetchAlertsWorkspace(
+  params: {
+    status?: string;
+    severity?: string;
+    source?: string;
+    q?: string;
+    limit?: number;
+    bypassCache?: boolean;
+  } = {},
+  signal?: AbortSignal
+): Promise<AlertsWorkspaceResponse> {
+  const qs = new URLSearchParams();
+  if (params.status && params.status !== "ALL") qs.set("status", params.status);
+  if (params.severity && params.severity !== "ALL") qs.set("severity", params.severity);
+  if (params.source && params.source !== "ALL") qs.set("source", params.source);
+  if (params.q && params.q.trim()) qs.set("q", params.q.trim());
+  qs.set("limit", String(params.limit ?? 100));
+  const headers = await getAuthHeaders();
+  return safeFetchJson<AlertsWorkspaceResponse>(`/api/alerts?${qs.toString()}`, {
+    headers,
+    bypassCache: params.bypassCache,
+    ttlMs: 12_000,
+    signal,
+  });
 }
 
 export async function acknowledgeAlert(id: string): Promise<SecurityAlert> {
+  const headers = await getAuthHeaders();
   return safeFetchJson<SecurityAlert>(`/api/alerts/${encodeURIComponent(id)}/acknowledge`, {
     method: "POST",
+    headers,
     invalidatePrefixes: ["/api/alerts", "/api/dashboard"],
   });
+}
+
+export async function updateAlertLifecycle(
+  id: string,
+  patch: { status?: AlertLifecycleStatus; note?: string }
+): Promise<{ alert: SecurityAlert; counts: AlertCounts }> {
+  const headers = await getAuthHeaders();
+  return safeFetchJson<{ alert: SecurityAlert; counts: AlertCounts }>(
+    `/api/alerts/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify(patch),
+      invalidatePrefixes: ["/api/alerts", "/api/dashboard"],
+    }
+  );
+}
+
+export async function bulkAcknowledgeAlerts(
+  ids: string[]
+): Promise<{ updatedCount: number; updatedIds: string[]; counts: AlertCounts }> {
+  const headers = await getAuthHeaders();
+  return safeFetchJson<{ updatedCount: number; updatedIds: string[]; counts: AlertCounts }>(
+    "/api/alerts/bulk-acknowledge",
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ ids }),
+      invalidatePrefixes: ["/api/alerts", "/api/dashboard"],
+    }
+  );
+}
+
+export async function deleteAlertById(id: string): Promise<{ id: string; counts: AlertCounts }> {
+  const headers = await getAuthHeaders();
+  return safeFetchJson<{ id: string; counts: AlertCounts }>(
+    `/api/alerts/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+      headers,
+      invalidatePrefixes: ["/api/alerts", "/api/dashboard"],
+    }
+  );
 }
 
 // Network Telemetry
@@ -356,23 +460,66 @@ export async function runVulnerabilityScan(): Promise<VulnerabilityAsset[]> {
   return safeFetchJson<VulnerabilityAsset[]>("/api/vulnerability/scan", { method: "POST" });
 }
 
-// Settings & Webhooks
-export async function fetchSettings(signal?: AbortSignal): Promise<any> {
-  return safeFetchJson<any>("/api/settings", { signal });
+// Settings & Webhooks (RBAC + Masked Secret Previews)
+export async function fetchAlertIntegrations(
+  signal?: AbortSignal,
+  bypassCache = false
+): Promise<AlertIntegrationConfig> {
+  const headers = await getAuthHeaders();
+  return safeFetchJson<AlertIntegrationConfig>("/api/alerts/integrations", {
+    headers,
+    signal,
+    bypassCache,
+    ttlMs: 15_000,
+  });
 }
 
-export async function updateSettings(settings: any): Promise<any> {
-  return safeFetchJson<any>("/api/settings", {
-    method: "PUT",
-    body: JSON.stringify(settings),
+export async function updateAlertIntegrations(patch: {
+  alertThreshold?: string;
+  discordWebhookUrl?: string;
+  slackWebhookUrl?: string;
+  clearDiscord?: boolean;
+  clearSlack?: boolean;
+  notificationsEnabled?: boolean;
+}): Promise<AlertIntegrationConfig> {
+  const headers = await getAuthHeaders();
+  return safeFetchJson<AlertIntegrationConfig>("/api/alerts/integrations", {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify(patch),
+    invalidatePrefixes: ["/api/alerts/integrations", "/api/settings"],
   });
+}
+
+export async function testAlertIntegration(
+  channel: "discord" | "slack",
+  webhookUrl?: string
+): Promise<{
+  ok: boolean;
+  channel: "discord" | "slack";
+  httpStatus: number | null;
+  message: string;
+  delivery: WebhookDeliveryLogEntry;
+}> {
+  const headers = await getAuthHeaders();
+  return safeFetchJson("/api/alerts/integrations/test", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ channel, webhookUrl }),
+    invalidatePrefixes: ["/api/alerts/integrations"],
+  });
+}
+
+export async function fetchSettings(signal?: AbortSignal): Promise<AlertIntegrationConfig> {
+  return fetchAlertIntegrations(signal);
+}
+
+export async function updateSettings(settings: any): Promise<AlertIntegrationConfig> {
+  return updateAlertIntegrations(settings);
 }
 
 export async function testWebhook(platform: "DISCORD" | "SLACK", webhookUrl: string): Promise<any> {
-  return safeFetchJson<any>("/api/alerts/test-webhook", {
-    method: "POST",
-    body: JSON.stringify({ platform, webhookUrl }),
-  });
+  return testAlertIntegration(platform === "SLACK" ? "slack" : "discord", webhookUrl);
 }
 
 // Authentication server endpoints

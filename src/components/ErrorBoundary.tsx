@@ -1,4 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
+import { clearChunkReloadGuard, isChunkLoadError } from "../utils/lazyWithRetry";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -7,6 +8,7 @@ interface ErrorBoundaryProps {
 interface ErrorBoundaryState {
   hasError: boolean;
   errorMessage: string;
+  isChunkError: boolean;
 }
 
 export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
@@ -15,13 +17,16 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
     this.state = {
       hasError: false,
       errorMessage: "",
+      isChunkError: false,
     };
   }
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    const chunkErr = isChunkLoadError(error);
     return {
       hasError: true,
       errorMessage: error?.message || "An unexpected rendering error occurred.",
+      isChunkError: chunkErr,
     };
   }
 
@@ -30,6 +35,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
   }
 
   handleReload = () => {
+    clearChunkReloadGuard();
     window.location.reload();
   };
 
@@ -39,9 +45,13 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
         <div className="min-h-screen w-full bg-[#030303] text-zinc-100 flex items-center justify-center p-6 font-sans">
           <div className="w-full max-w-md rounded-xl bg-[#0c0c0c] border border-zinc-800 p-6 space-y-4 shadow-2xl">
             <div className="space-y-1">
-              <h1 className="text-lg font-bold text-white">Something went wrong</h1>
+              <h1 className="text-lg font-bold text-white">
+                {this.state.isChunkError ? "App update available" : "Something went wrong"}
+              </h1>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                CyberShield hit a display error and recovered safely instead of showing a blank screen.
+                {this.state.isChunkError
+                  ? "A module bundle changed or failed to download. Reload the page to fetch the latest version."
+                  : "CyberShield hit a display error and recovered safely instead of showing a blank screen."}
               </p>
             </div>
             {this.state.errorMessage && (

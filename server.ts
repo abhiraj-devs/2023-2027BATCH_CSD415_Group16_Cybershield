@@ -10,6 +10,13 @@ import { FeedPipelineManager } from "./server/feedPipeline";
 import { buildExtensionZip, getExtensionFiles, ExtensionBrowser } from "./server/extensionBuilder";
 import { NetworkTelemetryService, isValidIp } from "./server/telemetryService";
 import { MalwareForensicsService, validateHashServer, sanitizeText } from "./server/malwareService";
+import { AlertManager } from "./server/alertService";
+import {
+  WebhookService,
+  createFileWebhookPersistence,
+  validateWebhookUrl,
+} from "./server/webhookService";
+import { resolveVerifiedRequestActor, ADMIN_EMAIL as VERIFIED_ADMIN_EMAIL } from "./server/firebaseTokenVerifier";
 const app = express();
 const PORT = 3000;
 app.set("trust proxy", 1);
@@ -100,75 +107,46 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
-const ADMIN_EMAIL = "abhirajcsecec@gmail.com";
+const ADMIN_EMAIL = VERIFIED_ADMIN_EMAIL;
+
+const SOC_ALERTS_STORE_PATH = path.resolve(process.cwd(), "data", "soc_alerts_store.json");
+const webhookService = new WebhookService({
+  persistence: createFileWebhookPersistence(SOC_ALERTS_STORE_PATH),
+  dashboardUrl: process.env.APP_URL || undefined,
+});
+
+const alertManager = new AlertManager({
+  webhookService,
+});
 
 function isAllowedWebhookUrl(rawUrl: string): boolean {
-  try {
-    const parsed = new URL(rawUrl.trim());
-    if (parsed.protocol !== "https:") return false;
-    const host = parsed.hostname.toLowerCase();
-    return (
-      host === "discord.com" ||
-      host === "discordapp.com" ||
-      host.endsWith(".discord.com") ||
-      host === "hooks.slack.com"
-    );
-  } catch {
-    return false;
-  }
+  return validateWebhookUrl(rawUrl).valid;
 }
 
 async function dispatchWebhookNotification(payload: {
+  id?: string;
   title: string;
   message: string;
   severity: string;
   eventType: string;
   source: string;
-}): Promise<"sent" | "failed" | "disabled"> {
-  if (!db.settings.notificationsEnabled) return "disabled";
-  const discordUrl = (db.settings.discordWebhookUrl || "").trim();
-  const slackUrl = (db.settings.slackWebhookUrl || "").trim();
-  if (!discordUrl && !slackUrl) return "disabled";
-
-  const sevRank: Record<string, number> = { INFO: 0, LOW: 1, MEDIUM: 2, HIGH: 3, CRITICAL: 4 };
-  const minRank = sevRank[(db.settings.minSeverity || "MEDIUM").toUpperCase()] ?? 2;
-  if ((sevRank[payload.severity.toUpperCase()] ?? 0) < minRank) return "disabled";
-
-  const jobs: Array<Promise<unknown>> = [];
-  if (discordUrl && isAllowedWebhookUrl(discordUrl)) {
-    jobs.push(
-      axios.post(
-        discordUrl,
-        {
-          embeds: [
-            {
-              title: `[${payload.severity}] ${payload.title}`,
-              description: payload.message,
-              color: payload.severity === "CRITICAL" ? 0xe11d48 : payload.severity === "HIGH" ? 0xf59e0b : 0x3b82f6,
-              footer: { text: `${payload.source} • ${payload.eventType}` },
-              timestamp: new Date().toISOString(),
-            },
-          ],
-        },
-        { timeout: 4000 }
-      )
-    );
-  }
-  if (slackUrl && isAllowedWebhookUrl(slackUrl)) {
-    jobs.push(
-      axios.post(
-        slackUrl,
-        {
-          text: `*[${payload.severity}] ${payload.title}*\n${payload.message}\n_${payload.source} • ${payload.eventType}_`,
-        },
-        { timeout: 4000 }
-      )
-    );
-  }
-  if (jobs.length === 0) return "disabled";
-
-  const results = await Promise.allSettled(jobs);
-  return results.some((r) => r.status === "fulfilled") ? "sent" : "failed";
+  _deduplicated?: boolean;
+}): Promise<"sent" | "failed" | "disabled" | "filtered_threshold" | "skipped_dedupe" | "rate_limited"> {
+  const sev = String(payload.severity || "LOW").toUpperCase();
+  const normalizedSeverity =
+    sev === "CRITICAL" ? "CRITICAL" : sev === "HIGH" ? "HIGH" : sev === "MEDIUM" ? "MEDIUM" : "LOW";
+  return webhookService.dispatchAlert(
+    {
+      id: payload.id || `alt_${Date.now()}`,
+      title: payload.title,
+      description: payload.message,
+      severity: normalizedSeverity,
+      eventType: payload.eventType,
+      source: payload.source,
+      createdAt: new Date().toISOString(),
+    },
+    { isDeduplicated: Boolean(payload._deduplicated) }
+  );
 }
 
 function networkRateLimit(maxPerMinute: number) {
@@ -191,7 +169,11 @@ app.use("/api", (req, res, next) => {
     req.path === "/quick-scan" ||
     req.path === "/vulnerability/scan" ||
     req.path === "/threat-intelligence/virustotal-lookup" ||
-    req.path === "/threat-intelligence/pipeline/run"
+    req.path === "/threat-intelligence/pipeline/run" ||
+    req.path === "/alerts/integrations/test" ||
+    req.path === "/alerts/test-webhook" ||
+    req.path === "/webhooks/test" ||
+    req.path.startsWith("/alerts")
   ) {
     return expensiveActionLimit(req, res, next);
   }
@@ -208,10 +190,14 @@ function getAuthenticatedRole(req: express.Request): { email: string | null; isA
 const telemetryService = new NetworkTelemetryService({
   getThreatIntel: () => db.threatIntel,
   pushAlert: (alert) => {
-    db.alerts.unshift(alert);
-    if (db.alerts.length > 200) db.alerts.length = 200;
+    const res = alertManager.ingestAlert(alert as any, { dispatchWebhook: false });
+    (alert as any)._deduplicated = res.deduplicated;
+    (alert as any).id = res.alert.id;
   },
-  dispatchWebhook: dispatchWebhookNotification,
+  dispatchWebhook: async (alert) => {
+    const status = await dispatchWebhookNotification(alert as any);
+    return status === "sent" ? "sent" : status === "failed" || status === "rate_limited" ? "failed" : "disabled";
+  },
   syncLegacyEvents: (events) => {
     db.networkEvents = events;
   },
@@ -220,10 +206,14 @@ const telemetryService = new NetworkTelemetryService({
 const malwareService = new MalwareForensicsService({
   getThreatIntel: () => db.threatIntel,
   pushAlert: (alert) => {
-    db.alerts.unshift(alert);
-    if (db.alerts.length > 200) db.alerts.length = 200;
+    const res = alertManager.ingestAlert(alert as any, { dispatchWebhook: false });
+    (alert as any)._deduplicated = res.deduplicated;
+    (alert as any).id = res.alert.id;
   },
-  dispatchWebhook: dispatchWebhookNotification,
+  dispatchWebhook: async (alert) => {
+    const status = await dispatchWebhookNotification(alert as any);
+    return status === "sent" ? "sent" : status === "failed" || status === "rate_limited" ? "failed" : "disabled";
+  },
   generateGeminiExplanation: (prompt, timeoutMs) => generateGeminiExplanation(prompt, timeoutMs),
 });
 
@@ -743,7 +733,8 @@ function buildDashboardSummary(userEmail: string | null) {
   const malwareThreats = userMalware.filter(m => m.malicious).length;
   const emailThreats = userEmails.filter(e => e.verdict === 'PHISHING' || e.verdict === 'SUSPICIOUS').length;
   const activeAnomalies = db.networkEvents.filter(n => n.anomalyScore > 60).length;
-  const criticalAlerts = db.alerts.filter(a => !a.acknowledged && (a.severity === 'CRITICAL' || a.severity === 'HIGH')).length;
+  const allAlerts = alertManager.getAllRaw();
+  const criticalAlerts = allAlerts.filter(a => a.status === 'NEW' && (a.severity === 'CRITICAL' || a.severity === 'HIGH')).length;
 
   let status: 'Operational' | 'Elevated Threat Activity' | 'Critical Security Incident' = 'Operational';
   if (criticalAlerts > 2 || malwareThreats > 3) {
@@ -781,14 +772,16 @@ app.get(["/api/dashboard/summary", "/api/dashboard/stats"], (req, res) => {
 });
 
 // Unified single-request dashboard sync (prevents client request bursts / rate limits)
-app.get("/api/dashboard/sync", (req, res) => {
+app.get("/api/dashboard/sync", async (req, res) => {
   const userEmail = getRequestUserEmail(req);
+  const actor = await resolveVerifiedRequestActor(req);
   const { userPhishing, userMalware, userEmails, summary } = buildDashboardSummary(userEmail);
+  const queriedAlerts = alertManager.queryAlerts({ limit: 100, role: actor.role });
   sendCachedJson(req, res, {
     success: true,
     data: {
       summary,
-      alerts: db.alerts,
+      alerts: queriedAlerts.alerts,
       networkEvents: db.networkEvents,
       threatIntel: db.threatIntel,
       phishingScans: userPhishing,
@@ -1062,16 +1055,19 @@ app.post("/api/phishing/analyze", async (req, res) => {
 
       // Trigger alert if high risk for authenticated user
       if (finalClassification === 'PHISHING' || finalClassification === 'SUSPICIOUS') {
-        db.alerts.unshift({
+        alertManager.ingestAlert({
           id: "alt_" + Date.now(),
           eventType: "PHISHING_DETECTED",
           severity: finalClassification === 'PHISHING' ? "CRITICAL" : "HIGH",
           title: `${finalClassification} URL Detected (Dual-Engine: ${agreement})`,
           message: `URL ${url} reached combined risk score ${combinedScore}/100 across PhishGuard & CyberShield engines.`,
-          source: "Two-Way PhishGuard + CyberShield Engine",
-          acknowledged: false,
-          webhookStatus: db.settings.discordWebhookUrl ? "sent" : "disabled",
+          source: "PHISHING_DETECTION",
           createdAt: new Date().toISOString(),
+          metadata: {
+            indicator: url,
+            riskScore: combinedScore,
+            routeTarget: "phishing",
+          },
         });
       }
     }
@@ -1311,25 +1307,18 @@ app.post("/api/malware/escalate-alert", async (req, res) => {
   const title = `Escalated Malware Investigation: ${fileName}`;
   const message = `${note} Hash (${check.type}): ${check.normalized} | Verdict: ${verdict} | Analyst: ${email}`;
   const severity: "HIGH" | "CRITICAL" = verdict.toUpperCase() === "MALICIOUS" ? "CRITICAL" : "HIGH";
-  const alertObj = {
+  const { alert: alertObj } = alertManager.ingestAlert({
     id: `alt_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
     eventType: "MALWARE_ESCALATED",
     severity,
     title,
     message,
-    source: "Malware Forensics",
-    acknowledged: false,
-    webhookStatus: "pending" as "sent" | "failed" | "pending" | "disabled",
+    source: "MALWARE_FORENSICS",
     createdAt: new Date().toISOString(),
-  };
-  db.alerts.unshift(alertObj);
-  if (db.alerts.length > 200) db.alerts.length = 200;
-  alertObj.webhookStatus = await dispatchWebhookNotification({
-    title,
-    message,
-    severity,
-    eventType: "MALWARE_ESCALATED",
-    source: "Malware Forensics",
+    metadata: {
+      indicator: check.normalized,
+      routeTarget: "malware",
+    },
   });
   malwareService.addAudit(email, "ESCALATE_ALERT", `Escalated ${check.normalized.slice(0, 12)}… (${severity})`);
   res.json({ success: true, data: alertObj });
@@ -1553,8 +1542,11 @@ app.post("/api/network/anomalies/:id/acknowledge", (req, res) => {
   if (!updated) {
     return res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Anomaly not found." } });
   }
-  const alert = db.alerts.find((a) => a.id === req.params.id);
-  if (alert) alert.acknowledged = true;
+  try {
+    alertManager.transitionAlert(req.params.id, { status: "ACKNOWLEDGED", actorEmail: email });
+  } catch {
+    // Ignore if alert not in AlertManager queue
+  }
   res.json({ success: true, data: updated });
 });
 
@@ -2080,16 +2072,19 @@ app.post("/api/quick-scan", async (req, res) => {
       saveScanHistoryToDb();
 
       if (malicious) {
-        db.alerts.unshift({
+        alertManager.ingestAlert({
           id: "alt_" + Date.now(),
           eventType: "MALWARE_HASH_FLAGGED",
           severity: threatLevel === 'CRITICAL' ? "CRITICAL" : "HIGH",
           title: `Malware Hash Detected in Quick Scan`,
-          message: `Hash ${hash.substring(0, 16)}... flagged by ${detectionCount}/${totalEngines} engines (${threatName || 'Malware'}).`,
-          source: "Global Quick Scan Engine",
-          acknowledged: false,
-          webhookStatus: db.settings.discordWebhookUrl ? "sent" : "disabled",
+          message: `Hash ${hash} flagged by ${detectionCount}/${totalEngines} engines (${threatName || 'Malware'}).`,
+          source: "MALWARE_FORENSICS",
           createdAt: new Date().toISOString(),
+          metadata: {
+            indicator: hash,
+            engineRatio: `${detectionCount}/${totalEngines}`,
+            routeTarget: "malware",
+          },
         });
       }
     }
@@ -2235,16 +2230,19 @@ app.post("/api/quick-scan", async (req, res) => {
     saveScanHistoryToDb();
 
     if (classification === 'PHISHING' || classification === 'SUSPICIOUS') {
-      db.alerts.unshift({
+      alertManager.ingestAlert({
         id: "alt_" + Date.now(),
         eventType: "QUICK_SCAN_PHISH_ALERT",
         severity: classification === 'PHISHING' ? "CRITICAL" : "HIGH",
         title: `${classification} Target Detected in Quick Scan`,
-        message: `Entity ${raw.substring(0, 32)}... scored ${score}/100 threat rating.`,
-        source: "Global Quick Scan Engine",
-        acknowledged: false,
-        webhookStatus: db.settings.discordWebhookUrl ? "sent" : "disabled",
+        message: `Entity ${raw} scored ${score}/100 threat rating.`,
+        source: "PHISHING_DETECTION",
         createdAt: new Date().toISOString(),
+        metadata: {
+          indicator: raw,
+          riskScore: score,
+          routeTarget: "phishing",
+        },
       });
     }
   }
@@ -2825,20 +2823,24 @@ const feedPipeline = new FeedPipelineManager(
     if (db.threatIntel.length > 150) {
       db.threatIntel = db.threatIntel.slice(0, 150);
     }
-    // Raise a single consolidated alert when fresh CRITICAL live indicators arrive
+    // Raise a single consolidated, deduplicated alert when fresh CRITICAL live indicators arrive
     const criticalNew = newItems.filter((i) => i.severity === "CRITICAL");
-    if (criticalNew.length > 0 && db.alerts.length < 50) {
+    if (criticalNew.length > 0) {
       const top = criticalNew[0];
-      db.alerts.unshift({
+      alertManager.ingestAlert({
         id: `alt_feed_${Date.now()}`,
         eventType: "LIVE_FEED_CRITICAL_IOC",
         severity: "CRITICAL",
-        title: `Live Feed Alert: ${top.threatName}`.slice(0, 96),
+        title: `Live Feed Alert: ${top.threatName}`,
         message: `Automated pipeline ingested ${criticalNew.length} critical indicator(s) from ${top.source} (${top.indicator}).`,
-        source: "Live Feed Pipeline",
-        acknowledged: false,
-        webhookStatus: db.settings.discordWebhookUrl ? "sent" : "disabled",
+        source: "LIVE_FEED_PIPELINE",
         createdAt: new Date().toISOString(),
+        metadata: {
+          cveId: top.cveId || (top.indicatorType === "CVE" ? top.indicator : undefined),
+          indicator: top.indicator,
+          indicatorCount: criticalNew.length,
+          routeTarget: "threatIntel",
+        },
       });
     }
   }
@@ -2971,16 +2973,19 @@ app.post("/api/email/analyze", async (req, res) => {
       saveScanHistoryToDb();
 
       if (analysis.verdict === "PHISHING" || analysis.verdict === "SUSPICIOUS") {
-        db.alerts.unshift({
+        alertManager.ingestAlert({
           id: `alt_email_${Date.now()}`,
           eventType: "EMAIL_PHISHING_DETECTED",
           severity: analysis.verdict === "PHISHING" ? "CRITICAL" : "HIGH",
-          title: `Email ${analysis.verdict}: ${analysis.headers.subject}`.slice(0, 96),
+          title: `Email ${analysis.verdict}: ${analysis.headers.subject}`,
           message: `${safeName} from ${analysis.headers.fromAddress || "unknown"} scored ${analysis.riskScore}/100 (SPF=${analysis.authChecks.spf.status}, DKIM=${analysis.authChecks.dkim.status}, DMARC=${analysis.authChecks.dmarc.status}).`,
-          source: "Email Phishing Analyzer",
-          acknowledged: false,
-          webhookStatus: db.settings.discordWebhookUrl ? "sent" : "disabled",
+          source: "EMAIL_PHISHING",
           createdAt: new Date().toISOString(),
+          metadata: {
+            indicator: analysis.headers.fromAddress || safeName,
+            riskScore: analysis.riskScore,
+            routeTarget: "emailPhishing",
+          },
         });
       }
     }
@@ -3302,18 +3307,20 @@ app.post("/api/extension/scan", extensionRateLimit(120), checkOptionalExtensionK
 
   const scanId = `ext_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   if (finalVerdict === "CONFIRMED_PHISHING") {
-    db.alerts.unshift({
+    alertManager.ingestAlert({
       id: `alt_${scanId}`,
       eventType: "EXTENSION_BLOCKED_PHISHING",
       severity: "CRITICAL",
       title: `CyberShield Guard Blocked Phishing Site`,
       message: `Extension intercepted ${host} (risk ${combinedScore}/100, consensus: ${agreement}).`,
-      source: "CyberShield Guard MV3 Extension",
-      acknowledged: false,
-      webhookStatus: db.settings.discordWebhookUrl ? "sent" : "disabled",
+      source: "PHISHING_DETECTION",
       createdAt: new Date().toISOString(),
+      metadata: {
+        indicator: normalizedUrl,
+        riskScore: combinedScore,
+        routeTarget: "phishing",
+      },
     });
-    if (db.alerts.length > 50) db.alerts = db.alerts.slice(0, 50);
   }
 
   res.json({
@@ -3393,18 +3400,22 @@ app.post("/api/extension/feedback", extensionRateLimit(30), checkOptionalExtensi
     db.crowdsourcedThreats = db.crowdsourcedThreats.slice(0, 200);
   }
 
-  db.alerts.unshift({
-    id: `alt_${entry.id}`,
-    eventType: "FALSE_POSITIVE_REPORT",
-    severity: "INFO",
-    title: "False Positive Report Submitted (HITL Queue)",
-    message: `User flagged ${cleanUrl} (previous verdict: ${String(verdict || "FLAGGED").slice(0, 32)}, scan: ${String(scanId || "n/a").slice(0, 40)}). Note: ${cleanReason}`,
-    source: "CyberShield Guard MV3 Extension",
-    acknowledged: false,
-    webhookStatus: "disabled",
-    createdAt: entry.reportedAt,
-  });
-  if (db.alerts.length > 50) db.alerts = db.alerts.slice(0, 50);
+  alertManager.ingestAlert(
+    {
+      id: `alt_${entry.id}`,
+      eventType: "FALSE_POSITIVE_REPORT",
+      severity: "LOW",
+      title: "False Positive Report Submitted (HITL Queue)",
+      message: `User flagged ${cleanUrl} (previous verdict: ${String(verdict || "FLAGGED").slice(0, 32)}, scan: ${String(scanId || "n/a").slice(0, 40)}). Note: ${cleanReason}`,
+      source: "PHISHING_DETECTION",
+      createdAt: entry.reportedAt,
+      metadata: {
+        indicator: cleanUrl,
+        routeTarget: "phishing",
+      },
+    },
+    { dispatchWebhook: false }
+  );
 
   res.status(201).json({ success: true, data: entry, message: "False positive report queued for analyst review." });
 });
@@ -3545,67 +3556,185 @@ app.get("/api/extension/download", async (req, res) => {
   }
 });
 
-// Alerts
-app.get("/api/alerts", (req, res) => {
-  sendCachedJson(req, res, { success: true, data: db.alerts }, 5);
+// Alerts & Incident Lifecycle Management
+app.get("/api/alerts", async (req, res) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  const result = alertManager.queryAlerts({
+    status: typeof req.query.status === "string" ? req.query.status : undefined,
+    severity: typeof req.query.severity === "string" ? req.query.severity : undefined,
+    source: typeof req.query.source === "string" ? req.query.source : undefined,
+    q: typeof req.query.q === "string" ? req.query.q : undefined,
+    limit: typeof req.query.limit === "string" ? Number(req.query.limit) : 100,
+    role: actor.role,
+  });
+  sendCachedJson(req, res, { success: true, data: result }, 5);
 });
 
-app.post("/api/alerts/:id/acknowledge", (req, res) => {
-  const { id } = req.params;
-  const alert = db.alerts.find(a => a.id === id);
-  if (alert) {
-    alert.acknowledged = true;
-    res.json({ success: true, data: alert, message: "Alert acknowledged" });
-  } else {
-    res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Alert not found" } });
-  }
-});
-
-// Settings & Webhooks
-app.get(["/api/settings", "/api/settings/webhooks"], (req, res) => {
-  sendCachedJson(req, res, { success: true, data: db.settings }, 10);
-});
-
-const handleUpdateSettings = (req: express.Request, res: express.Response) => {
-  db.settings = { ...db.settings, ...req.body };
-  res.json({ success: true, data: db.settings, message: "Settings updated successfully" });
-};
-app.put("/api/settings", handleUpdateSettings);
-app.post("/api/settings", handleUpdateSettings);
-
-app.post(["/api/webhooks/test", "/api/alerts/test-webhook"], async (req, res) => {
-  const { provider, platform, webhookUrl } = req.body || {};
-  const target = String(webhookUrl || "").trim();
-  const label = String(provider || platform || "Webhook");
-  if (!target || !isAllowedWebhookUrl(target)) {
-    return res.status(400).json({
+app.patch("/api/alerts/:id", async (req, res) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  if (!actor.authenticated || !actor.email) {
+    return res.status(401).json({
       success: false,
-      error: { code: "INVALID_URL", message: "Please provide a valid HTTPS Discord or Slack webhook URL." },
+      error: { code: "UNAUTHORIZED", message: "Sign in to triage security incidents." },
     });
   }
   try {
-    const isSlack = target.includes("hooks.slack.com");
-    await axios.post(
-      target,
-      isSlack
-        ? { text: "*[INFO] CyberShield AI Test Alert*\nWebhook integration verified successfully." }
-        : {
-            embeds: [
-              {
-                title: "CyberShield AI Test Alert",
-                description: "Webhook integration verified successfully.",
-                color: 0x10b981,
-                timestamp: new Date().toISOString(),
-              },
-            ],
-          },
-      { timeout: 4000 }
-    );
-    res.json({ success: true, message: `Test notification dispatched to ${label}.` });
+    const result = alertManager.transitionAlert(req.params.id, {
+      status: req.body?.status,
+      note: req.body?.note,
+      actorEmail: actor.email,
+    });
+    res.json({ success: true, data: result });
   } catch (err: any) {
-    res.status(502).json({
+    res.status(err?.statusCode || 400).json({
       success: false,
-      error: { code: "WEBHOOK_FAILED", message: err?.message || `Failed to reach ${label} webhook.` },
+      error: { code: err?.statusCode === 404 ? "NOT_FOUND" : "INVALID_TRANSITION", message: err?.message || "Failed to update alert." },
+    });
+  }
+});
+
+app.post("/api/alerts/:id/acknowledge", async (req, res) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  if (!actor.authenticated || !actor.email) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Sign in to acknowledge alerts." },
+    });
+  }
+  try {
+    const result = alertManager.transitionAlert(req.params.id, {
+      status: "ACKNOWLEDGED",
+      actorEmail: actor.email,
+    });
+    res.json({ success: true, data: result.alert, counts: result.counts, message: "Alert acknowledged" });
+  } catch (err: any) {
+    res.status(err?.statusCode || 404).json({
+      success: false,
+      error: { code: "NOT_FOUND", message: err?.message || "Alert not found" },
+    });
+  }
+});
+
+app.post("/api/alerts/bulk-acknowledge", async (req, res) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  if (!actor.authenticated || !actor.email) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Sign in to bulk-acknowledge alerts." },
+    });
+  }
+  try {
+    const result = alertManager.bulkAcknowledge(req.body?.ids, actor.email);
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      error: { code: "INVALID_REQUEST", message: err?.message || "Bulk acknowledge failed." },
+    });
+  }
+});
+
+app.delete("/api/alerts/:id", async (req, res) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  if (!actor.authenticated || !actor.email) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Sign in as Admin to delete incidents." },
+    });
+  }
+  if (!actor.isAdmin) {
+    return res.status(403).json({
+      success: false,
+      error: { code: "FORBIDDEN", message: "Administrator privileges required to delete incidents." },
+    });
+  }
+  try {
+    const result = alertManager.deleteAlert(req.params.id, actor.email);
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(err?.statusCode || 404).json({
+      success: false,
+      error: { code: "NOT_FOUND", message: err?.message || "Alert not found." },
+    });
+  }
+});
+
+// Integration Settings & Hardened Webhooks (all signed-in users can configure & test personal Discord/Slack webhooks; locked for guests)
+app.get(["/api/alerts/integrations", "/api/settings", "/api/settings/webhooks"], async (req, res) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  const config = webhookService.getPublicConfigForActor({ role: actor.role, email: actor.email });
+  res.setHeader("Cache-Control", "private, no-store");
+  res.json({ success: true, data: { ...config, role: actor.role } });
+});
+
+const handleUpdateIntegrations = async (req: express.Request, res: express.Response) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  if (!actor.authenticated || !actor.email) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Sign in to manage Discord or Slack webhook integrations." },
+    });
+  }
+  try {
+    const { config, changes } = actor.isAdmin
+      ? await webhookService.updateConfig(req.body || {}, actor.email)
+      : await webhookService.updateUserConfig(req.body || {}, actor.email);
+    for (const change of changes) {
+      alertManager.addAudit(actor.email, change.split(":")[0], change);
+    }
+    res.json({ success: true, data: { ...config, role: actor.role }, message: "Integration configuration updated." });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      error: { code: "INVALID_CONFIG", message: err?.message || "Invalid webhook configuration." },
+    });
+  }
+};
+app.patch("/api/alerts/integrations", handleUpdateIntegrations);
+app.put("/api/settings", handleUpdateIntegrations);
+app.post("/api/settings", handleUpdateIntegrations);
+
+app.post(["/api/alerts/integrations/test", "/api/webhooks/test", "/api/alerts/test-webhook"], async (req, res) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  if (!actor.authenticated || !actor.email) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Sign in to test webhook endpoints." },
+    });
+  }
+
+  const rawChan = String(req.body?.channel || req.body?.platform || req.body?.provider || "").toLowerCase();
+  const channel: "discord" | "slack" | null =
+    rawChan === "discord" ? "discord" : rawChan === "slack" ? "slack" : null;
+  if (!channel) {
+    return res.status(400).json({
+      success: false,
+      error: { code: "INVALID_CHANNEL", message: "Channel must be 'discord' or 'slack'." },
+    });
+  }
+
+  try {
+    const result = await webhookService.sendTestWebhook({
+      channel,
+      webhookUrl: req.body?.webhookUrl,
+      actorEmail: actor.email,
+      scope: actor.isAdmin ? "global" : "user",
+    });
+    alertManager.addAudit(actor.email, "WEBHOOK_TEST_SENT", `Sent test alert to ${channel} (HTTP ${result.httpStatus ?? 200})`);
+    res.json({ success: true, data: result, message: result.message });
+  } catch (err: any) {
+    const statusCode = err?.statusCode || 502;
+    if (statusCode === 429 && err?.retryAfterSec) {
+      res.setHeader("Retry-After", String(err.retryAfterSec));
+    }
+    res.status(statusCode).json({
+      success: false,
+      source: "cybershield-api",
+      error: {
+        code: statusCode === 400 ? "INVALID_URL" : statusCode === 429 ? "COOLDOWN_ACTIVE" : "WEBHOOK_FAILED",
+        message: err?.message || `Failed to dispatch ${channel} test webhook.`,
+      },
+      data: err?.delivery ? { delivery: err.delivery } : undefined,
     });
   }
 });
@@ -3712,8 +3841,12 @@ async function startServer() {
         immutable: true,
         maxAge: "365d",
         etag: true,
+        fallthrough: false,
       })
     );
+    app.use("/assets", (_err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+      res.status(404).type("text/plain").send("Asset not found");
+    });
     app.use(
       express.static(distPath, {
         maxAge: "10m",
@@ -3730,6 +3863,8 @@ async function startServer() {
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
+
+  await webhookService.hydrate();
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`CyberShield Server running on http://localhost:${PORT}`);

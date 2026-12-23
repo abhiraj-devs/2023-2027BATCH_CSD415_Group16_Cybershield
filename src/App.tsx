@@ -1,15 +1,16 @@
-import React, { useState, useEffect, Suspense, lazy } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Layout from "./components/Layout";
 import DashboardView from "./components/DashboardView";
 import GuidedTour from "./components/GuidedTour";
-const PhishingView = lazy(() => import("./components/PhishingView"));
-const MalwareView = lazy(() => import("./components/MalwareView"));
-const VulnerabilityScannerView = lazy(() => import("./components/VulnerabilityScannerView"));
-const NetworkView = lazy(() => import("./components/NetworkView"));
-const ThreatIntelView = lazy(() => import("./components/ThreatIntelView"));
-const AlertsView = lazy(() => import("./components/AlertsView"));
-const SettingsView = lazy(() => import("./components/SettingsView"));
-const EmailPhishingView = lazy(() => import("./components/EmailPhishingView"));
+import { lazyWithRetry } from "./utils/lazyWithRetry";
+const PhishingView = lazyWithRetry(() => import("./components/PhishingView"));
+const MalwareView = lazyWithRetry(() => import("./components/MalwareView"));
+const VulnerabilityScannerView = lazyWithRetry(() => import("./components/VulnerabilityScannerView"));
+const NetworkView = lazyWithRetry(() => import("./components/NetworkView"));
+const ThreatIntelView = lazyWithRetry(() => import("./components/ThreatIntelView"));
+const AlertsView = lazyWithRetry(() => import("./components/AlertsView"));
+const SettingsView = lazyWithRetry(() => import("./components/SettingsView"));
+const EmailPhishingView = lazyWithRetry(() => import("./components/EmailPhishingView"));
 import { DashboardSummary, SecurityAlert, NetworkEvent, ThreatItem, PhishingScan, MalwareScan, EmailAnalysisResult } from "./types";
 import {
   fetchDashboardSync,
@@ -182,7 +183,14 @@ function MainApp() {
           />
         )}
         {activeTab === "threatIntel" && <ThreatIntelView searchQuery={searchQuery} />}
-        {activeTab === "alerts" && <AlertsView />}
+        {activeTab === "alerts" && (
+          <AlertsView
+            onNavigate={(tab, indicator) => {
+              if (indicator) setSearchQuery(indicator);
+              setActiveTab(tab);
+            }}
+          />
+        )}
         {(activeTab === "settings" || activeTab === "extension") && (
           <SettingsView
             isDarkMode={isDarkMode}

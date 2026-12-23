@@ -144,17 +144,88 @@ export interface ExtensionCheckResult {
   source: string;
 }
 
+export type AlertSeverityLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type AlertLifecycleStatus = 'NEW' | 'ACKNOWLEDGED' | 'INVESTIGATING' | 'RESOLVED' | 'FALSE_POSITIVE';
+export type AlertRouteTarget = 'dashboard' | 'phishing' | 'emailPhishing' | 'malware' | 'network' | 'threatIntel';
+
+export interface AlertNote {
+  id: string;
+  author: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface AlertMetadata {
+  cveId?: string;
+  indicator?: string;
+  indicatorCount?: number;
+  routeTarget?: AlertRouteTarget;
+  riskScore?: number;
+  engineRatio?: string;
+  sourceUrl?: string;
+  isSimulated?: boolean;
+}
+
 export interface SecurityAlert {
   id: string;
   eventType: string;
-  severity: 'INFO' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  severity: 'INFO' | AlertSeverityLevel;
+  status?: AlertLifecycleStatus;
   title: string;
+  description?: string;
   message: string;
   source: string;
   acknowledged: boolean;
-  webhookStatus: 'sent' | 'failed' | 'pending' | 'disabled';
+  fingerprint?: string;
+  occurrenceCount?: number;
+  firstSeenAt?: string;
+  lastSeenAt?: string;
+  webhookStatus: 'sent' | 'failed' | 'pending' | 'disabled' | 'filtered_threshold' | 'skipped_dedupe' | 'rate_limited';
+  webhookError?: string;
   createdAt: string;
+  updatedAt?: string;
+  acknowledgedBy?: string;
+  acknowledgedAt?: string;
+  resolvedBy?: string;
+  resolvedAt?: string;
+  notes?: AlertNote[];
+  metadata?: AlertMetadata;
   timestamp?: string;
+}
+
+export interface AlertCounts {
+  total: number;
+  unacknowledged: number;
+  acknowledged: number;
+  investigating: number;
+  resolved: number;
+  falsePositive: number;
+  bySeverity: Record<AlertSeverityLevel, number>;
+  sources: string[];
+}
+
+export interface WebhookDeliveryLogEntry {
+  id: string;
+  channel: 'discord' | 'slack';
+  alertId: string;
+  alertTitle: string;
+  isTest: boolean;
+  status: 'SENT' | 'FAILED' | 'FILTERED_THRESHOLD' | 'SKIPPED_DEDUPE' | 'RATE_LIMITED';
+  httpStatus: number | null;
+  errorSummary: string | null;
+  sentAt: string;
+}
+
+export interface AlertIntegrationConfig {
+  alertThreshold: AlertSeverityLevel;
+  notificationsEnabled: boolean;
+  discord: { configured: boolean; maskedUrl: string };
+  slack: { configured: boolean; maskedUrl: string };
+  browserPush: { status: 'READY' | 'ENABLED' | 'NOT_SUBSCRIBED' };
+  recentDeliveries: WebhookDeliveryLogEntry[];
+  updatedAt?: string;
+  role?: 'guest' | 'analyst' | 'admin';
+  scope?: 'global' | 'personal' | 'locked';
 }
 
 export interface NetworkEvent {

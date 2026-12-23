@@ -15,3 +15,4 @@ credentials.json
 *.pem
 *.key
 *.cert
+data/soc_alerts_store.json
