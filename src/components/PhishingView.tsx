@@ -151,7 +151,7 @@ export default function PhishingView() {
           <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span className="text-xs font-mono font-bold text-zinc-800 dark:text-zinc-200 uppercase tracking-wide">
-              ENGINE 1: PhishGuard (235k)
+              ENGINE 1: PhishGuard
             </span>
           </div>
           <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">

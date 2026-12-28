@@ -191,6 +191,94 @@ describe("Speed test burst protection", () => {
     assert.equal(fetchCalls + uploadCalls, result.totalRequests);
     assert.ok(result.totalRequests <= SPEEDTEST_MAX_TOTAL_REQUESTS);
   });
+
+  it("reverts rejected chunk bytes and surfaces the actual upload error", async () => {
+    const controller = new AbortController();
+    const mockFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("/ping")) {
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }
+      return new Response(new Uint8Array(128 * 1024), { status: 200 });
+    };
+
+    await assert.rejects(
+      () =>
+        runRealSpeedTest({
+          signal: controller.signal,
+          fetchImpl: mockFetch,
+          uploadChunkImpl: async (_url, payload, _sig, onProg) => {
+            onProg(payload.byteLength / 2);
+            throw new Error("Upload payload too large (HTTP 413)");
+          },
+          onProgress: () => {},
+        }),
+      /HTTP 413/
+    );
+  });
+
+  it("does not send disallowed Cache-Control header on upload XHR requests", async () => {
+    const origXhr = (globalThis as any).XMLHttpRequest;
+    const recordedHeaders: Array<Array<[string, string]>> = [];
+
+    class MockXHR {
+      upload: { onprogress: ((evt: any) => void) | null } = { onprogress: null };
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      ontimeout: (() => void) | null = null;
+      onabort: (() => void) | null = null;
+      timeout = 0;
+      status = 200;
+      responseText = "";
+      headers: Array<[string, string]> = [];
+      open() {}
+      setRequestHeader(k: string, v: string) {
+        this.headers.push([k.toLowerCase(), v]);
+      }
+      getResponseHeader() {
+        return null;
+      }
+      abort() {
+        this.onabort?.();
+      }
+      send(payload: Uint8Array) {
+        recordedHeaders.push(this.headers);
+        this.upload.onprogress?.({ lengthComputable: true, loaded: payload.byteLength });
+        globalThis.setTimeout(() => this.onload?.(), 1);
+      }
+    }
+
+    (globalThis as any).XMLHttpRequest = MockXHR;
+    try {
+      const controller = new AbortController();
+      const mockFetch: typeof fetch = async (input) => {
+        const url = String(input);
+        if (url.includes("/ping")) {
+          return new Response(JSON.stringify({ ok: true }), { status: 200 });
+        }
+        return new Response(new Uint8Array(128 * 1024), { status: 200 });
+      };
+
+      const res = await runRealSpeedTest({
+        signal: controller.signal,
+        provider: "cloudflare",
+        fetchImpl: mockFetch,
+        onProgress: () => {},
+      });
+
+      assert.ok(res.uploadedBytes > 0);
+      assert.ok(recordedHeaders.length > 0);
+      for (const hdrs of recordedHeaders) {
+        assert.equal(
+          hdrs.some(([k]) => k === "cache-control"),
+          false,
+          "Cache-Control header must not be sent on upload XHR (breaks Cloudflare CORS preflight)"
+        );
+      }
+    } finally {
+      (globalThis as any).XMLHttpRequest = origXhr;
+    }
+  });
 });
 
 describe("Singleton SSE lifecycle & visibility guard", () => {

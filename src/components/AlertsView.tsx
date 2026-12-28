@@ -18,6 +18,8 @@ import {
   Clock,
   MessageSquare,
   CheckCheck,
+  Sparkles,
+  ScrollText,
 } from "lucide-react";
 import {
   AlertCounts,
@@ -36,6 +38,9 @@ import {
   updateAlertIntegrations,
   testAlertIntegration,
   notifyScansUpdated,
+  explainAlertWithAI,
+  fetchAuditLogs,
+  AuditLogEntryDto,
 } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 
@@ -163,6 +168,11 @@ export default function AlertsView({ onNavigate }: AlertsViewProps) {
   const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [deliveriesOpen, setDeliveriesOpen] = useState(false);
   const [pdfExporting, setPdfExporting] = useState(false);
+  const [aiExplanations, setAiExplanations] = useState<Record<string, { text: string; source: string; model: string }>>({});
+  const [explainingId, setExplainingId] = useState<string | null>(null);
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [auditEntries, setAuditEntries] = useState<AuditLogEntryDto[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
 
   const isVisibleRef = useRef(true);
 
@@ -523,6 +533,37 @@ export default function AlertsView({ onNavigate }: AlertsViewProps) {
   }, [counts.sources, alerts]);
 
   const unackTotal = counts.unacknowledged || alerts.filter((a) => getEffectiveStatus(a) === "NEW").length;
+
+  const handleExplainAlert = async (alertId: string) => {
+    setExplainingId(alertId);
+    try {
+      const res = await explainAlertWithAI(alertId);
+      setAiExplanations((prev) => ({
+        ...prev,
+        [alertId]: { text: res.text, source: res.source, model: res.model },
+      }));
+    } catch (err: any) {
+      showNotice("error", err?.message || "Unable to generate AI triage explanation.");
+    } finally {
+      setExplainingId(null);
+    }
+  };
+
+  const handleToggleAuditLog = async () => {
+    const next = !auditOpen;
+    setAuditOpen(next);
+    if (next && userRole !== "guest") {
+      setAuditLoading(true);
+      try {
+        const res = await fetchAuditLogs({ limit: 50 });
+        setAuditEntries(res?.entries || []);
+      } catch (err: any) {
+        showNotice("error", err?.message || "Unable to load persistent audit logs.");
+      } finally {
+        setAuditLoading(false);
+      }
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -1046,6 +1087,48 @@ export default function AlertsView({ onNavigate }: AlertsViewProps) {
               </p>
             </div>
 
+            {/* AI Triage Explanation */}
+            <div className="p-3.5 rounded-lg bg-[#111112] border border-zinc-800/80 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center space-x-1.5 text-[10px] font-mono uppercase text-emerald-400 font-bold">
+                  <Sparkles size={12} />
+                  <span>AI Triage Brief</span>
+                </div>
+                {userRole !== "guest" && (
+                  <button
+                    type="button"
+                    onClick={() => void handleExplainAlert(selectedAlert.id)}
+                    disabled={explainingId === selectedAlert.id}
+                    className="px-2.5 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-[10px] font-mono font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {explainingId === selectedAlert.id
+                      ? "Analyzing..."
+                      : aiExplanations[selectedAlert.id]
+                      ? "Regenerate"
+                      : "Explain with AI"}
+                  </button>
+                )}
+              </div>
+              {aiExplanations[selectedAlert.id] ? (
+                <div className="space-y-1">
+                  <p className="text-xs font-mono text-zinc-200 leading-relaxed break-words">
+                    {aiExplanations[selectedAlert.id].text}
+                  </p>
+                  <div className="text-[10px] font-mono text-zinc-500">
+                    Source: {aiExplanations[selectedAlert.id].source === "GEMINI"
+                      ? `Gemini (${aiExplanations[selectedAlert.id].model})`
+                      : "Deterministic fallback"}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[11px] font-mono text-zinc-500">
+                  {userRole === "guest"
+                    ? "Sign in to generate Gemini AI incident triage and remediation briefs."
+                    : "Click Explain with AI to generate an analyst triage brief and containment steps."}
+                </p>
+              )}
+            </div>
+
             {/* Metadata Grid */}
             <div className="grid grid-cols-2 gap-3 text-xs font-mono">
               <div className="p-3 rounded-lg bg-[#111112] border border-zinc-800/80">
@@ -1215,6 +1298,53 @@ export default function AlertsView({ onNavigate }: AlertsViewProps) {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Persistent Audit Log Panel */}
+      {userRole !== "guest" && (
+        <div className="rounded-xl bg-white dark:bg-[#0c0c0c] border border-zinc-200 dark:border-[#1f1f1f] overflow-hidden">
+          <button
+            type="button"
+            onClick={() => void handleToggleAuditLog()}
+            className="w-full px-5 py-3.5 flex items-center justify-between text-left cursor-pointer hover:bg-zinc-50 dark:hover:bg-[#141416] transition-colors"
+          >
+            <div className="flex items-center space-x-2 text-xs font-mono font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider">
+              <ScrollText size={14} className="text-emerald-500" />
+              <span>Persistent Compliance Audit Log</span>
+            </div>
+            {auditOpen ? <ChevronUp size={15} className="text-zinc-500" /> : <ChevronDown size={15} className="text-zinc-500" />}
+          </button>
+          {auditOpen && (
+            <div className="border-t border-zinc-200 dark:border-[#1f1f1f] p-4 max-h-72 overflow-y-auto space-y-2">
+              {auditLoading ? (
+                <div className="text-xs font-mono text-zinc-500">Loading audit log entries...</div>
+              ) : auditEntries.length === 0 ? (
+                <div className="text-xs font-mono text-zinc-500">No audit entries recorded yet.</div>
+              ) : (
+                auditEntries.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="p-2.5 rounded-lg bg-zinc-50 dark:bg-[#111112] border border-zinc-200 dark:border-zinc-800/80 text-xs font-mono flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold">
+                          {entry.service}
+                        </span>
+                        <span className="font-bold text-zinc-900 dark:text-zinc-100">{entry.action}</span>
+                        <span className="text-[10px] text-zinc-500">{entry.actor}</span>
+                      </div>
+                      <p className="text-[11px] text-zinc-600 dark:text-zinc-400 mt-0.5 break-words">{entry.summary}</p>
+                    </div>
+                    <span className="text-[10px] text-zinc-500 shrink-0">
+                      {new Date(entry.timestamp).toLocaleString()}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

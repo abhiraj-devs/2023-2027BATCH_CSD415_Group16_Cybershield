@@ -11,8 +11,8 @@
         "photoURL": { "type": "string", "maxLength": 1024 },
         "role": { "type": "string", "enum": ["admin", "user"] },
         "emailVerified": { "type": "boolean" },
-        "createdAt": { "type": "string" },
-        "lastLoginAt": { "type": "string" }
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "lastLoginAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["uid", "email", "role"]
     },
@@ -23,9 +23,62 @@
       "properties": {
         "uid": { "type": "string", "maxLength": 128 },
         "email": { "type": "string", "maxLength": 256 },
-        "grantedAt": { "type": "string" }
+        "grantedAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["uid", "email"]
+    },
+    "ScanRecord": {
+      "title": "Security Scan Record",
+      "description": "Persisted phishing URL, malware forensic, or email phishing scan result owned by a user",
+      "type": "object",
+      "properties": {
+        "scanId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "maxLength": 256 },
+        "kind": { "type": "string", "enum": ["phishing", "malware", "email"] },
+        "target": { "type": "string", "maxLength": 512 },
+        "verdict": { "type": "string", "maxLength": 48 },
+        "riskScore": { "type": "number" },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "aiSource": { "type": "string", "enum": ["GEMINI", "DETERMINISTIC_FALLBACK", "LOCAL_ML", "NONE"] },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["scanId", "ownerId", "userEmail", "kind", "target", "verdict", "riskScore", "createdAt"]
+    },
+    "SecurityAlert": {
+      "title": "Security Alert Record",
+      "description": "Normalized SOC security alert persisted for incident lifecycle tracking",
+      "type": "object",
+      "properties": {
+        "alertId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 240 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "INFO"] },
+        "source": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["NEW", "ACKNOWLEDGED", "INVESTIGATING", "RESOLVED", "FALSE_POSITIVE"] },
+        "aiExplanation": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["alertId", "ownerId", "title", "message", "severity", "source", "status", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "Audit Log Entry",
+      "description": "Append-only security and compliance audit trail entry",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 256 },
+        "service": { "type": "string", "maxLength": 48 },
+        "action": { "type": "string", "maxLength": 100 },
+        "severity": { "type": "string", "enum": ["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["logId", "ownerId", "actorEmail", "service", "action", "severity", "summary", "createdAt"]
     }
   },
   "firestore": {
@@ -36,6 +89,18 @@
     "/admins/{adminId}": {
       "schema": "Admin",
       "description": "Trusted collection denoting verified administrator accounts"
+    },
+    "/scanRecords/{scanId}": {
+      "schema": "ScanRecord",
+      "description": "Per-user persisted phishing, malware, and email scan records"
+    },
+    "/securityAlerts/{alertId}": {
+      "schema": "SecurityAlert",
+      "description": "Persisted SOC incident alerts and triage state"
+    },
+    "/auditLogs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Immutable append-only compliance audit log entries"
     }
   }
 }

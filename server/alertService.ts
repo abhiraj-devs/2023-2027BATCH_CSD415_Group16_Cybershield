@@ -5,6 +5,7 @@ import {
   getSeverityRank,
   sanitizeWebhookText,
 } from "./webhookService";
+import { auditLogService } from "./auditLogService";
 
 export type AlertLifecycleStatus =
   | "NEW"
@@ -354,17 +355,31 @@ export class AlertManager {
   }
 
   public addAudit(actor: string, action: string, summary: string, targetId?: string): void {
+    const cleanActor = sanitizeWebhookText(actor, 120);
+    const cleanAction = sanitizeWebhookText(action, 64);
+    const cleanTarget = targetId ? sanitizeWebhookText(targetId, 80) : undefined;
+    const cleanSummary = sanitizeWebhookText(summary, 280);
+    const timestamp = new Date().toISOString();
     this.auditLog.unshift({
       id: `audit_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      actor: sanitizeWebhookText(actor, 120),
-      action: sanitizeWebhookText(action, 64),
-      targetId: targetId ? sanitizeWebhookText(targetId, 80) : undefined,
-      summary: sanitizeWebhookText(summary, 280),
-      timestamp: new Date().toISOString(),
+      actor: cleanActor,
+      action: cleanAction,
+      targetId: cleanTarget,
+      summary: cleanSummary,
+      timestamp,
     });
     if (this.auditLog.length > MAX_AUDIT_ENTRIES) {
       this.auditLog.length = MAX_AUDIT_ENTRIES;
     }
+    auditLogService.record({
+      actor: cleanActor,
+      service: cleanAction.toUpperCase().includes("WEBHOOK") ? "WEBHOOKS" : "ALERTS",
+      action: cleanAction,
+      severity: cleanAction.includes("DELETE") ? "HIGH" : "INFO",
+      targetId: cleanTarget,
+      summary: cleanSummary,
+      timestamp,
+    });
   }
 
   public getAuditLog(limit = 50): SocAuditEntry[] {

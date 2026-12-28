@@ -6,6 +6,7 @@ import crypto from "crypto";
 import axios from "axios";
 import si from "systeminformation";
 import type { Request, Response, NextFunction } from "express";
+import { auditLogService } from "./auditLogService";
 
 export type TelemetrySourceMode =
   | "LIVE_HOST"
@@ -1410,16 +1411,28 @@ export class NetworkTelemetryService {
   }
 
   public addAudit(actor: string, action: string, details: string): void {
+    const cleanActor = sanitizeText(actor, 80);
+    const cleanAction = sanitizeText(action, 48);
+    const cleanDetails = sanitizeText(details, 200);
+    const timestamp = new Date().toISOString();
     this.auditLogs.unshift({
       id: `audit_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-      timestamp: new Date().toISOString(),
-      actor: sanitizeText(actor, 80),
-      action: sanitizeText(action, 48),
-      details: sanitizeText(details, 200),
+      timestamp,
+      actor: cleanActor,
+      action: cleanAction,
+      details: cleanDetails,
     });
     if (this.auditLogs.length > MAX_AUDIT_LOGS) {
       this.auditLogs.length = MAX_AUDIT_LOGS;
     }
+    auditLogService.record({
+      actor: cleanActor,
+      service: "NETWORK_TELEMETRY",
+      action: cleanAction,
+      severity: cleanAction.includes("DEMO") ? "MEDIUM" : "INFO",
+      summary: cleanDetails,
+      timestamp,
+    });
   }
 
   private hasOnlineAgent(): boolean {

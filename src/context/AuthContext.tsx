@@ -15,6 +15,7 @@ import {
 import { doc, setDoc, deleteDoc } from "firebase/firestore";
 import { auth, db, googleProvider } from "../services/firebase";
 import { deleteAccountApi } from "../services/api";
+import { testFirestoreConnection } from "../services/firestorePersistence";
 
 export const ADMIN_EMAIL = "abhirajcsecec@gmail.com";
 
@@ -41,6 +42,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void testFirestoreConnection();
+  }, []);
 
   const currentUserEmail = user?.email?.toLowerCase().trim() || "";
   const isAdmin = currentUserEmail === ADMIN_EMAIL.toLowerCase();

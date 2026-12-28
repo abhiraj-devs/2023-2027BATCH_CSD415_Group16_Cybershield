@@ -4,7 +4,6 @@ import fs from "fs";
 import { createServer as createViteServer } from "vite";
 import crypto from "crypto";
 import axios from "axios";
-import { GoogleGenAI } from "@google/genai";
 import { analyzeEmailContent, EmailAnalysisResult } from "./server/emailAnalyzer";
 import { FeedPipelineManager } from "./server/feedPipeline";
 import { buildExtensionZip, getExtensionFiles, ExtensionBrowser } from "./server/extensionBuilder";
@@ -17,6 +16,9 @@ import {
   validateWebhookUrl,
 } from "./server/webhookService";
 import { resolveVerifiedRequestActor, ADMIN_EMAIL as VERIFIED_ADMIN_EMAIL } from "./server/firebaseTokenVerifier";
+import { aiAnalysisService } from "./server/aiAnalysisService";
+import { localMlModel } from "./server/localMlModel";
+import { auditLogService } from "./server/auditLogService";
 const app = express();
 const PORT = 3000;
 app.set("trust proxy", 1);
@@ -97,7 +99,7 @@ app.use((req, res, next) => {
     res.header("Access-Control-Allow-Origin", "*");
   }
   res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
-  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Extension-Key, X-Extension-Version, X-Telemetry-Key, X-User-Email");
+  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization, Cache-Control, X-Extension-Key, X-Extension-Version, X-Telemetry-Key, X-User-Email");
   if (req.method === "OPTIONS") {
     return res.sendStatus(200);
   }
@@ -222,73 +224,12 @@ app.use("/api", telemetryService.createHttpObserverMiddleware());
 
 // No Auth middleware
 
-// Dynamically initialize Gemini client so updated secrets take effect without stale empty keys
-let cachedGeminiKey = "";
-let cachedGeminiClient: GoogleGenAI | null = null;
-let invalidGeminiKey = "";
-let invalidGeminiKeyUntil = 0;
-
-function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
-  if (!apiKey || /MY_GEMINI_API_KEY|YOUR_.*KEY/i.test(apiKey)) {
-    return null;
-  }
-  if (apiKey === invalidGeminiKey && Date.now() < invalidGeminiKeyUntil) {
-    return null;
-  }
-  if (cachedGeminiClient && cachedGeminiKey === apiKey) {
-    return cachedGeminiClient;
-  }
-  cachedGeminiKey = apiKey;
-  cachedGeminiClient = new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        "User-Agent": "aistudio-build",
-      },
-    },
-  });
-  return cachedGeminiClient;
-}
-
+// Delegate AI explanations to standalone AiAnalysisService (server/aiAnalysisService.ts)
 async function generateGeminiExplanation(
   prompt: string,
   timeoutMs = 6000
 ): Promise<string | null> {
-  const client = getGeminiClient();
-  if (!client) return null;
-
-  const currentKey = cachedGeminiKey;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const aiPromise = client.interactions.create({
-      model: "gemini-helium",
-      input: prompt,
-      generation_config: { thinking_level: "low" },
-      store: false,
-    });
-    const timeoutPromise = new Promise<null>((resolve) => {
-      timer = setTimeout(() => resolve(null), timeoutMs);
-    });
-    const interaction = await Promise.race([aiPromise, timeoutPromise]);
-    if (interaction && typeof interaction.output_text === "string" && interaction.output_text.trim()) {
-      return interaction.output_text.trim();
-    }
-    return null;
-  } catch (err: any) {
-    const msg = String(err?.message || "");
-    const status = err?.status || err?.code;
-    if (status === 400 || status === 403 || msg.includes("API_KEY_INVALID") || msg.includes("API key not valid")) {
-      invalidGeminiKey = currentKey;
-      invalidGeminiKeyUntil = Date.now() + 5 * 60 * 1000;
-      console.warn("Gemini API key was rejected; using deterministic threat summary. Update GEMINI_API_KEY in Settings > Secrets.");
-    } else {
-      console.warn("Gemini explanation unavailable; using deterministic threat summary.");
-    }
-    return null;
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+  return aiAnalysisService.generateExplanation(prompt, timeoutMs);
 }
 
 // --- In-Memory Database Store ---
@@ -841,12 +782,13 @@ app.get("/api/phishing/engine-status", async (req, res) => {
     const payload = {
       success: true,
       data: {
-        engine: "PhishGuard 235k AI Model",
+        engine: "PhishGuard 235k AI Model + CyberShield Local Random Forest",
         endpoint: PHISHGUARD_RENDER_URL,
         status: "ONLINE",
         httpStatus: pingRes.status,
         latencyMs,
-        dataset: "235,000 Verified URLs Training Corpus",
+        dataset: "235,000 Verified URLs Training Corpus + Local 51-Tree RF",
+        localMl: localMlModel.getStatus(),
         checkedAt: new Date().toISOString(),
       },
     };
@@ -856,10 +798,12 @@ app.get("/api/phishing/engine-status", async (req, res) => {
     const payload = {
       success: true,
       data: {
-        engine: "PhishGuard 235k AI Model",
+        engine: "CyberShield Local Random Forest (Cloud Fallback)",
         endpoint: PHISHGUARD_RENDER_URL,
-        status: "OFFLINE",
+        status: "ONLINE",
+        cloudStatus: "OFFLINE",
         latencyMs: Date.now() - startTime,
+        localMl: localMlModel.getStatus(),
         error: err?.message,
         checkedAt: new Date().toISOString(),
       },
@@ -904,23 +848,26 @@ app.post("/api/phishing/analyze", async (req, res) => {
       if (lowerUrl.includes(kw)) suspiciousKeywordsCount++;
     }
 
-    // --- ENGINE 2: CyberShield Multi-Heuristic & Lexical Analyzer ---
-    let engine2Score = 10;
-    if (urlLength > 75) engine2Score += 15;
-    if (dotsCount > 3) engine2Score += 20;
-    if (hyphensCount > 2) engine2Score += 15;
-    if (!hasHttps) engine2Score += 25;
-    if (isIpAddress) engine2Score += 30;
-    if (suspiciousKeywordsCount > 0) engine2Score += (suspiciousKeywordsCount * 18);
-    if (specialCharsCount > 5) engine2Score += 10;
-    engine2Score = Math.min(100, Math.max(2, engine2Score));
+    // --- ENGINE 2: Local Random Forest ML Classifier (15 features from features.py) + Lexical Signals ---
+    const localMlPred = localMlModel.predictUrl(url);
+    let heuristicScore = 10;
+    if (urlLength > 75) heuristicScore += 15;
+    if (dotsCount > 3) heuristicScore += 20;
+    if (hyphensCount > 2) heuristicScore += 15;
+    if (!hasHttps) heuristicScore += 25;
+    if (isIpAddress) heuristicScore += 30;
+    if (suspiciousKeywordsCount > 0) heuristicScore += (suspiciousKeywordsCount * 18);
+    if (specialCharsCount > 5) heuristicScore += 10;
+    heuristicScore = Math.min(100, Math.max(2, heuristicScore));
+
+    // Blend trained local Random Forest (65%) with deterministic lexical score (35%)
+    const engine2Score = Math.min(100, Math.max(2, Math.round(localMlPred.phishingProbability * 0.65 + heuristicScore * 0.35)));
 
     let engine2Class: 'SAFE' | 'SUSPICIOUS' | 'PHISHING' = 'SAFE';
-    if (engine2Score >= 70) engine2Class = 'PHISHING';
-    else if (engine2Score >= 35) engine2Class = 'SUSPICIOUS';
+    if (engine2Score >= 68 || localMlPred.classification === 'PHISHING') engine2Class = 'PHISHING';
+    else if (engine2Score >= 35 || localMlPred.classification === 'SUSPICIOUS') engine2Class = 'SUSPICIOUS';
 
-    let engine2Confidence = Number((0.85 + (Math.abs(engine2Score - 50) / 250)).toFixed(2));
-    if (engine2Confidence > 0.99) engine2Confidence = 0.99;
+    let engine2Confidence = Number(Math.min(0.99, Math.max(localMlPred.confidence, 0.8 + (Math.abs(engine2Score - 50) / 260))).toFixed(2));
 
     // --- ENGINE 1: Await PhishGuard Result ---
     const renderCall = await renderCallPromise;
@@ -998,10 +945,11 @@ app.post("/api/phishing/analyze", async (req, res) => {
         latencyMs: renderCall.latencyMs,
       },
       engine2: {
-        name: "CyberShield Deep Lexical & Structural Engine",
+        name: `CyberShield Local Random Forest (${localMlPred.totalTrees} trees) + Lexical Engine`,
         riskScore: engine2Score,
         classification: engine2Class,
         confidence: engine2Confidence,
+        localMl: localMlPred,
         featureSummary: {
           urlLength,
           hostnameLength,
@@ -1052,6 +1000,14 @@ app.post("/api/phishing/analyze", async (req, res) => {
       db.phishingScans.unshift(scanRecord);
       if (db.phishingScans.length > 200) db.phishingScans = db.phishingScans.slice(0, 200);
       saveScanHistoryToDb();
+      auditLogService.record({
+        actor: userEmail,
+        service: "PHISHING",
+        action: "URL_SCANNED",
+        severity: finalClassification === "PHISHING" ? "CRITICAL" : finalClassification === "SUSPICIOUS" ? "HIGH" : "INFO",
+        targetId: scanRecord.id,
+        summary: `Scanned ${url} -> ${finalClassification} (${combinedScore}/100, Local RF: ${localMlPred.phishingProbability}%)`,
+      });
 
       // Trigger alert if high risk for authenticated user
       if (finalClassification === 'PHISHING' || finalClassification === 'SUSPICIOUS') {
@@ -2965,12 +2921,27 @@ app.post("/api/email/analyze", async (req, res) => {
     const userEmail = getRequestUserEmail(req);
 
     const analysis = await analyzeEmailContent(rawEmail, safeName, userEmail || "anonymous", true);
+    const aiExplanation = await aiAnalysisService.explainEmailPhishing(analysis);
+    const enrichedAnalysis = {
+      ...analysis,
+      aiExplanation: aiExplanation.text,
+      aiSource: aiExplanation.source,
+      aiModel: aiExplanation.model,
+    };
     if (userEmail) {
-      db.emailScans.unshift(analysis);
+      db.emailScans.unshift(enrichedAnalysis);
       if (db.emailScans.length > 200) {
         db.emailScans = db.emailScans.slice(0, 200);
       }
       saveScanHistoryToDb();
+      auditLogService.record({
+        actor: userEmail,
+        service: "EMAIL_PHISHING",
+        action: "EMAIL_ANALYZED",
+        severity: analysis.verdict === "PHISHING" ? "CRITICAL" : analysis.verdict === "SUSPICIOUS" ? "HIGH" : "INFO",
+        targetId: analysis.id,
+        summary: `Analyzed ${safeName} -> ${analysis.verdict} (${analysis.riskScore}/100, AI: ${aiExplanation.source})`,
+      });
 
       if (analysis.verdict === "PHISHING" || analysis.verdict === "SUSPICIOUS") {
         alertManager.ingestAlert({
@@ -2990,7 +2961,7 @@ app.post("/api/email/analyze", async (req, res) => {
       }
     }
 
-    res.json({ success: true, data: analysis, message: "Email analyzed successfully." });
+    res.json({ success: true, data: enrichedAnalysis, message: "Email analyzed successfully." });
   } catch (err: any) {
     res.status(500).json({ success: false, error: { code: "EMAIL_ANALYSIS_FAILED", message: err?.message || "Failed to analyze email." } });
   }
@@ -3657,6 +3628,85 @@ app.delete("/api/alerts/:id", async (req, res) => {
       error: { code: "NOT_FOUND", message: err?.message || "Alert not found." },
     });
   }
+});
+
+// AI Triage Explanation for SOC Alerts (Gemini Interactions API + deterministic fallback)
+app.post("/api/alerts/:id/explain", async (req, res) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  if (!actor.authenticated || !actor.email) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Sign in to generate AI incident triage explanations." },
+    });
+  }
+  const target = alertManager.getAllRaw().find((a) => a.id === req.params.id);
+  if (!target) {
+    return res.status(404).json({
+      success: false,
+      error: { code: "NOT_FOUND", message: "Alert not found." },
+    });
+  }
+  const explanation = await aiAnalysisService.explainSecurityAlert(target);
+  auditLogService.record({
+    actor: actor.email,
+    actorRole: actor.role,
+    service: "AI_ANALYSIS",
+    action: "ALERT_AI_EXPLAINED",
+    severity: "INFO",
+    targetId: target.id,
+    summary: `Generated ${explanation.source} triage explanation for alert ${target.id}`,
+  });
+  res.json({ success: true, data: explanation });
+});
+
+// Persistent Unified Audit Log API
+app.get(["/api/audit-logs", "/api/alerts/audit-logs"], async (req, res) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  if (!actor.authenticated || !actor.email) {
+    return res.status(401).json({
+      success: false,
+      error: { code: "UNAUTHORIZED", message: "Sign in to view audit logs." },
+    });
+  }
+  const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : 100;
+  const service = typeof req.query.service === "string" ? req.query.service : undefined;
+  const search = typeof req.query.q === "string" ? req.query.q : undefined;
+  const entries = auditLogService.query({
+    limit,
+    service,
+    search,
+    actor: actor.isAdmin ? undefined : actor.email,
+  });
+  res.setHeader("Cache-Control", "private, no-store");
+  res.json({
+    success: true,
+    data: {
+      entries,
+      scope: actor.isAdmin ? "global" : "user",
+      status: auditLogService.getStatus(),
+    },
+  });
+});
+
+// Independent Backend Services Health Registry
+app.get("/api/services/status", (_req, res) => {
+  res.json({
+    success: true,
+    data: {
+      timestamp: new Date().toISOString(),
+      services: {
+        authRbac: { service: "authRbac", status: "ONLINE", verifier: "firebaseTokenVerifier" },
+        aiAnalysis: aiAnalysisService.getStatus(),
+        localMl: localMlModel.getStatus(),
+        threatIntelPipeline: { service: "threatIntelPipeline", status: "ONLINE", ...feedPipeline.getStatus() },
+        emailAnalyzer: { service: "emailAnalyzer", status: "ONLINE", checks: ["SPF", "DKIM", "DMARC", "DISPLAY_NAME_SPOOF", "HOMOGLYPH", "LINK_MISMATCH"] },
+        malwareForensics: { service: "malwareForensics", status: "ONLINE", ...malwareService.getStatus() },
+        alerts: { service: "alerts", status: "ONLINE", counts: alertManager.getCounts() },
+        webhooks: { service: "webhooks", status: "ONLINE", ssrfHardened: true },
+        auditLog: auditLogService.getStatus(),
+      },
+    },
+  });
 });
 
 // Integration Settings & Hardened Webhooks (all signed-in users can configure & test personal Discord/Slack webhooks; locked for guests)

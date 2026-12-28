@@ -88,6 +88,9 @@ export interface EmailAnalysisResult {
   attachments: EmailAttachmentInfo[];
   urgencySignals: string[];
   summary: string;
+  aiExplanation?: string;
+  aiSource?: "GEMINI" | "DETERMINISTIC_FALLBACK";
+  aiModel?: string;
   recommendations: string[];
   rawHeadersPreview: string;
 }

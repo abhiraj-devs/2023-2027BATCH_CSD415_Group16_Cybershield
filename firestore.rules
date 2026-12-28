@@ -6,8 +6,16 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
     function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
     function isSignedIn() {
@@ -15,12 +23,12 @@ service cloud.firestore {
     }
 
     function isVerified() {
-      return isSignedIn();
+      return isSignedIn() && request.auth.token.email_verified == true;
     }
 
     function isAdmin() {
       return isSignedIn() && (
-        request.auth.token.email == 'abhirajcsecec@gmail.com' ||
+        (request.auth.token.email == 'abhirajcsecec@gmail.com' && request.auth.token.email_verified == true) ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -29,38 +37,150 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Connection test document
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'emailVerified', 'createdAt', 'lastLoginAt']) &&
+        data.uid is string && data.uid == userId && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() <= 256 &&
+        data.role in ['admin', 'user'] &&
+        isOptionalString(data, 'displayName', 256) &&
+        isOptionalString(data, 'photoURL', 1024) &&
+        (!('emailVerified' in data) || data.emailVerified is bool) &&
+        isOptionalString(data, 'createdAt', 64) &&
+        isOptionalString(data, 'lastLoginAt', 64);
+    }
+
+    function isValidAdmin(data, adminId) {
+      return data.keys().hasAll(['uid', 'email']) &&
+        data.keys().hasOnly(['uid', 'email', 'grantedAt']) &&
+        data.uid is string && data.uid == adminId && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() <= 256 &&
+        isOptionalString(data, 'grantedAt', 64);
+    }
+
+    function isValidScanRecord(data, scanId) {
+      return data.keys().hasAll(['scanId', 'ownerId', 'userEmail', 'kind', 'target', 'verdict', 'riskScore', 'createdAt']) &&
+        data.keys().hasOnly(['scanId', 'ownerId', 'userEmail', 'kind', 'target', 'verdict', 'riskScore', 'summary', 'aiSource', 'createdAt']) &&
+        data.scanId is string && data.scanId == scanId && isValidId(data.scanId) &&
+        data.ownerId is string && data.ownerId.size() <= 128 &&
+        data.userEmail is string && data.userEmail.size() <= 256 &&
+        data.kind in ['phishing', 'malware', 'email'] &&
+        data.target is string && data.target.size() <= 512 &&
+        data.verdict is string && data.verdict.size() <= 48 &&
+        data.riskScore is number && data.riskScore >= 0 && data.riskScore <= 100 &&
+        isOptionalString(data, 'summary', 2000) &&
+        (!('aiSource' in data) || data.aiSource in ['GEMINI', 'DETERMINISTIC_FALLBACK', 'LOCAL_ML', 'NONE']) &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidSecurityAlert(data, alertId) {
+      return data.keys().hasAll(['alertId', 'ownerId', 'title', 'message', 'severity', 'source', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['alertId', 'ownerId', 'title', 'message', 'severity', 'source', 'status', 'aiExplanation', 'createdAt', 'updatedAt']) &&
+        data.alertId is string && data.alertId == alertId && isValidId(data.alertId) &&
+        data.ownerId is string && data.ownerId.size() <= 128 &&
+        data.title is string && data.title.size() <= 240 &&
+        data.message is string && data.message.size() <= 2000 &&
+        data.severity in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL', 'INFO'] &&
+        data.source is string && data.source.size() <= 64 &&
+        data.status in ['NEW', 'ACKNOWLEDGED', 'INVESTIGATING', 'RESOLVED', 'FALSE_POSITIVE'] &&
+        isOptionalString(data, 'aiExplanation', 2000) &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        isOptionalString(data, 'updatedAt', 64);
+    }
+
+    function isValidAuditLog(data, logId) {
+      return data.keys().hasAll(['logId', 'ownerId', 'actorEmail', 'service', 'action', 'severity', 'summary', 'createdAt']) &&
+        data.keys().hasOnly(['logId', 'ownerId', 'actorEmail', 'service', 'action', 'severity', 'targetId', 'summary', 'createdAt']) &&
+        data.logId is string && data.logId == logId && isValidId(data.logId) &&
+        data.ownerId is string && data.ownerId.size() <= 128 &&
+        data.actorEmail is string && data.actorEmail.size() <= 256 &&
+        data.service is string && data.service.size() <= 48 &&
+        data.action is string && data.action.size() <= 100 &&
+        data.severity in ['INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+        isOptionalString(data, 'targetId', 128) &&
+        data.summary is string && data.summary.size() <= 600 &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    // Connection test document (read-only)
     match /test/{docId} {
-      allow read: if true;
+      allow get: if isValidId(docId) && docId == 'connection';
     }
 
     // Admins Collection
     match /admins/{adminId} {
-      allow get: if isSignedIn() && (isOwner(adminId) || isAdmin());
+      allow get: if isValidId(adminId) && isSignedIn() && (isOwner(adminId) || isAdmin());
       allow list: if isAdmin();
-      allow create, update: if isSignedIn() && (
+      allow create: if isValidId(adminId) && isVerified() && isValidAdmin(incoming(), adminId) && (
         (request.auth.token.email == 'abhirajcsecec@gmail.com' && isOwner(adminId)) ||
         isAdmin()
       );
-      allow delete: if isOwner(adminId) || isAdmin();
+      allow update: if isValidId(adminId) && isVerified() && isValidAdmin(incoming(), adminId) && isAdmin() &&
+        incoming().uid == existing().uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'grantedAt']);
+      allow delete: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
     }
 
-    // Users Collection
+    // Users Collection (PII isolated to owner or admin)
     match /users/{userId} {
-      allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow get: if isValidId(userId) && isSignedIn() && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
-      
-      allow create: if isSignedIn() && isOwner(userId) && (
-        (request.auth.token.email == 'abhirajcsecec@gmail.com' && request.resource.data.role == 'admin') ||
-        (request.auth.token.email != 'abhirajcsecec@gmail.com' && request.resource.data.role == 'user')
+
+      allow create: if isValidId(userId) && isSignedIn() && isOwner(userId) && isValidUser(incoming(), userId) && (
+        (request.auth.token.email == 'abhirajcsecec@gmail.com' && request.auth.token.email_verified == true && incoming().role == 'admin') ||
+        (incoming().role == 'user')
       );
 
-      allow update: if isSignedIn() && (
-        isAdmin() ||
-        (isOwner(userId) && request.resource.data.role == resource.data.role)
+      allow update: if isValidId(userId) && isSignedIn() && isValidUser(incoming(), userId) &&
+        incoming().uid == existing().uid && (
+        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'role', 'emailVerified', 'lastLoginAt'])) ||
+        (isOwner(userId) && incoming().role == existing().role &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'emailVerified', 'lastLoginAt']))
       );
 
-      allow delete: if isOwner(userId) || isAdmin();
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // Per-user Persisted Scan Records (Phishing, Malware, Email)
+    match /scanRecords/{scanId} {
+      allow get: if isValidId(scanId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(scanId) && isSignedIn() && isValidScanRecord(incoming(), scanId) &&
+        incoming().ownerId == request.auth.uid;
+      allow update: if isValidId(scanId) && isSignedIn() && isValidScanRecord(incoming(), scanId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['verdict', 'riskScore', 'summary', 'aiSource']);
+      allow delete: if isValidId(scanId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Persisted SOC Security Alerts
+    match /securityAlerts/{alertId} {
+      allow get: if isValidId(alertId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(alertId) && isSignedIn() && isValidSecurityAlert(incoming(), alertId) &&
+        incoming().ownerId == request.auth.uid;
+      allow update: if isValidId(alertId) && isSignedIn() && isValidSecurityAlert(incoming(), alertId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'aiExplanation', 'updatedAt']);
+      allow delete: if isValidId(alertId) && isAdmin();
+    }
+
+    // Append-Only Compliance Audit Logs (immutable after creation)
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(logId) && isSignedIn() && isValidAuditLog(incoming(), logId) &&
+        incoming().ownerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
     }
   }
 }

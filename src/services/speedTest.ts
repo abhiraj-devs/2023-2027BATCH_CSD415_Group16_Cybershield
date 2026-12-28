@@ -74,8 +74,11 @@ export const SPEEDTEST_RATE_LIMIT_COOLDOWN_SEC = 30;
 const DOWNLOAD_STREAM_BYTES = 10 * 1024 * 1024; // 10 MB per stream request
 const DOWNLOAD_DURATION_MS = 4500;
 const UPLOAD_DURATION_MS = 4500;
-const UPLOAD_CHUNK_BYTES = 2 * 1024 * 1024; // 2 MB incompressible chunk
-const UPLOAD_FAST_CHUNK_BYTES = 4 * 1024 * 1024; // 4 MB chunk on faster links
+const LOCAL_UPLOAD_CHUNK_BYTES = 512 * 1024; // 512 KB chunk (safe under 1 MB reverse-proxy limits)
+const LOCAL_UPLOAD_FAST_CHUNK_BYTES = 768 * 1024; // 768 KB chunk on faster local links
+const CLOUDFLARE_UPLOAD_CHUNK_BYTES = 2 * 1024 * 1024; // 2 MB incompressible chunk
+const CLOUDFLARE_UPLOAD_FAST_CHUNK_BYTES = 4 * 1024 * 1024; // 4 MB chunk on faster links
+const FALLBACK_UPLOAD_CHUNK_BYTES = 256 * 1024; // 256 KB fallback if proxy returns 413
 const WARMUP_MS = 400;
 const SAMPLE_INTERVAL_MS = 140;
 const SLIDING_WINDOW_MS = 1200;
@@ -442,8 +445,13 @@ export async function runRealSpeedTest({
     checkAbortOrRateLimit();
     emit("upload", 58, 0, `Starting ${SPEEDTEST_CONCURRENCY} parallel upload streams...`);
 
-    const smallPayload = createRandomPayload(UPLOAD_CHUNK_BYTES);
-    const largePayload = createRandomPayload(UPLOAD_FAST_CHUNK_BYTES);
+    const smallPayload = createRandomPayload(
+      isCloudflare ? CLOUDFLARE_UPLOAD_CHUNK_BYTES : LOCAL_UPLOAD_CHUNK_BYTES
+    );
+    const largePayload = createRandomPayload(
+      isCloudflare ? CLOUDFLARE_UPLOAD_FAST_CHUNK_BYTES : LOCAL_UPLOAD_FAST_CHUNK_BYTES
+    );
+    const fallbackPayload = createRandomPayload(FALLBACK_UPLOAD_CHUNK_BYTES);
 
     const ulStart = performance.now();
     let ulStop = false;
@@ -452,6 +460,8 @@ export async function runRealSpeedTest({
     let ulTotalBytes = 0;
     let ulSmoothedMbps = 0;
     let ulErrors = 0;
+    let useFallbackChunkSize = false;
+    let lastUploadError: string | null = null;
     const activeXhrs = new Set<XMLHttpRequest>();
     const ulAbort = new AbortController();
     const ulHistory: Array<{ t: number; bytes: number }> = [{ t: 0, bytes: 0 }];
@@ -499,7 +509,11 @@ export async function runRealSpeedTest({
     }, SAMPLE_INTERVAL_MS);
 
     const sendOneUploadChunk = (workerId: number, iteration: number): Promise<void> => {
-      const payload = ulSmoothedMbps >= 12 ? largePayload : smallPayload;
+      const payload = useFallbackChunkSize
+        ? fallbackPayload
+        : ulSmoothedMbps >= 12
+        ? largePayload
+        : smallPayload;
       const nonce = `${Date.now()}-${workerId}-${iteration}-${Math.random().toString(36).slice(2, 7)}`;
       const url = uploadUrl(workerId, nonce);
 
@@ -512,11 +526,19 @@ export async function runRealSpeedTest({
             lastLoaded = loaded;
             ulTotalBytes += delta;
           }
-        }).then(() => {
-          if (lastLoaded < payload.byteLength && !ulStop) {
-            ulTotalBytes += payload.byteLength - lastLoaded;
-          }
-        });
+        })
+          .then(() => {
+            if (lastLoaded < payload.byteLength && !ulStop) {
+              ulTotalBytes += payload.byteLength - lastLoaded;
+            }
+          })
+          .catch((err) => {
+            if (lastLoaded > 0) {
+              ulTotalBytes = Math.max(0, ulTotalBytes - lastLoaded);
+              lastLoaded = 0;
+            }
+            throw err;
+          });
       }
 
       return new Promise((resolve, reject) => {
@@ -528,9 +550,18 @@ export async function runRealSpeedTest({
         activeXhrs.add(xhr);
 
         let lastLoaded = 0;
+        const revertUploaded = () => {
+          if (lastLoaded > 0) {
+            ulTotalBytes = Math.max(0, ulTotalBytes - lastLoaded);
+            lastLoaded = 0;
+          }
+        };
+
         xhr.open("POST", url, true);
+        xhr.timeout = 10_000;
+        // Do NOT set Cache-Control on upload XHR: Cloudflare's CORS policy only allows
+        // authorization and content-type, so Cache-Control triggers a failing preflight.
         xhr.setRequestHeader("Content-Type", "application/octet-stream");
-        xhr.setRequestHeader("Cache-Control", "no-store");
 
         xhr.upload.onprogress = (event) => {
           if (ulStop || !event.lengthComputable) return;
@@ -551,19 +582,42 @@ export async function runRealSpeedTest({
             }
             resolve();
           } else {
+            revertUploaded();
             const respText = typeof xhr.responseText === "string" ? xhr.responseText : "";
             if (isRateLimitError(xhr.status, respText)) {
               triggerGlobalRateLimit(xhr.getResponseHeader("retry-after"), respText || `HTTP ${xhr.status}`);
               resolve();
               return;
             }
-            reject(new Error(`Upload endpoint returned HTTP ${xhr.status}`));
+            if (xhr.status === 413) {
+              useFallbackChunkSize = true;
+            }
+            const err = new Error(
+              xhr.status === 413
+                ? "Upload payload too large (HTTP 413)"
+                : `Upload endpoint returned HTTP ${xhr.status}`
+            ) as Error & { status?: number };
+            err.status = xhr.status;
+            reject(err);
           }
         };
 
         xhr.onerror = () => {
           cleanup();
-          reject(new Error("Upload network error"));
+          revertUploaded();
+          reject(
+            new Error(
+              isCloudflare
+                ? "Upload blocked or failed (CORS/network error reaching Cloudflare)"
+                : "Upload network error reaching server"
+            )
+          );
+        };
+
+        xhr.ontimeout = () => {
+          cleanup();
+          revertUploaded();
+          reject(new Error("Upload request timed out"));
         };
 
         xhr.onabort = () => {
@@ -589,6 +643,7 @@ export async function runRealSpeedTest({
             triggerGlobalRateLimit(null, String(err?.message || ""));
             return;
           }
+          lastUploadError = String(err?.message || "Server rejected upload payload.");
           ulErrors += 1;
           if (ulErrors >= 2) {
             abortAllUploads();
@@ -613,7 +668,11 @@ export async function runRealSpeedTest({
     checkAbortOrRateLimit();
 
     if (ulTotalBytes === 0) {
-      throw new Error("Upload test failed — server did not accept payload.");
+      throw new Error(
+        lastUploadError
+          ? `Upload test failed — ${lastUploadError}`
+          : "Upload test failed — server did not accept payload."
+      );
     }
 
     const ulEnd = performance.now() - ulStart;

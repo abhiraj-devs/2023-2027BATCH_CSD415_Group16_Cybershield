@@ -13,6 +13,10 @@ import {
   AlertLifecycleStatus,
   WebhookDeliveryLogEntry,
 } from "../types";
+import {
+  persistScanRecordToFirestore,
+  deleteScanRecordFromFirestore,
+} from "./firestorePersistence";
 import { apiClient, ApiRequestOptions } from "./apiClient";
 import { auth } from "./firebase";
 
@@ -301,10 +305,23 @@ export async function fetchThreatSourcesStatus(signal?: AbortSignal): Promise<an
 
 // Phishing Detection
 export async function analyzePhishingUrl(url: string, userEmail?: string): Promise<PhishingScan> {
-  return safeFetchJson<PhishingScan>("/api/phishing/analyze", {
+  const result = await safeFetchJson<PhishingScan>("/api/phishing/analyze", {
     method: "POST",
     body: JSON.stringify({ url, userEmail }),
   });
+  if (result?.id && userEmail) {
+    void persistScanRecordToFirestore({
+      id: result.id,
+      kind: "phishing",
+      target: result.url || url,
+      verdict: result.classification,
+      riskScore: result.riskScore,
+      summary: result.aiExplanation || "",
+      aiSource: "LOCAL_ML",
+      createdAt: result.scannedAt,
+    }).catch(() => {});
+  }
+  return result;
 }
 
 export async function fetchPhishingHistory(email?: string, signal?: AbortSignal): Promise<PhishingScan[]> {
@@ -313,9 +330,11 @@ export async function fetchPhishingHistory(email?: string, signal?: AbortSignal)
 }
 
 export async function deletePhishingScan(id: string, email: string): Promise<any> {
-  return safeFetchJson<any>(`/api/phishing/history/${encodeURIComponent(id)}?userEmail=${encodeURIComponent(email)}`, {
+  const res = await safeFetchJson<any>(`/api/phishing/history/${encodeURIComponent(id)}?userEmail=${encodeURIComponent(email)}`, {
     method: "DELETE",
   });
+  void deleteScanRecordFromFirestore(id).catch(() => {});
+  return res;
 }
 
 export async function clearPhishingHistory(email: string): Promise<any> {
@@ -369,12 +388,25 @@ export async function analyzeMalwarePayload(
 ): Promise<MalwareScan> {
   const headers: Record<string, string> = {};
   if (userEmail) headers["X-User-Email"] = userEmail;
-  return safeFetchJson<MalwareScan>("/api/malware/analyze", {
+  const result = await safeFetchJson<MalwareScan>("/api/malware/analyze", {
     method: "POST",
     headers,
     body: JSON.stringify({ ...payload, userEmail }),
     invalidatePrefixes: userEmail ? ["/api/malware/scans", "/api/malware/history", "/api/dashboard"] : ["/api/malware/status"],
   });
+  if (result?.id && userEmail) {
+    void persistScanRecordToFirestore({
+      id: result.id,
+      kind: "malware",
+      target: result.filename || payload.fileName || payload.hashes.primary || "malware_sample",
+      verdict: result.malicious ? "MALICIOUS" : result.verdict || "SAFE",
+      riskScore: result.totalEngines ? Math.round((result.detectionCount / result.totalEngines) * 100) : result.malicious ? 90 : 0,
+      summary: result.aiSummary || result.threatName || "",
+      aiSource: result.aiSource || "NONE",
+      createdAt: result.scannedAt,
+    }).catch(() => {});
+  }
+  return result;
 }
 
 export async function fetchMalwareScans(email: string, limit = 50, signal?: AbortSignal): Promise<MalwareScan[]> {
@@ -387,11 +419,13 @@ export async function fetchMalwareScans(email: string, limit = 50, signal?: Abor
 }
 
 export async function deleteMalwareScanById(id: string, email: string): Promise<any> {
-  return safeFetchJson<any>(`/api/malware/scans/${encodeURIComponent(id)}?userEmail=${encodeURIComponent(email)}`, {
+  const res = await safeFetchJson<any>(`/api/malware/scans/${encodeURIComponent(id)}?userEmail=${encodeURIComponent(email)}`, {
     method: "DELETE",
     headers: { "X-User-Email": email },
     invalidatePrefixes: ["/api/malware/scans", "/api/malware/history", "/api/dashboard"],
   });
+  void deleteScanRecordFromFirestore(id).catch(() => {});
+  return res;
 }
 
 export async function clearMalwareScans(email: string): Promise<any> {
@@ -599,10 +633,23 @@ export async function clearAllHistory(userEmail?: string): Promise<any> {
 
 // Email Phishing Analyzer
 export async function analyzeEmailApi(rawEmail: string, filename: string, userEmail?: string): Promise<import("../types").EmailAnalysisResult> {
-  return safeFetchJson<import("../types").EmailAnalysisResult>("/api/email/analyze", {
+  const result = await safeFetchJson<import("../types").EmailAnalysisResult>("/api/email/analyze", {
     method: "POST",
     body: JSON.stringify({ rawEmail, filename, userEmail }),
   });
+  if (result?.id && userEmail) {
+    void persistScanRecordToFirestore({
+      id: result.id,
+      kind: "email",
+      target: result.headers?.subject || result.filename || filename,
+      verdict: result.verdict,
+      riskScore: result.riskScore,
+      summary: result.aiExplanation || result.summary,
+      aiSource: result.aiSource || "DETERMINISTIC_FALLBACK",
+      createdAt: result.analyzedAt,
+    }).catch(() => {});
+  }
+  return result;
 }
 
 export async function fetchEmailHistory(userEmail?: string, signal?: AbortSignal): Promise<import("../types").EmailAnalysisResult[]> {
@@ -611,15 +658,58 @@ export async function fetchEmailHistory(userEmail?: string, signal?: AbortSignal
 }
 
 export async function deleteEmailScan(id: string, email: string): Promise<any> {
-  return safeFetchJson<any>(`/api/email/history/${encodeURIComponent(id)}?userEmail=${encodeURIComponent(email)}`, {
+  const res = await safeFetchJson<any>(`/api/email/history/${encodeURIComponent(id)}?userEmail=${encodeURIComponent(email)}`, {
     method: "DELETE",
   });
+  void deleteScanRecordFromFirestore(id).catch(() => {});
+  return res;
 }
 
 export async function clearEmailHistory(email: string): Promise<any> {
   return safeFetchJson<any>(`/api/email/history?userEmail=${encodeURIComponent(email)}`, {
     method: "DELETE",
   });
+}
+
+// AI Triage Explanation for SOC Alerts
+export async function explainAlertWithAI(alertId: string): Promise<{
+  text: string;
+  source: "GEMINI" | "DETERMINISTIC_FALLBACK";
+  model: string;
+  generatedAt: string;
+}> {
+  return safeFetchJson(`/api/alerts/${encodeURIComponent(alertId)}/explain`, {
+    method: "POST",
+  });
+}
+
+// Persistent Unified Audit Log API
+export interface AuditLogEntryDto {
+  id: string;
+  timestamp: string;
+  actor: string;
+  actorRole?: string;
+  service: string;
+  action: string;
+  severity: "INFO" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  targetId?: string;
+  summary: string;
+}
+
+export async function fetchAuditLogs(
+  options: { limit?: number; service?: string; q?: string } = {},
+  signal?: AbortSignal
+): Promise<{ entries: AuditLogEntryDto[]; scope: "global" | "user"; status: any }> {
+  const params = new URLSearchParams();
+  if (options.limit) params.set("limit", String(options.limit));
+  if (options.service && options.service !== "ALL") params.set("service", options.service);
+  if (options.q?.trim()) params.set("q", options.q.trim());
+  const qs = params.toString();
+  return safeFetchJson(`/api/alerts/audit-logs${qs ? `?${qs}` : ""}`, { signal });
+}
+
+export async function fetchServicesStatus(signal?: AbortSignal): Promise<any> {
+  return safeFetchJson("/api/services/status", { signal, ttlMs: 15_000 });
 }
 
 // Automated Live Feed Ingestion Pipeline

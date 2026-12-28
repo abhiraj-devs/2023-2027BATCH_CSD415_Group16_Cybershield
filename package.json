@@ -9,11 +9,12 @@
     "start": "node dist/server.cjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/antiBurst.test.ts tests/malwareForensics.test.ts tests/alertsSecurity.test.ts"
+    "test": "tsx --test tests/antiBurst.test.ts tests/malwareForensics.test.ts tests/alertsSecurity.test.ts tests/platformServices.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.1.14",
+    "@types/web-push": "^3.6.4",
     "@vitejs/plugin-react": "^5.0.4",
     "axios": "^1.19.0",
     "dotenv": "^17.2.3",
@@ -32,7 +33,9 @@
     "recharts": "^3.10.1",
     "sharp": "^0.35.4",
     "systeminformation": "^6.3.1",
-    "vite": "^6.2.3"
+    "vite": "^6.2.3",
+    "vite-plugin-pwa": "^2.0.0",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -304,8 +304,18 @@ export default function EmailPhishingView() {
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-[#141416] border border-zinc-800/70 text-xs font-mono text-zinc-300 leading-relaxed">
-                {result.summary}
+              <div className="p-3.5 rounded-lg bg-[#141416] border border-zinc-800/70 text-xs font-mono text-zinc-300 leading-relaxed space-y-2">
+                <div>{result.summary}</div>
+                {result.aiExplanation && result.aiExplanation !== result.summary && (
+                  <div className="pt-2 border-t border-zinc-800/70 space-y-1">
+                    <div className="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">
+                      {result.aiSource === "GEMINI"
+                        ? `AI Analyst Summary (${result.aiModel || "Gemini"})`
+                        : "Automated Analyst Summary"}
+                    </div>
+                    <div className="text-zinc-300">{result.aiExplanation}</div>
+                  </div>
+                )}
               </div>
 
               {result.urgencySignals.length > 0 && (

@@ -5,7 +5,6 @@ import {
   Activity,
   Globe,
   ArrowUpRight,
-  ShieldAlert,
   Pause,
   Play,
   SlidersHorizontal,
@@ -610,7 +609,7 @@ export default function NetworkView({ onScanInThreatIntel }: NetworkViewProps) {
           }`}
         >
           <div className={`p-2.5 rounded-lg bg-rose-500/10 text-rose-500 border border-rose-500/20 shrink-0 ${(summary.anomaliesDetected ?? 0) > 0 ? "animate-pulse" : ""}`}>
-            <ShieldAlert size={20} />
+            <AlertTriangle size={20} />
           </div>
           <div>
             <div className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">ANOMALIES DETECTED</div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Globe, RefreshCw, AlertTriangle, ShieldAlert, ChevronUp, ChevronDown, ExternalLink, Copy, Check, CheckCircle2, Radio, Pause, Play, Clock } from "lucide-react";
+import { Globe, RefreshCw, AlertTriangle, ChevronUp, ChevronDown, ExternalLink, Copy, Check, CheckCircle2, Radio, Pause, Play, Clock } from "lucide-react";
 import { ThreatItem, PipelineStatus } from "../types";
 import { fetchThreatIntel, runPipelineNow, fetchPipelineStatus, updatePipelineConfig } from "../services/api";
 import { subscribeSingletonSse } from "../hooks/usePolledResource";
@@ -370,11 +370,7 @@ export default function ThreatIntelView({ searchQuery }: { searchQuery: string }
                               : "bg-blue-500/10 text-blue-400 border-blue-500/20"
                           }`}
                         >
-                          {isCritical ? (
-                            <AlertTriangle size={15} />
-                          ) : (
-                            <ShieldAlert size={15} />
-                          )}
+                          <AlertTriangle size={15} />
                         </div>
                         <span className="text-xs font-mono text-zinc-400 truncate">
                           {item.sourceOrigin?.attribution || item.source}
