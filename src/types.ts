@@ -52,6 +52,19 @@ export interface EmailAttachmentInfo {
   contentType: string;
   riskLevel: "SAFE" | "MEDIUM" | "HIGH" | "CRITICAL";
   reason: string;
+  sizeBytes?: number;
+  sha256?: string;
+}
+
+export interface EmailRenderEngineMeta {
+  provider: string;
+  endpoint: string;
+  status: "ONLINE" | "DEGRADED";
+  cloudStatus: "ONLINE" | "TIMEOUT" | "OFFLINE";
+  latencyMs: number;
+  rawVerdict?: string;
+  rawRiskScore?: number;
+  error?: string;
 }
 
 export interface EmailAnalysisResult {
@@ -93,6 +106,7 @@ export interface EmailAnalysisResult {
   aiModel?: string;
   recommendations: string[];
   rawHeadersPreview: string;
+  renderEngine?: EmailRenderEngineMeta;
 }
 
 export interface PipelineFeedStat {

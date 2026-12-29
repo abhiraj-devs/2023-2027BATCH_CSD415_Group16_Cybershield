@@ -12,6 +12,7 @@ import {
 } from "../server/localMlModel";
 import { AuditLogService } from "../server/auditLogService";
 import { AiAnalysisService } from "../server/aiAnalysisService";
+import { analyzeEmailContent, mapRenderEmailResponseToResult } from "../server/emailAnalyzer";
 
 test("Local Random Forest extracts 15 URL features matching features.py schema", () => {
   const feats = extractUrlFeatures("http://192.168.1.100/login/verify-account?id=42");
@@ -119,4 +120,65 @@ test("AiAnalysisService falls back cleanly when GEMINI_API_KEY is absent", async
   } finally {
     if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
   }
+});
+
+test("mapRenderEmailResponseToResult maps CyberShield Render Email API payload accurately", async () => {
+  const rawEmail = [
+    'From: "PayPal Security" <alert@evil-paypal.tk>',
+    "Reply-To: collector@evil.xyz",
+    "To: victim@example.com",
+    "Subject: Urgent: Account Suspended",
+    "Authentication-Results: spf=fail dkim=fail dmarc=fail",
+    "",
+    "Verify at http://paypal-verify.evil-paypal.tk/login",
+  ].join("\n");
+
+  const localBaseline = await analyzeEmailContent(rawEmail, "sample.eml", "tester@example.com", false);
+  const mapped = mapRenderEmailResponseToResult(
+    {
+      verdict: "PHISHING",
+      risk_score: 95,
+      subject: "Urgent: Account Suspended",
+      from_display_name: "PayPal Security",
+      from_email: "alert@evil-paypal.tk",
+      sender_domain: "evil-paypal.tk",
+      reply_to: "collector@evil.xyz",
+      return_path: "",
+      reply_to_mismatch: true,
+      spoofing_flags: ["Display name mentions 'PAYPAL', but sender domain is 'evil-paypal.tk'."],
+      auth: {
+        SPF: "FAIL",
+        DKIM: "NOT FOUND",
+        DMARC: "FAIL",
+        spf_dns_record: "None found",
+        dmarc_dns_record: "v=DMARC1; p=reject",
+      },
+      extracted_urls: ["http://paypal-verify.evil-paypal.tk/login"],
+      attachments: [
+        {
+          filename: "invoice.pdf.exe",
+          size_bytes: 2048,
+          sha256: "abc123def456",
+          content_type: "application/octet-stream",
+        },
+      ],
+    },
+    localBaseline,
+    240
+  );
+
+  assert.equal(mapped.verdict, "PHISHING");
+  assert.equal(mapped.riskScore, 95);
+  assert.equal(mapped.authChecks.spf.status, "FAIL");
+  assert.equal(mapped.authChecks.spf.dnsRecordFound, false);
+  assert.equal(mapped.authChecks.dkim.status, "NONE");
+  assert.equal(mapped.authChecks.dmarc.dnsRecordFound, true);
+  assert.equal(mapped.authChecks.dmarc.policy, "reject");
+  assert.equal(mapped.spoofingFlags.length, 2);
+  assert.equal(mapped.links[0].url, "http://paypal-verify.evil-paypal.tk/login");
+  assert.equal(mapped.attachments[0].riskLevel, "CRITICAL");
+  assert.equal(mapped.attachments[0].sizeBytes, 2048);
+  assert.equal(mapped.attachments[0].sha256, "abc123def456");
+  assert.equal(mapped.renderEngine?.status, "ONLINE");
+  assert.equal(mapped.renderEngine?.latencyMs, 240);
 });

@@ -46,6 +46,46 @@ export interface EmailAttachmentInfo {
   contentType: string;
   riskLevel: "SAFE" | "MEDIUM" | "HIGH" | "CRITICAL";
   reason: string;
+  sizeBytes?: number;
+  sha256?: string;
+}
+
+export interface EmailRenderEngineMeta {
+  provider: string;
+  endpoint: string;
+  status: "ONLINE" | "DEGRADED";
+  cloudStatus: "ONLINE" | "TIMEOUT" | "OFFLINE";
+  latencyMs: number;
+  rawVerdict?: string;
+  rawRiskScore?: number;
+  error?: string;
+}
+
+export interface RenderEmailApiResponse {
+  verdict: "SAFE" | "SUSPICIOUS" | "PHISHING" | string;
+  risk_score: number;
+  subject?: string;
+  from_display_name?: string;
+  from_email?: string;
+  sender_domain?: string;
+  reply_to?: string;
+  return_path?: string;
+  reply_to_mismatch?: boolean;
+  spoofing_flags?: string[];
+  auth?: {
+    SPF?: string;
+    DKIM?: string;
+    DMARC?: string;
+    spf_dns_record?: string;
+    dmarc_dns_record?: string;
+  };
+  extracted_urls?: string[];
+  attachments?: Array<{
+    filename: string;
+    size_bytes?: number;
+    sha256?: string;
+    content_type?: string;
+  }>;
 }
 
 export interface EmailAnalysisResult {
@@ -84,6 +124,7 @@ export interface EmailAnalysisResult {
   summary: string;
   recommendations: string[];
   rawHeadersPreview: string;
+  renderEngine?: EmailRenderEngineMeta;
 }
 
 const BRAND_DOMAINS: Array<{ name: string; keywords: string[]; officialDomains: string[] }> = [
@@ -751,5 +792,444 @@ export async function analyzeEmailContent(
     summary,
     recommendations,
     rawHeadersPreview: rawHeaderBlock,
+  };
+}
+
+export const EMAIL_RENDER_API_URL =
+  process.env.EMAIL_RENDER_API_URL || "https://cybershield-email-api.onrender.com/api/analyze-email";
+
+function resolveSafeRenderEndpoint(): string {
+  try {
+    const parsed = new URL(EMAIL_RENDER_API_URL);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+  } catch {
+    // Fallback to verified default Render API URL
+  }
+  return "https://cybershield-email-api.onrender.com/api/analyze-email";
+}
+
+function mapRenderAuthStatus(raw?: string): AuthVerdict {
+  const normalized = String(raw || "").trim().toUpperCase();
+  if (normalized === "PASS") return "PASS";
+  if (normalized === "FAIL" || normalized === "HARDFAIL") return "FAIL";
+  if (normalized === "SOFTFAIL") return "SOFTFAIL";
+  if (normalized === "NEUTRAL") return "NEUTRAL";
+  if (normalized === "NONE" || normalized === "NOT FOUND" || normalized === "NOT_FOUND" || !normalized) return "NONE";
+  if (normalized === "TEMPERROR") return "TEMPERROR";
+  if (normalized === "PERMERROR") return "PERMERROR";
+  return "UNKNOWN";
+}
+
+function normalizeRenderVerdict(raw?: string, riskScore = 0): "SAFE" | "SUSPICIOUS" | "PHISHING" {
+  const v = String(raw || "").trim().toUpperCase();
+  if (v === "PHISHING" || v === "MALICIOUS") return "PHISHING";
+  if (v === "SUSPICIOUS" || v === "WARNING") return "SUSPICIOUS";
+  if (v === "SAFE" || v === "CLEAN" || v === "LEGITIMATE") return "SAFE";
+  if (riskScore >= 65) return "PHISHING";
+  if (riskScore >= 35) return "SUSPICIOUS";
+  return "SAFE";
+}
+
+function classifyRenderSpoofingFlag(rawFlag: string): SpoofingFlag {
+  const lower = rawFlag.toLowerCase();
+  if (lower.includes("display name") && (lower.includes("mentions") || lower.includes("brand") || lower.includes("impersonat"))) {
+    return {
+      type: "DISPLAY_NAME_BRAND_SPOOF",
+      severity: "CRITICAL",
+      title: "Display-Name Brand Spoofing",
+      evidence: rawFlag,
+    };
+  }
+  if (lower.includes("display name") && lower.includes("email")) {
+    return {
+      type: "DISPLAY_NAME_EMAIL_INJECTION",
+      severity: "CRITICAL",
+      title: "Forged Email Address Inside Display Name",
+      evidence: rawFlag,
+    };
+  }
+  if (lower.includes("reply-to") || lower.includes("reply_to")) {
+    return {
+      type: "REPLY_TO_MISMATCH",
+      severity: "HIGH",
+      title: "Reply-To Domain Mismatch",
+      evidence: rawFlag,
+    };
+  }
+  if (lower.includes("return-path") || lower.includes("return_path")) {
+    return {
+      type: "RETURN_PATH_MISMATCH",
+      severity: "MEDIUM",
+      title: "Return-Path (Envelope Sender) Mismatch",
+      evidence: rawFlag,
+    };
+  }
+  if (lower.includes("punycode") || lower.includes("homoglyph") || lower.includes("xn--")) {
+    return {
+      type: "PUNYCODE_HOMOGLYPH",
+      severity: "HIGH",
+      title: "Punycode / Homoglyph Domain Indicator",
+      evidence: rawFlag,
+    };
+  }
+  if (lower.includes("typosquat") || lower.includes("lookalike")) {
+    return {
+      type: "TYPOSQUAT_DOMAIN",
+      severity: "HIGH",
+      title: "Lookalike / Typosquat Domain",
+      evidence: rawFlag,
+    };
+  }
+  if (lower.includes("link") || lower.includes("anchor")) {
+    return {
+      type: "LINK_TEXT_MISMATCH",
+      severity: "CRITICAL",
+      title: "Deceptive Anchor Link Mismatch",
+      evidence: rawFlag,
+    };
+  }
+  return {
+    type: "EXECUTIVE_FREE_WEBMAIL",
+    severity: "HIGH",
+    title: "Sender Identity Anomaly",
+    evidence: rawFlag,
+  };
+}
+
+function classifyRenderAttachment(att: {
+  filename: string;
+  size_bytes?: number;
+  sha256?: string;
+  content_type?: string;
+}): EmailAttachmentInfo {
+  const cleanName = String(att.filename || "attachment").trim().slice(0, 120);
+  const lower = cleanName.toLowerCase();
+  const parts = lower.split(".");
+  const ext = parts.length > 1 ? "." + parts[parts.length - 1] : "";
+  const hasDoubleExt =
+    parts.length >= 3 &&
+    [".pdf", ".doc", ".docx", ".xls", ".jpg", ".png", ".txt"].includes("." + parts[parts.length - 2]);
+
+  let riskLevel: EmailAttachmentInfo["riskLevel"] = "SAFE";
+  let reason = "Standard document/media attachment";
+
+  if (DANGEROUS_EXTS.includes(ext)) {
+    riskLevel = "CRITICAL";
+    reason = hasDoubleExt
+      ? `Suspicious double-extension executable (${cleanName}) poses direct malware delivery risk`
+      : `Executable or script attachment (${ext}) poses direct malware delivery risk`;
+  } else if (hasDoubleExt && MACRO_EXTS.includes(ext)) {
+    riskLevel = "CRITICAL";
+    reason = `Suspicious double extension masquerading as a benign file (${cleanName})`;
+  } else if (MACRO_EXTS.includes(ext)) {
+    riskLevel = "HIGH";
+    reason = `Macro-enabled or active HTML/SVG attachment (${ext}) commonly used in phishing`;
+  } else if ([".zip", ".rar", ".7z", ".gz"].includes(ext)) {
+    riskLevel = "MEDIUM";
+    reason = "Archive attachment may conceal password-protected or nested payloads";
+  }
+
+  return {
+    filename: cleanName,
+    contentType: att.content_type || (ext ? ext.slice(1).toUpperCase() : "UNKNOWN"),
+    riskLevel,
+    reason,
+    sizeBytes: typeof att.size_bytes === "number" ? att.size_bytes : undefined,
+    sha256: typeof att.sha256 === "string" && att.sha256 ? att.sha256 : undefined,
+  };
+}
+
+export async function callEmailRenderApi(
+  rawEmail: string,
+  filename: string,
+  timeoutMs = 18000
+): Promise<{
+  status: "ONLINE" | "DEGRADED";
+  cloudStatus: "ONLINE" | "TIMEOUT" | "OFFLINE";
+  latencyMs: number;
+  data: RenderEmailApiResponse | null;
+  error?: string;
+}> {
+  const endpoint = resolveSafeRenderEndpoint();
+  const startTime = Date.now();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const safeName = (filename || "email.eml").replace(/[^a-zA-Z0-9._-]/g, "_") || "email.eml";
+    const formData = new FormData();
+    const emlBlob = new Blob([rawEmail], { type: "message/rfc822" });
+    formData.append("file", emlBlob, safeName);
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      body: formData,
+      signal: controller.signal,
+    });
+
+    const latencyMs = Date.now() - startTime;
+    if (!res.ok) {
+      return {
+        status: "DEGRADED",
+        cloudStatus: "OFFLINE",
+        latencyMs,
+        data: null,
+        error: `Render Email API returned HTTP ${res.status}`,
+      };
+    }
+
+    const parsed = (await res.json()) as RenderEmailApiResponse;
+    if (!parsed || typeof parsed !== "object" || typeof parsed.risk_score !== "number" || !parsed.verdict) {
+      return {
+        status: "DEGRADED",
+        cloudStatus: "OFFLINE",
+        latencyMs,
+        data: null,
+        error: "Render Email API returned an unexpected payload format",
+      };
+    }
+
+    return {
+      status: "ONLINE",
+      cloudStatus: "ONLINE",
+      latencyMs,
+      data: parsed,
+    };
+  } catch (err: any) {
+    const latencyMs = Date.now() - startTime;
+    const isTimeout = err?.name === "AbortError" || /abort|timeout/i.test(String(err?.message || ""));
+    return {
+      status: "DEGRADED",
+      cloudStatus: isTimeout ? "TIMEOUT" : "OFFLINE",
+      latencyMs,
+      data: null,
+      error: err?.message || "Render Email API unreachable",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function mapRenderEmailResponseToResult(
+  renderData: RenderEmailApiResponse,
+  localBaseline: EmailAnalysisResult,
+  latencyMs: number,
+  endpoint = resolveSafeRenderEndpoint()
+): EmailAnalysisResult {
+  const riskScore = Math.min(100, Math.max(0, Math.round(Number(renderData.risk_score))));
+  const verdict = normalizeRenderVerdict(renderData.verdict, riskScore);
+
+  const fromDisplayName = renderData.from_display_name ?? localBaseline.headers.fromDisplayName;
+  const fromAddress = (renderData.from_email || localBaseline.headers.fromAddress || "").toLowerCase();
+  const fromDomain = (renderData.sender_domain || localBaseline.headers.fromDomain || "").toLowerCase();
+  const replyToParsed = parseAddress(renderData.reply_to || localBaseline.headers.replyToRaw || "");
+  const returnPathParsed = parseAddress(renderData.return_path || localBaseline.headers.returnPathRaw || "");
+
+  const fromRaw =
+    localBaseline.headers.fromRaw ||
+    (fromDisplayName && fromAddress ? `"${fromDisplayName}" <${fromAddress}>` : fromAddress);
+
+  const spfStatus = mapRenderAuthStatus(renderData.auth?.SPF);
+  const dkimStatus = mapRenderAuthStatus(renderData.auth?.DKIM);
+  const dmarcStatus = mapRenderAuthStatus(renderData.auth?.DMARC);
+
+  const rawSpfDns = renderData.auth?.spf_dns_record;
+  const spfDnsFound = Boolean(rawSpfDns && !/none\s*found/i.test(rawSpfDns)) || localBaseline.authChecks.spf.dnsRecordFound;
+  const spfSnippet =
+    rawSpfDns && !/none\s*found/i.test(rawSpfDns) ? rawSpfDns.slice(0, 160) : localBaseline.authChecks.spf.dnsRecordSnippet;
+
+  const rawDmarcDns = renderData.auth?.dmarc_dns_record;
+  const dmarcDnsFound = Boolean(rawDmarcDns && !/none\s*found/i.test(rawDmarcDns)) || localBaseline.authChecks.dmarc.dnsRecordFound;
+  const dmarcSnippet =
+    rawDmarcDns && !/none\s*found/i.test(rawDmarcDns) ? rawDmarcDns.slice(0, 160) : localBaseline.authChecks.dmarc.dnsRecordSnippet;
+  const dmarcPolicy =
+    rawDmarcDns?.match(/\bp=(none|quarantine|reject)/i)?.[1]?.toLowerCase() || localBaseline.authChecks.dmarc.policy;
+
+  const authChecks = {
+    spf: {
+      ...localBaseline.authChecks.spf,
+      status: spfStatus,
+      dnsRecordFound: spfDnsFound,
+      dnsRecordSnippet: spfSnippet,
+      domain: fromDomain || localBaseline.authChecks.spf.domain,
+      details:
+        spfStatus === "PASS"
+          ? "Sending IP is authorized by the domain's SPF policy (verified by CyberShield Email API)."
+          : spfStatus === "FAIL" || spfStatus === "SOFTFAIL"
+          ? `SPF ${spfStatus}: sending server is not authorized for ${fromDomain || "this domain"}.`
+          : spfDnsFound
+          ? "No SPF pass verdict in message headers; DNS SPF policy record confirmed."
+          : "No SPF header verdict or published SPF DNS record found.",
+    },
+    dkim: {
+      ...localBaseline.authChecks.dkim,
+      status: dkimStatus,
+      details:
+        dkimStatus === "PASS"
+          ? `DKIM cryptographic verification passed for ${fromDomain || "sender domain"}.`
+          : dkimStatus === "FAIL"
+          ? "DKIM signature verification failed — message headers or body may have been tampered with."
+          : localBaseline.authChecks.dkim.headerEvidence.includes("DKIM-Signature")
+          ? "DKIM signature header present; relay verdict not verified."
+          : "No DKIM pass verdict or signature detected.",
+    },
+    dmarc: {
+      ...localBaseline.authChecks.dmarc,
+      status: dmarcStatus,
+      dnsRecordFound: dmarcDnsFound,
+      dnsRecordSnippet: dmarcSnippet,
+      policy: dmarcPolicy,
+      details:
+        dmarcStatus === "PASS"
+          ? `DMARC alignment passed${dmarcPolicy ? ` (policy: p=${dmarcPolicy})` : ""}.`
+          : dmarcStatus === "FAIL"
+          ? `DMARC alignment failed${dmarcPolicy ? ` under policy p=${dmarcPolicy}` : ""}. High spoofing risk.`
+          : dmarcDnsFound
+          ? `No DMARC header verdict; domain publishes p=${dmarcPolicy || "unknown"}.`
+          : "No DMARC header verdict or DNS _dmarc record detected.",
+    },
+  };
+
+  const spoofingFlags: SpoofingFlag[] = (renderData.spoofing_flags || []).map((raw) => classifyRenderSpoofingFlag(raw));
+  if (renderData.reply_to_mismatch && !spoofingFlags.some((f) => f.type === "REPLY_TO_MISMATCH")) {
+    spoofingFlags.push({
+      type: "REPLY_TO_MISMATCH",
+      severity: "HIGH",
+      title: "Reply-To Domain Mismatch",
+      evidence: `Reply-To (${replyToParsed.email || renderData.reply_to || "unknown"}) differs from From address (${fromAddress || "unknown"}).`,
+    });
+  }
+
+  // Enrich Render extracted URLs with local lexical scoring and anchor-mismatch inspection
+  const localLinkMap = new Map<string, ExtractedLink>();
+  for (const link of localBaseline.links) {
+    localLinkMap.set(link.url.replace(/[.,;:!?]+$/, ""), link);
+  }
+  const seenUrls = new Set<string>();
+  const links: ExtractedLink[] = [];
+  for (const rawUrl of renderData.extracted_urls || []) {
+    const cleaned = String(rawUrl || "").trim().replace(/[.,;:!?]+$/, "");
+    if (!cleaned || seenUrls.has(cleaned)) continue;
+    seenUrls.add(cleaned);
+    const localMatch = localLinkMap.get(cleaned) || localLinkMap.get(String(rawUrl || "").trim());
+    if (localMatch) {
+      links.push({ ...localMatch, url: cleaned });
+    } else {
+      const evaluated = scoreUrl(cleaned);
+      links.push({
+        url: cleaned,
+        domain: evaluated.domain,
+        textDomainMismatch: false,
+        riskScore: evaluated.score,
+        classification: evaluated.classification,
+        reasons: evaluated.reasons,
+      });
+    }
+  }
+  links.sort((a, b) => b.riskScore - a.riskScore);
+
+  const attachments: EmailAttachmentInfo[] = Array.isArray(renderData.attachments)
+    ? renderData.attachments.map((att) => classifyRenderAttachment(att))
+    : localBaseline.attachments;
+
+  const authSummary = `SPF=${authChecks.spf.status}, DKIM=${authChecks.dkim.status}, DMARC=${authChecks.dmarc.status}`;
+  const phishingLinks = links.filter((l) => l.classification === "PHISHING");
+  const criticalAtt = attachments.filter((a) => a.riskLevel === "CRITICAL");
+  const highAtt = attachments.filter((a) => a.riskLevel === "HIGH");
+
+  const summary =
+    verdict === "PHISHING"
+      ? `CyberShield Email Render Model classified this email as PHISHING (Risk ${riskScore}/100). Authentication: ${authSummary}. Detected ${spoofingFlags.length} spoofing flag(s), ${links.length} extracted URL(s), and ${attachments.length} attachment(s).`
+      : verdict === "SUSPICIOUS"
+      ? `CyberShield Email Render Model flagged this email as SUSPICIOUS (Risk ${riskScore}/100). Authentication: ${authSummary}. Detected ${spoofingFlags.length} identity anomaly flag(s), ${links.length} extracted URL(s), and ${attachments.length} attachment(s).`
+      : `CyberShield Email Render Model verified this email as SAFE (Risk ${riskScore}/100). Authentication: ${authSummary}. No brand spoofing or malicious payload flags raised.`;
+
+  const recommendations: string[] = [];
+  if (verdict === "PHISHING") {
+    recommendations.push("Quarantine this message immediately and do not click embedded links or open attachments.");
+    recommendations.push("Block the sender domain and Return-Path indicator at the email security gateway.");
+  }
+  if (authChecks.spf.status === "FAIL" || authChecks.dmarc.status === "FAIL") {
+    recommendations.push("Verify sender identity via an independent out-of-band channel (phone or internal directory).");
+  }
+  if (spoofingFlags.some((f) => f.type === "DISPLAY_NAME_BRAND_SPOOF" || f.type === "DISPLAY_NAME_EMAIL_INJECTION")) {
+    recommendations.push("Flag sender display-name impersonation rule in your mail filter and alert targeted recipients.");
+  }
+  if (criticalAtt.length > 0 || highAtt.length > 0) {
+    recommendations.push("Submit attachment hash to Malware Forensics before permitting any sandbox execution.");
+  }
+  if (phishingLinks.length > 0) {
+    recommendations.push("Submit flagged embedded URLs to Phishing Intelligence for perimeter blocklist enforcement.");
+  }
+  if (recommendations.length === 0) {
+    recommendations.push("No containment required; continue standard SPF/DKIM/DMARC monitoring.");
+  }
+
+  const confidence = Number(Math.min(0.99, 0.82 + Math.abs(riskScore - 50) / 260).toFixed(2));
+
+  return {
+    ...localBaseline,
+    verdict,
+    riskScore,
+    confidence,
+    headers: {
+      ...localBaseline.headers,
+      fromRaw,
+      fromDisplayName,
+      fromAddress,
+      fromDomain,
+      replyToRaw: renderData.reply_to || localBaseline.headers.replyToRaw,
+      replyToAddress: replyToParsed.email || localBaseline.headers.replyToAddress,
+      replyToDomain: replyToParsed.domain || localBaseline.headers.replyToDomain,
+      returnPathRaw: renderData.return_path || localBaseline.headers.returnPathRaw,
+      returnPathDomain: returnPathParsed.domain || localBaseline.headers.returnPathDomain,
+      subject: renderData.subject || localBaseline.headers.subject,
+    },
+    authChecks,
+    spoofingFlags,
+    links,
+    attachments,
+    summary,
+    recommendations,
+    renderEngine: {
+      provider: "CyberShield Email API (Render)",
+      endpoint,
+      status: "ONLINE",
+      cloudStatus: "ONLINE",
+      latencyMs,
+      rawVerdict: String(renderData.verdict),
+      rawRiskScore: Number(renderData.risk_score),
+    },
+  };
+}
+
+export async function analyzeEmailWithRenderModel(
+  rawEmail: string,
+  filename: string,
+  userEmail: string,
+  performLiveDns = true
+): Promise<EmailAnalysisResult> {
+  const [renderCall, localBaseline] = await Promise.all([
+    callEmailRenderApi(rawEmail, filename),
+    analyzeEmailContent(rawEmail, filename, userEmail, performLiveDns),
+  ]);
+
+  if (renderCall.status === "ONLINE" && renderCall.data) {
+    return mapRenderEmailResponseToResult(renderCall.data, localBaseline, renderCall.latencyMs);
+  }
+
+  console.warn("CyberShield Email Render API fallback triggered:", renderCall.error);
+  return {
+    ...localBaseline,
+    renderEngine: {
+      provider: "CyberShield Email API (Render)",
+      endpoint: resolveSafeRenderEndpoint(),
+      status: "DEGRADED",
+      cloudStatus: renderCall.cloudStatus,
+      latencyMs: renderCall.latencyMs,
+      error: renderCall.error,
+    },
   };
 }

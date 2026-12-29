@@ -286,9 +286,25 @@ export default function EmailPhishingView() {
                   <div className="text-[10px] font-mono text-zinc-500 uppercase">Subject ({result.filename})</div>
                   <h2 className="text-base font-bold font-mono text-zinc-100 mt-0.5">{result.headers.subject}</h2>
                 </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400 shrink-0">
-                  {result.headers.relayCount} hop(s)
-                </span>
+                <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                  {result.renderEngine && (
+                    <span
+                      className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                        result.renderEngine.status === "ONLINE"
+                          ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                          : "bg-amber-500/10 border-amber-500/30 text-amber-400"
+                      }`}
+                      title={result.renderEngine.endpoint}
+                    >
+                      {result.renderEngine.status === "ONLINE"
+                        ? `Render Email API (${result.renderEngine.latencyMs}ms)`
+                        : `Local Fallback (${result.renderEngine.cloudStatus})`}
+                    </span>
+                  )}
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">
+                    {result.headers.relayCount} hop(s)
+                  </span>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
@@ -435,9 +451,15 @@ export default function EmailPhishingView() {
                 <div className="space-y-2">
                   {result.attachments.map((att, idx) => (
                     <div key={idx} className="p-2.5 rounded-lg bg-[#141416] border border-zinc-800 text-xs font-mono flex items-start justify-between gap-2">
-                      <div>
-                        <div className="text-zinc-200 font-bold">{att.filename}</div>
+                      <div className="min-w-0">
+                        <div className="text-zinc-200 font-bold truncate">{att.filename}</div>
                         <div className="text-[10px] text-zinc-500 mt-0.5">{att.reason}</div>
+                        {(typeof att.sizeBytes === "number" || att.sha256) && (
+                          <div className="text-[10px] text-zinc-500 mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
+                            {typeof att.sizeBytes === "number" && <span>Size: {att.sizeBytes} B</span>}
+                            {att.sha256 && <span className="truncate max-w-[260px]" title={att.sha256}>SHA-256: {att.sha256.slice(0, 16)}...</span>}
+                          </div>
+                        )}
                       </div>
                       <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 border ${
                         att.riskLevel === "CRITICAL" ? "bg-rose-500/10 text-rose-400 border-rose-500/30" :

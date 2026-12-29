@@ -4,7 +4,12 @@ import fs from "fs";
 import { createServer as createViteServer } from "vite";
 import crypto from "crypto";
 import axios from "axios";
-import { analyzeEmailContent, EmailAnalysisResult } from "./server/emailAnalyzer";
+import {
+  analyzeEmailContent,
+  analyzeEmailWithRenderModel,
+  EMAIL_RENDER_API_URL,
+  EmailAnalysisResult,
+} from "./server/emailAnalyzer";
 import { FeedPipelineManager } from "./server/feedPipeline";
 import { buildExtensionZip, getExtensionFiles, ExtensionBrowser } from "./server/extensionBuilder";
 import { NetworkTelemetryService, isValidIp } from "./server/telemetryService";
@@ -2920,7 +2925,7 @@ app.post("/api/email/analyze", async (req, res) => {
       : "uploaded_email.eml";
     const userEmail = getRequestUserEmail(req);
 
-    const analysis = await analyzeEmailContent(rawEmail, safeName, userEmail || "anonymous", true);
+    const analysis = await analyzeEmailWithRenderModel(rawEmail, safeName, userEmail || "anonymous", true);
     const aiExplanation = await aiAnalysisService.explainEmailPhishing(analysis);
     const enrichedAnalysis = {
       ...analysis,
@@ -2940,7 +2945,7 @@ app.post("/api/email/analyze", async (req, res) => {
         action: "EMAIL_ANALYZED",
         severity: analysis.verdict === "PHISHING" ? "CRITICAL" : analysis.verdict === "SUSPICIOUS" ? "HIGH" : "INFO",
         targetId: analysis.id,
-        summary: `Analyzed ${safeName} -> ${analysis.verdict} (${analysis.riskScore}/100, AI: ${aiExplanation.source})`,
+        summary: `Analyzed ${safeName} -> ${analysis.verdict} (${analysis.riskScore}/100, Engine: ${analysis.renderEngine?.status === "ONLINE" ? "Render API" : "Local Fallback"}, AI: ${aiExplanation.source})`,
       });
 
       if (analysis.verdict === "PHISHING" || analysis.verdict === "SUSPICIOUS") {
@@ -3699,7 +3704,13 @@ app.get("/api/services/status", (_req, res) => {
         aiAnalysis: aiAnalysisService.getStatus(),
         localMl: localMlModel.getStatus(),
         threatIntelPipeline: { service: "threatIntelPipeline", status: "ONLINE", ...feedPipeline.getStatus() },
-        emailAnalyzer: { service: "emailAnalyzer", status: "ONLINE", checks: ["SPF", "DKIM", "DMARC", "DISPLAY_NAME_SPOOF", "HOMOGLYPH", "LINK_MISMATCH"] },
+        emailAnalyzer: {
+          service: "emailAnalyzer",
+          status: "ONLINE",
+          mode: "RENDER_CLOUD_PRIMARY_WITH_LOCAL_FALLBACK",
+          renderEndpoint: EMAIL_RENDER_API_URL,
+          checks: ["SPF", "DKIM", "DMARC", "DISPLAY_NAME_SPOOF", "HOMOGLYPH", "LINK_MISMATCH"],
+        },
         malwareForensics: { service: "malwareForensics", status: "ONLINE", ...malwareService.getStatus() },
         alerts: { service: "alerts", status: "ONLINE", counts: alertManager.getCounts() },
         webhooks: { service: "webhooks", status: "ONLINE", ssrfHardened: true },
