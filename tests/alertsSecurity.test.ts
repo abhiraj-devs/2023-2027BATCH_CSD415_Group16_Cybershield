@@ -3,16 +3,16 @@ import assert from "node:assert/strict";
 import {
   AlertManager,
   normalizeAlertTitle,
-} from "../server/alertService";
+} from "../server/services/alertService";
 import {
   WebhookService,
   buildDiscordEmbedPayload,
   buildSlackBlockKitPayload,
   maskWebhookUrl,
   validateWebhookUrl,
-} from "../server/webhookService";
-import { resolveVerifiedRequestActor } from "../server/firebaseTokenVerifier";
-import { buildAuditPdfFilename, sanitizePdfText } from "../src/services/alertsPdfExport";
+} from "../server/services/webhookService";
+import { resolveVerifiedRequestActor } from "../server/middleware/firebaseTokenVerifier";
+import { buildAuditPdfFilename, sanitizePdfText } from "../src/utils/alertsPdfExport";
 
 test("Alert title normalization collapses duplicated ServiceNow vendor/product tokens without mid-word truncation", () => {
   const normalizedTruncated = normalizeAlertTitle(

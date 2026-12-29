@@ -1,0 +1,382 @@
+{
+  "schemaVersion": "cybershield_benchmark_v3",
+  "benchmarkType": "PUBLIC_BENCHMARK",
+  "generatedAt": "2026-12-29T18:47:26.056869+00:00",
+  "seed": 42,
+  "sources": [
+    {
+      "name": "PhishTank Verified Online CSV",
+      "url": "https://data.phishtank.com/data/online-valid.csv",
+      "snapshotDate": "2026-12-29T18:04:19.889833+00:00",
+      "license": "Open Data / Free non-commercial API & CSV (PhishTank ToS)",
+      "role": "train_and_fresh_holdout_phishing",
+      "rawCount": 4800
+    },
+    {
+      "name": "Tranco Top-1M Benign Domain Ranking",
+      "url": "https://tranco-list.eu/top-1m.csv.zip",
+      "snapshotDate": "2026-12-29T18:04:22.006269+00:00",
+      "license": "Research / Public Domain-equivalent (Pochat et al., NDSS 2019)",
+      "role": "train_and_fresh_holdout_benign",
+      "rawCount": 7500
+    }
+  ],
+  "externalSources": [
+    {
+      "name": "OpenPhish Live Community Feed",
+      "url": "https://openphish.com/feed.txt",
+      "snapshotDate": "2026-12-29T18:41:37.832528+00:00",
+      "license": "OpenPhish Community Feed (Free non-commercial threat feed)",
+      "role": "external_test_phishing",
+      "rawCount": 300
+    },
+    {
+      "name": "PhishStats Public API",
+      "url": "https://phishstats.info:2096/api/phishing?_where=(score,gt,2)&_size=100",
+      "snapshotDate": "2025-11-23T00:03:46.000Z",
+      "license": "PhishStats Public Feed (Free research/SOC use)",
+      "role": "external_test_phishing",
+      "rawCount": 500
+    },
+    {
+      "name": "Majestic Million Benign Domain Ranking",
+      "url": "https://downloads.majestic.com/majestic_million.csv",
+      "snapshotDate": "Tue, 29 Dec 2026 06:00:22 GMT",
+      "license": "CC BY 3.0 (Creative Commons Attribution 3.0 Unported)",
+      "role": "external_test_benign",
+      "rawCount": 7350
+    }
+  ],
+  "totalSamples": 2400,
+  "uniqueEtld1Count": 2325,
+  "deduplicationAndConflicts": {
+    "phishDuplicatesRemoved": 75,
+    "benignDuplicatesRemoved": 0,
+    "duplicatesRemovedTotal": 75,
+    "conflictingUrlsRemoved": 0,
+    "conflictingDomainsRemoved": 31,
+    "conflictingLabelsRemovedTotal": 31,
+    "externalConflicts": {
+      "phishDuplicatesRemoved": 6,
+      "benignDuplicatesRemoved": 106,
+      "duplicatesRemovedTotal": 112,
+      "conflictingUrlsRemoved": 0,
+      "conflictingDomainsRemoved": 13,
+      "conflictingLabelsRemovedTotal": 13
+    }
+  },
+  "seenTestExclusion": {
+    "seenBenchmarkFile": "ml/data/seen_v2_benchmark.json",
+    "seenUrlsQuarantined": 601,
+    "seenDomainsQuarantined": 577,
+    "excludedRawHits": 190,
+    "overlapWithTrainOrHoldout": 0
+  },
+  "train": {
+    "totalSamples": 1800,
+    "phishingCount": 900,
+    "benignCount": 900,
+    "uniqueEtld1Count": 1743,
+    "phishingUniqueEtld1Count": 843,
+    "benignUniqueEtld1Count": 900,
+    "phishingHttpsPct": 82.11,
+    "benignHttpsPct": 84.0,
+    "topPhishingTlds": [
+      {
+        "tld": "com",
+        "count": 219
+      },
+      {
+        "tld": "app",
+        "count": 111
+      },
+      {
+        "tld": "sbs",
+        "count": 83
+      },
+      {
+        "tld": "cc",
+        "count": 60
+      },
+      {
+        "tld": "io",
+        "count": 35
+      },
+      {
+        "tld": "cfd",
+        "count": 35
+      },
+      {
+        "tld": "net",
+        "count": 23
+      },
+      {
+        "tld": "click",
+        "count": 22
+      },
+      {
+        "tld": "site",
+        "count": 22
+      },
+      {
+        "tld": "dev",
+        "count": 22
+      }
+    ],
+    "topBenignTlds": [
+      {
+        "tld": "com",
+        "count": 470
+      },
+      {
+        "tld": "net",
+        "count": 53
+      },
+      {
+        "tld": "org",
+        "count": 34
+      },
+      {
+        "tld": "ru",
+        "count": 32
+      },
+      {
+        "tld": "io",
+        "count": 23
+      },
+      {
+        "tld": "de",
+        "count": 21
+      },
+      {
+        "tld": "jp",
+        "count": 16
+      },
+      {
+        "tld": "edu",
+        "count": 15
+      },
+      {
+        "tld": "gov",
+        "count": 13
+      },
+      {
+        "tld": "cn",
+        "count": 10
+      }
+    ],
+    "sha256": "1ce834c22a0e4a5d52a418c4057d3e9238267529623704770cb19cdb81b4403b",
+    "cvFolds": 5
+  },
+  "test": {
+    "totalSamples": 600,
+    "phishingCount": 300,
+    "benignCount": 300,
+    "uniqueEtld1Count": 582,
+    "phishingUniqueEtld1Count": 282,
+    "benignUniqueEtld1Count": 300,
+    "phishingHttpsPct": 82.0,
+    "benignHttpsPct": 84.0,
+    "topPhishingTlds": [
+      {
+        "tld": "com",
+        "count": 78
+      },
+      {
+        "tld": "app",
+        "count": 33
+      },
+      {
+        "tld": "sbs",
+        "count": 31
+      },
+      {
+        "tld": "cc",
+        "count": 26
+      },
+      {
+        "tld": "host",
+        "count": 11
+      },
+      {
+        "tld": "cfd",
+        "count": 11
+      },
+      {
+        "tld": "site",
+        "count": 9
+      },
+      {
+        "tld": "net",
+        "count": 8
+      },
+      {
+        "tld": "top",
+        "count": 7
+      },
+      {
+        "tld": "click",
+        "count": 7
+      }
+    ],
+    "topBenignTlds": [
+      {
+        "tld": "com",
+        "count": 154
+      },
+      {
+        "tld": "net",
+        "count": 21
+      },
+      {
+        "tld": "org",
+        "count": 17
+      },
+      {
+        "tld": "jp",
+        "count": 11
+      },
+      {
+        "tld": "de",
+        "count": 9
+      },
+      {
+        "tld": "cn",
+        "count": 6
+      },
+      {
+        "tld": "ru",
+        "count": 5
+      },
+      {
+        "tld": "edu",
+        "count": 5
+      },
+      {
+        "tld": "uk",
+        "count": 5
+      },
+      {
+        "tld": "gov",
+        "count": 4
+      }
+    ],
+    "sha256": "5f9242fafdac0297ab1d8c01c46b9cc7852cc2ae23ee13cea8c48c739be821e6"
+  },
+  "externalTest": {
+    "totalSamples": 792,
+    "phishingCount": 396,
+    "benignCount": 396,
+    "uniqueEtld1Count": 738,
+    "phishingUniqueEtld1Count": 342,
+    "benignUniqueEtld1Count": 396,
+    "phishingHttpsPct": 63.64,
+    "benignHttpsPct": 83.33,
+    "topPhishingTlds": [
+      {
+        "tld": "dev",
+        "count": 98
+      },
+      {
+        "tld": "com",
+        "count": 98
+      },
+      {
+        "tld": "app",
+        "count": 36
+      },
+      {
+        "tld": "io",
+        "count": 22
+      },
+      {
+        "tld": "cfd",
+        "count": 14
+      },
+      {
+        "tld": "sbs",
+        "count": 13
+      },
+      {
+        "tld": "net",
+        "count": 13
+      },
+      {
+        "tld": "host",
+        "count": 9
+      },
+      {
+        "tld": "icu",
+        "count": 7
+      },
+      {
+        "tld": "me",
+        "count": 5
+      }
+    ],
+    "topBenignTlds": [
+      {
+        "tld": "com",
+        "count": 187
+      },
+      {
+        "tld": "org",
+        "count": 47
+      },
+      {
+        "tld": "jp",
+        "count": 16
+      },
+      {
+        "tld": "de",
+        "count": 13
+      },
+      {
+        "tld": "net",
+        "count": 10
+      },
+      {
+        "tld": "fr",
+        "count": 9
+      },
+      {
+        "tld": "cn",
+        "count": 9
+      },
+      {
+        "tld": "gov",
+        "count": 8
+      },
+      {
+        "tld": "uk",
+        "count": 7
+      },
+      {
+        "tld": "edu",
+        "count": 6
+      }
+    ],
+    "sha256": "7053ad4783fe4bffd6abf6ea7742b3f2eaacb19cb79ae5017d170c4afdc0fec4",
+    "overlapWithInternalDomains": 0,
+    "overlapWithSeenTestDomains": 0
+  },
+  "leakageAudit": {
+    "exactUrlOverlap": 0,
+    "etld1DomainOverlap": 0,
+    "seenTestOverlap": 0,
+    "externalOverlap": 0,
+    "disjointVerified": true,
+    "nearDuplicateSldCount": 9,
+    "nearDuplicateSldSamples": [
+      "amazon",
+      "bestchange",
+      "bt",
+      "google",
+      "habilitachat",
+      "health",
+      "kahoot",
+      "nic",
+      "pl-4271598"
+    ]
+  }
+}

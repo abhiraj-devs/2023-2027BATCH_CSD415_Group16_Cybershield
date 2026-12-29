@@ -271,3 +271,39 @@ export async function persistAuditLogToFirestore(entry: {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
+
+export async function persistIncidentTimelineToFirestore(input: {
+  alertId: string;
+  assignee?: string;
+  status: string;
+  severity: string;
+  entryCount: number;
+  lastEventSummary: string;
+  updatedAt?: string;
+}): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || mirrorDisabledCollections.has("incidentTimelines")) return;
+  const alertId = sanitizeDocId(input.alertId);
+  const path = `incidentTimelines/${alertId}`;
+  const payload = {
+    alertId,
+    ownerId: user.uid,
+    actorEmail: clip(user.email || "unknown", 256),
+    assignee: clip(input.assignee || "", 256),
+    status: clip(input.status, 32),
+    severity: clip(input.severity, 16),
+    entryCount: Math.max(0, Number(input.entryCount) || 0),
+    lastEventSummary: clip(input.lastEventSummary, 600),
+    updatedAt: clip(input.updatedAt || new Date().toISOString(), 64),
+  };
+  try {
+    await setDoc(doc(db, "incidentTimelines", alertId), payload, { merge: true });
+  } catch (error) {
+    if (isPermissionDeniedError(error)) {
+      warnMirrorDisabled("incidentTimelines");
+      return;
+    }
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+

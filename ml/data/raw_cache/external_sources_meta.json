@@ -1,0 +1,19 @@
+{
+  "phishstats": {
+    "fetchedAt": "2026-12-29T18:41:37.832498+00:00",
+    "count": 500,
+    "license": "PhishStats Public Feed (free research/SOC use)"
+  },
+  "openphish": {
+    "fetchedAt": "2026-12-29T18:41:37.832528+00:00",
+    "httpDate": "Tue, 29 Dec 2026 18:41:26 GMT",
+    "count": 300,
+    "license": "OpenPhish Community Feed (non-commercial public feed)"
+  },
+  "majestic": {
+    "fetchedAt": "2026-12-29T18:41:37.832534+00:00",
+    "lastModified": "Tue, 29 Dec 2026 06:00:22 GMT",
+    "count": 7350,
+    "license": "CC BY 3.0 (Majestic Million)"
+  }
+}

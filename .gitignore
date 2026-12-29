@@ -15,4 +15,10 @@ credentials.json
 *.pem
 *.key
 *.cert
-data/soc_alerts_store.json
+data/*.json
+data/*.json.tmp
+.aistudio/
+extension/dist/
+__pycache__/
+*.pyc
+

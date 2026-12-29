@@ -70,6 +70,11 @@ export const ENDPOINT_TTLS: ReadonlyArray<{ match: RegExp; ttlMs: number }> = [
   { match: /^\/api\/malware\/scans/i, ttlMs: 20_000 },
   { match: /^\/api\/alerts/i, ttlMs: 12_000 },
   { match: /^\/api\/settings/i, ttlMs: 30_000 },
+  { match: /^\/api\/ml\/performance/i, ttlMs: 60_000 },
+  { match: /^\/api\/admin\/ml\/dashboard/i, ttlMs: 60_000 },
+  { match: /^\/api\/admin\/overview/i, ttlMs: 15_000 },
+  { match: /^\/api\/admin\/rbac/i, ttlMs: 15_000 },
+  { match: /^\/api\/admin\/audit/i, ttlMs: 10_000 },
 ];
 
 const RATE_LIMIT_TEXT_RE = /rate\s*exceeded|too\s*many\s*requests|rate[_\s-]*limit|quota\s*exceeded/i;
@@ -404,6 +409,17 @@ export class CentralizedApiClient {
     if (p.startsWith("/api/network")) return ["/api/network", "/api/alerts", "/api/dashboard"];
     if (p.startsWith("/api/threat-intel")) return ["/api/threat-intel", "/api/threat-intelligence", "/api/dashboard"];
     if (p.startsWith("/api/history")) return ["/api/dashboard", "/api/phishing/history", "/api/malware/history", "/api/email/history"];
+    if (p.startsWith("/api/ml") || p.startsWith("/api/admin/ml")) return ["/api/ml/performance", "/api/admin/ml"];
+    if (p.startsWith("/api/admin")) {
+      return [
+        "/api/admin/overview",
+        "/api/admin/system-health",
+        "/api/admin/rbac",
+        "/api/admin/users",
+        "/api/admin/backups",
+        "/api/admin/audit",
+      ];
+    }
     return ["/api/dashboard"];
   }
 

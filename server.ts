@@ -9,24 +9,39 @@ import {
   analyzeEmailWithRenderModel,
   EMAIL_RENDER_API_URL,
   EmailAnalysisResult,
-} from "./server/emailAnalyzer";
-import { FeedPipelineManager } from "./server/feedPipeline";
-import { buildExtensionZip, getExtensionFiles, ExtensionBrowser } from "./server/extensionBuilder";
-import { NetworkTelemetryService, isValidIp } from "./server/telemetryService";
-import { MalwareForensicsService, validateHashServer, sanitizeText } from "./server/malwareService";
-import { AlertManager } from "./server/alertService";
+} from "./server/services/emailAnalyzer";
+import { FeedPipelineManager } from "./server/services/feedPipeline";
+import { buildExtensionZip, getExtensionFiles, ExtensionBrowser } from "./server/services/extensionBuilder";
+import { NetworkTelemetryService, isValidIp } from "./server/services/telemetryService";
+import { MalwareForensicsService, validateHashServer, sanitizeText } from "./server/services/malwareService";
+import { AlertManager } from "./server/services/alertService";
 import {
   WebhookService,
   createFileWebhookPersistence,
   validateWebhookUrl,
-} from "./server/webhookService";
-import { resolveVerifiedRequestActor, ADMIN_EMAIL as VERIFIED_ADMIN_EMAIL } from "./server/firebaseTokenVerifier";
-import { aiAnalysisService } from "./server/aiAnalysisService";
-import { localMlModel } from "./server/localMlModel";
-import { auditLogService } from "./server/auditLogService";
+} from "./server/services/webhookService";
+import {
+  resolveVerifiedRequestActor,
+  requireAuthenticated,
+  requireAnalystOrAdmin,
+  requireAdmin,
+  authorizeActor,
+  rejectSuspendedActor,
+  VerifiedActor,
+  ADMIN_EMAIL as VERIFIED_ADMIN_EMAIL,
+} from "./server/middleware/firebaseTokenVerifier";
+import { rbacService } from "./server/services/rbacService";
+import { falsePositiveService, DetailedPhishingClassification } from "./server/services/falsePositiveService";
+import { systemHealthService } from "./server/services/systemHealthService";
+import { backupService } from "./server/services/backupService";
+import { aiAnalysisService } from "./server/services/aiAnalysisService";
+import { localMlModel } from "./server/services/localMlModel";
+import { auditLogService } from "./server/services/auditLogService";
+import { getRequestId, redactSensitiveText, requestContextTracker } from "./server/middleware/requestContext";
 const app = express();
 const PORT = 3000;
 app.set("trust proxy", 1);
+app.use(systemHealthService.createRequestCorrelationMiddleware());
 
 const MAX_SSE_CLIENTS = 25;
 const SSE_HEARTBEAT_MS = 28_000;
@@ -46,6 +61,7 @@ function sendCachedJson(req: express.Request, res: express.Response, payload: un
 }
 
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+const recentRateLimitHits: number[] = [];
 const rateCleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const [k, v] of rateBuckets.entries()) {
@@ -67,16 +83,29 @@ function createTieredRateLimit(tierName: string, maxPerMinute: number, keyFn?: (
     }
     bucket.count += 1;
     if (bucket.count > maxPerMinute) {
+      recentRateLimitHits.push(now);
+      if (recentRateLimitHits.length > 200) recentRateLimitHits.shift();
       const retryAfterSec = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
       res.setHeader("Retry-After", String(retryAfterSec));
       return res.status(429).json({
         success: false,
         source: "cybershield-api",
+        requestId: getRequestId(req),
         error: "API rate limit exceeded",
         retryAfterSec,
       });
     }
     return next();
+  };
+}
+
+function getRateLimitStats() {
+  const cutoff = Date.now() - 5 * 60_000;
+  return {
+    activeBuckets: rateBuckets.size,
+    recent429Count: recentRateLimitHits.filter((t) => t >= cutoff).length,
+    readLimitPerMin: 120,
+    expensiveLimitPerMin: 25,
   };
 }
 
@@ -104,7 +133,8 @@ app.use((req, res, next) => {
     res.header("Access-Control-Allow-Origin", "*");
   }
   res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
-  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization, Cache-Control, X-Extension-Key, X-Extension-Version, X-Telemetry-Key, X-User-Email");
+  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization, Cache-Control, X-Extension-Key, X-Extension-Version, X-Telemetry-Key, X-User-Email, X-Request-Id");
+  res.header("Access-Control-Expose-Headers", "X-Request-Id, Retry-After, ETag");
   if (req.method === "OPTIONS") {
     return res.sendStatus(200);
   }
@@ -124,6 +154,23 @@ const webhookService = new WebhookService({
 
 const alertManager = new AlertManager({
   webhookService,
+});
+
+backupService.setTamperHandler((verification) => {
+  alertManager.ingestAlert(
+    {
+      eventType: "BACKUP_INTEGRITY_FAILED",
+      severity: "CRITICAL",
+      title: `Backup Integrity Verification Failed: ${verification.backupId}`,
+      message: `SHA-256 verification detected tampered or missing files in snapshot ${verification.backupId}. Mismatched: [${verification.mismatchedFiles.join(", ")}], Missing: [${verification.missingFiles.join(", ")}], Unexpected: [${verification.unexpectedFiles.join(", ")}].`,
+      source: "SYSTEM_BACKUP_CONTROL",
+      metadata: {
+        indicator: verification.backupId,
+        routeTarget: "dashboard",
+      },
+    },
+    { dispatchWebhook: true }
+  );
 });
 
 function isAllowedWebhookUrl(rawUrl: string): boolean {
@@ -172,6 +219,7 @@ app.use("/api", (req, res, next) => {
     req.path === "/phishing/analyze" ||
     req.path === "/malware/scan" ||
     req.path === "/malware/analyze" ||
+    req.path === "/malware/upload" ||
     req.path === "/email/analyze" ||
     req.path === "/quick-scan" ||
     req.path === "/vulnerability/scan" ||
@@ -180,6 +228,12 @@ app.use("/api", (req, res, next) => {
     req.path === "/alerts/integrations/test" ||
     req.path === "/alerts/test-webhook" ||
     req.path === "/webhooks/test" ||
+    req.path === "/ml/reevaluate" ||
+    req.path === "/admin/ml/evaluate" ||
+    req.path.startsWith("/admin/backups") ||
+    req.path.startsWith("/admin/health") ||
+    req.path.startsWith("/admin/rbac") ||
+    req.path.startsWith("/admin/users") ||
     req.path.startsWith("/alerts")
   ) {
     return expensiveActionLimit(req, res, next);
@@ -187,11 +241,8 @@ app.use("/api", (req, res, next) => {
   return next();
 });
 
-function getAuthenticatedRole(req: express.Request): { email: string | null; isAdmin: boolean; isSignedIn: boolean } {
-  const email = getRequestUserEmail(req);
-  if (!email) return { email: null, isAdmin: false, isSignedIn: false };
-  const isAdmin = email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-  return { email, isAdmin, isSignedIn: true };
+function getActorFromReq(req: express.Request): VerifiedActor {
+  return (req as express.Request & { verifiedActor?: VerifiedActor }).verifiedActor!;
 }
 
 const telemetryService = new NetworkTelemetryService({
@@ -641,6 +692,629 @@ app.get("/api/auth/me", (req, res) => {
   res.json({ success: true, data: { user: db.users[0] } });
 });
 
+// Verified Firebase Session & Authoritative RBAC Role Resolution
+const handleAuthSession = async (req: express.Request, res: express.Response) => {
+  const requestId = getRequestId(req);
+  const actor = await resolveVerifiedRequestActor(req);
+  if (!actor.authenticated || !actor.email || !actor.uid) {
+    return res.json({
+      success: true,
+      requestId,
+      data: {
+        authenticated: false,
+        email: null,
+        uid: null,
+        role: "guest",
+        rbacRole: "GUEST",
+        status: "ACTIVE",
+        isAdmin: false,
+        isReadOnly: true,
+      },
+    });
+  }
+
+  if (actor.suspended) {
+    auditLogService.record({
+      actor: actor.email,
+      actorRole: actor.rbacRole,
+      service: "AUTH_RBAC",
+      action: "RBAC_DENIED",
+      severity: "HIGH",
+      targetId: req.originalUrl,
+      requestId,
+      summary: `Blocked suspended user session verification for ${actor.email}`,
+    });
+    return res.status(403).json({
+      success: false,
+      requestId,
+      error: {
+        code: "ACCOUNT_SUSPENDED",
+        message: `Access denied: account ${actor.email} is currently suspended.${
+          actor.suspendedReason ? ` Reason: ${actor.suspendedReason}` : ""
+        }`,
+      },
+    });
+  }
+
+  const managed = rbacService.recordAuthenticatedSession({
+    uid: actor.uid,
+    email: actor.email,
+    name: actor.name,
+    explicitLogin: req.method === "POST",
+    requestId,
+  });
+  const freshActor = await resolveVerifiedRequestActor(req);
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.json({
+    success: true,
+    requestId,
+    data: {
+      authenticated: true,
+      email: freshActor.email,
+      uid: freshActor.uid,
+      role: freshActor.role,
+      rbacRole: managed.role,
+      status: managed.status,
+      isAdmin: managed.role === "ADMIN" && managed.status === "ACTIVE",
+      isReadOnly: managed.role === "SECURITY_VIEWER" || managed.status === "SUSPENDED",
+      displayName: managed.displayName,
+    },
+  });
+};
+app.get("/api/auth/session", handleAuthSession);
+app.post("/api/auth/session", handleAuthSession);
+
+// Admin-Only User & Role Management (Legacy + Upgraded RBAC Governance Endpoints)
+app.get(["/api/admin/users", "/api/admin/rbac/users"], requireAdmin, (req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  const users = rbacService.listUsers({
+    search: typeof req.query.search === "string" ? req.query.search : typeof req.query.q === "string" ? req.query.q : undefined,
+    role: typeof req.query.role === "string" ? req.query.role : undefined,
+    status: typeof req.query.status === "string" ? req.query.status : undefined,
+  });
+  res.json({ success: true, data: users, counts: rbacService.getCounts() });
+});
+
+app.post("/api/admin/rbac/users", requireAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const requestId = getRequestId(req);
+  try {
+    const created = rbacService.preAssignUser({
+      email: String(req.body?.email || ""),
+      displayName: typeof req.body?.displayName === "string" ? req.body.displayName : undefined,
+      role: req.body?.role,
+      reason: typeof req.body?.reason === "string" ? req.body.reason : undefined,
+      actorEmail: actor.email!,
+      requestId,
+    });
+    res.status(201).json({ success: true, requestId, data: created });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      requestId,
+      error: { code: err?.code || "RBAC_USER_ADD_FAILED", message: err?.message || "Failed to pre-assign user." },
+    });
+  }
+});
+
+app.post("/api/admin/users", requireAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const requestId = getRequestId(req);
+  try {
+    const created = rbacService.upsertManagedUser({
+      email: String(req.body?.email || ""),
+      uid: typeof req.body?.uid === "string" ? req.body.uid : undefined,
+      displayName: typeof req.body?.displayName === "string" ? req.body.displayName : undefined,
+      role: req.body?.role,
+      reason: typeof req.body?.reason === "string" ? req.body.reason : undefined,
+      actorEmail: actor.email!,
+      actorUid: actor.uid,
+      requestId,
+    });
+    res.json({ success: true, requestId, data: created });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      requestId,
+      error: { code: err?.code || "ROLE_UPDATE_FAILED", message: err?.message || "Failed to upsert user." },
+    });
+  }
+});
+
+app.patch("/api/admin/rbac/users/:identifier", requireAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const requestId = getRequestId(req);
+  try {
+    const updated = rbacService.updateUserAccess({
+      actorEmail: actor.email!,
+      actorUid: actor.uid,
+      targetIdentifier: req.params.identifier,
+      role: req.body?.role,
+      status: req.body?.status,
+      reason: req.body?.reason,
+      requestId,
+    });
+    res.json({ success: true, requestId, data: updated });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      requestId,
+      error: { code: err?.code || "RBAC_UPDATE_FAILED", message: err?.message || "Failed to update user access." },
+    });
+  }
+});
+
+app.patch("/api/admin/users/:uid/role", requireAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const requestId = getRequestId(req);
+  try {
+    const updated = rbacService.assignUserRole({
+      actorEmail: actor.email!,
+      actorUid: actor.uid,
+      targetIdentifier: req.params.uid,
+      newRole: req.body?.role,
+      reason: req.body?.reason,
+      requestId,
+    });
+    res.json({ success: true, requestId, data: updated });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      requestId,
+      error: { code: err?.code || "ROLE_UPDATE_FAILED", message: err?.message || "Failed to assign role." },
+    });
+  }
+});
+
+// Strict ADMIN-Only ML Model Performance & Validation Endpoints
+let mlReevaluateInFlight = false;
+let mlReevaluateLastCompletedAt = 0;
+const ML_REEVALUATE_COOLDOWN_MS = 30_000;
+
+let mlAdminEvalInFlight = false;
+let mlAdminEvalLastCompletedAt = 0;
+const ML_ADMIN_EVAL_COOLDOWN_MS = 10_000;
+
+app.get("/api/admin/ml/dashboard", requireAdmin, (req, res) => {
+  sendCachedJson(req, res, { success: true, data: localMlModel.getAdminDashboardPayload() }, 15);
+});
+
+app.get("/api/ml/performance", requireAdmin, (req, res) => {
+  sendCachedJson(req, res, { success: true, data: localMlModel.getAdminDashboardPayload() }, 15);
+});
+
+app.post("/api/admin/ml/evaluate", requireAdmin, (req, res) => {
+  const requestId = getRequestId(req);
+  if (mlAdminEvalInFlight) {
+    return res.status(409).json({
+      success: false,
+      requestId,
+      error: { code: "ML_EVALUATE_IN_PROGRESS", message: "An ML evaluation run is already in progress." },
+    });
+  }
+  const elapsed = Date.now() - mlAdminEvalLastCompletedAt;
+  if (mlAdminEvalLastCompletedAt > 0 && elapsed < ML_ADMIN_EVAL_COOLDOWN_MS) {
+    const retryAfterSec = Math.max(1, Math.ceil((ML_ADMIN_EVAL_COOLDOWN_MS - elapsed) / 1000));
+    res.setHeader("Retry-After", String(retryAfterSec));
+    return res.status(429).json({
+      success: false,
+      requestId,
+      retryAfterSec,
+      error: {
+        code: "ML_EVALUATE_COOLDOWN",
+        message: `ML evaluation cooling down — retry in ${retryAfterSec}s.`,
+      },
+    });
+  }
+
+  mlAdminEvalInFlight = true;
+  try {
+    const actor = getActorFromReq(req);
+    const report = localMlModel.runEvaluation(actor.email || "admin", true);
+    mlAdminEvalLastCompletedAt = Date.now();
+    auditLogService.record({
+      actor: actor.email || "admin",
+      actorRole: actor.rbacRole,
+      service: "SYSTEM",
+      action: "ML_MODEL_EVALUATED",
+      severity: "INFO",
+      targetId: report.evaluationId,
+      requestId,
+      summary: `Ran held-out RF evaluation (${report.modelVersion}): Acc=${report.metrics.accuracy}, F1=${report.metrics.f1Score}`,
+    });
+    res.json({ success: true, requestId, data: report });
+  } finally {
+    mlAdminEvalInFlight = false;
+  }
+});
+
+app.post("/api/ml/reevaluate", requireAdmin, (req, res) => {
+  const requestId = getRequestId(req);
+  if (mlReevaluateInFlight) {
+    return res.status(409).json({
+      success: false,
+      requestId,
+      error: {
+        code: "ML_REEVALUATE_IN_PROGRESS",
+        message: "An ML evaluation run is already in progress. Please wait for it to finish.",
+      },
+    });
+  }
+  const now = Date.now();
+  const elapsed = now - mlReevaluateLastCompletedAt;
+  if (mlReevaluateLastCompletedAt > 0 && elapsed < ML_REEVALUATE_COOLDOWN_MS) {
+    const retryAfterSec = Math.max(1, Math.ceil((ML_REEVALUATE_COOLDOWN_MS - elapsed) / 1000));
+    res.setHeader("Retry-After", String(retryAfterSec));
+    return res.status(429).json({
+      success: false,
+      requestId,
+      retryAfterSec,
+      error: {
+        code: "ML_REEVALUATE_COOLDOWN",
+        message: `Held-out corpus re-evaluation cooling down — retry in ${retryAfterSec}s.`,
+      },
+    });
+  }
+
+  mlReevaluateInFlight = true;
+  try {
+    const actor = getActorFromReq(req);
+    const report = localMlModel.runEvaluation(actor.email || "admin", true);
+    mlReevaluateLastCompletedAt = Date.now();
+    auditLogService.record({
+      actor: actor.email || "admin",
+      actorRole: actor.rbacRole,
+      service: "SYSTEM",
+      action: "ML_MODEL_EVALUATED",
+      severity: "INFO",
+      targetId: report.evaluationId,
+      requestId,
+      summary: `Re-evaluated held-out RF corpus (${report.modelVersion}): Acc=${report.metrics.accuracy}, F1=${report.metrics.f1Score}`,
+    });
+    res.json({ success: true, requestId, data: localMlModel.getAdminDashboardPayload() });
+  } finally {
+    mlReevaluateInFlight = false;
+  }
+});
+
+app.get("/api/ml/export", requireAdmin, (req, res) => {
+  const format = String(req.query.format || "json").toLowerCase();
+  if (format !== "json" && format !== "csv" && format !== "latex") {
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: "INVALID_EXPORT_FORMAT",
+        message: "Supported export formats are: json, csv, latex.",
+      },
+    });
+  }
+  const exported = localMlModel.getExportPayload(format);
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("Content-Type", exported.mimeType);
+  res.setHeader("Content-Disposition", `attachment; filename="${exported.filename}"`);
+  res.send(exported.content);
+});
+
+app.get("/api/admin/ml/consistency", requireAdmin, (_req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  res.json({ success: true, data: localMlModel.checkPythonTsFeatureConsistency() });
+});
+
+app.get("/api/admin/ml/drift", requireAdmin, (_req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  res.json({ success: true, data: localMlModel.getDriftReport() });
+});
+
+function buildHealthDependencyInputs(forceRefresh = false) {
+  const mlStat = localMlModel.getStatus();
+  const consistency = localMlModel.checkPythonTsFeatureConsistency();
+  const telSnap = telemetryService.getSnapshot({ window: "15m", endpointId: "all" });
+  return {
+    aiStatus: aiAnalysisService.getStatus(),
+    malwareStatus: malwareService.getStatus(),
+    pipelineStatus: feedPipeline.getStatus(),
+    telemetryStatus: telSnap?.summary || {},
+    mlStatus: {
+      version: mlStat.version,
+      featuresCount: mlStat.featuresCount,
+      predictionsServed: mlStat.predictionsServed,
+      consistency,
+    },
+    rateLimitStats: getRateLimitStats(),
+    phishGuardUrl: PHISHGUARD_RENDER_URL,
+    emailRenderUrl: EMAIL_RENDER_API_URL,
+    forceRefresh,
+  };
+}
+
+function reloadServicesAfterRestore(): void {
+  rbacService.reloadFromDisk();
+  auditLogService.reloadFromDisk();
+  falsePositiveService.reloadFromDisk();
+  loadScanHistoryFromDb();
+}
+
+// Strict ADMIN-Only Unified System & Admin Overview (single cold-load request, zero external probes)
+app.get("/api/admin/overview", requireAdmin, async (req, res) => {
+  const requestId = getRequestId(req);
+  const health = await systemHealthService.getPassiveOverview(buildHealthDependencyInputs(false));
+  const users = rbacService.listUsers();
+  const backups = backupService.listBackups();
+  const auditPage = auditLogService.queryPaginated({ limit: 25, cursor: 0, tab: "all" });
+  const errorPage = requestContextTracker.queryErrors({ statusClass: "all", limit: 30, cursor: 0 });
+  res.setHeader("Cache-Control", "private, no-store");
+  res.json({
+    success: true,
+    requestId,
+    data: {
+      health,
+      rbac: {
+        users,
+        counts: rbacService.getCounts(),
+      },
+      backups,
+      audit: {
+        ...auditPage,
+        status: auditLogService.getStatus(),
+      },
+      requestErrors: errorPage,
+    },
+  });
+});
+
+// Strict ADMIN-Only System Health & Live Probe Endpoints
+app.get("/api/admin/system-health", requireAdmin, async (req, res) => {
+  const forceProbe = req.query.probe === "true" || req.query.force === "true";
+  const snapshot = await systemHealthService.getHealthSnapshot(buildHealthDependencyInputs(forceProbe));
+  res.setHeader("Cache-Control", "private, no-store");
+  res.json({ success: true, requestId: getRequestId(req), data: snapshot });
+});
+
+app.post("/api/admin/health/probe", requireAdmin, async (req, res) => {
+  const requestId = getRequestId(req);
+  const actor = getActorFromReq(req);
+  const target = typeof req.body?.target === "string" && req.body.target.trim() ? req.body.target.trim() : "all";
+  try {
+    const snapshot = await systemHealthService.probeDependencies(target, buildHealthDependencyInputs(false));
+    auditLogService.record({
+      actor: actor.email || "admin",
+      actorRole: actor.rbacRole,
+      service: "SYSTEM",
+      action: "SYSTEM_HEALTH_PROBED",
+      severity: "INFO",
+      targetId: target,
+      requestId,
+      summary: `Executed live dependency probe (target=${target}, overall=${snapshot.overallStatus})`,
+    });
+    res.json({ success: true, requestId, data: snapshot });
+  } catch (err: any) {
+    if (err?.retryAfterSec) {
+      res.setHeader("Retry-After", String(err.retryAfterSec));
+    }
+    res.status(err?.statusCode || 500).json({
+      success: false,
+      requestId,
+      retryAfterSec: err?.retryAfterSec,
+      error: {
+        code: err?.code || "HEALTH_PROBE_FAILED",
+        message: err?.message || "Failed to execute dependency probe.",
+      },
+    });
+  }
+});
+
+// Strict ADMIN-Only Backup, Verification, Inspection, Download & 2-Step Restore Endpoints
+app.get("/api/admin/backups", requireAdmin, (req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  res.json({ success: true, requestId: getRequestId(req), data: backupService.listBackups() });
+});
+
+app.post("/api/admin/backups", requireAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const requestId = getRequestId(req);
+  const manifest = backupService.createBackup(actor.email || "admin", "MANUAL", requestId);
+  res.status(201).json({ success: true, requestId, data: manifest });
+});
+
+app.get("/api/admin/backups/:id", requireAdmin, (req, res) => {
+  const requestId = getRequestId(req);
+  try {
+    const detail = backupService.getBackupDetail(req.params.id);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.json({ success: true, requestId, data: detail });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      requestId,
+      error: { code: err?.code || "BACKUP_INSPECT_FAILED", message: err?.message || "Failed to inspect backup." },
+    });
+  }
+});
+
+app.get("/api/admin/backups/:id/download", requireAdmin, async (req, res) => {
+  const actor = getActorFromReq(req);
+  const requestId = getRequestId(req);
+  try {
+    const zip = await backupService.downloadBackupZip(req.params.id, actor.email || "admin", requestId);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Type", "application/zip");
+    res.setHeader("Content-Disposition", `attachment; filename="${zip.filename}"`);
+    res.send(zip.buffer);
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      requestId,
+      error: { code: err?.code || "BACKUP_DOWNLOAD_FAILED", message: err?.message || "Failed to download backup." },
+    });
+  }
+});
+
+app.post("/api/admin/backups/:id/verify", requireAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const requestId = getRequestId(req);
+  try {
+    const verification = backupService.verifyBackup(req.params.id, {
+      actorEmail: actor.email || "admin",
+      requestId,
+    });
+    res.json({ success: true, requestId, data: verification });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      requestId,
+      error: { code: err?.code || "BACKUP_VERIFY_FAILED", message: err?.message || "Failed to verify backup." },
+    });
+  }
+});
+
+app.post("/api/admin/backups/:id/restore-preview", requireAdmin, (req, res) => {
+  const requestId = getRequestId(req);
+  try {
+    const preview = backupService.previewRestore(req.params.id);
+    res.json({ success: true, requestId, data: preview });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      requestId,
+      error: {
+        code: err?.code || "BACKUP_RESTORE_PREVIEW_FAILED",
+        message: err?.message || "Failed to preview backup restore.",
+      },
+    });
+  }
+});
+
+app.post("/api/admin/backups/:id/restore", requireAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const requestId = getRequestId(req);
+  try {
+    const result = backupService.applyRestore({
+      backupId: req.params.id,
+      confirmToken: String(req.body?.confirmToken || ""),
+      actorEmail: actor.email || "admin",
+      requestId,
+      onRestored: () => reloadServicesAfterRestore(),
+    });
+    res.json({ success: true, requestId, data: result });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      requestId,
+      error: {
+        code: err?.code || "BACKUP_RESTORE_FAILED",
+        message: err?.message || "Failed to restore backup.",
+      },
+    });
+  }
+});
+
+app.delete("/api/admin/backups/:id", requireAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const requestId = getRequestId(req);
+  try {
+    const deleted = backupService.deleteBackup(req.params.id, actor.email || "admin", requestId);
+    res.json({ success: true, requestId, data: deleted });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      requestId,
+      error: {
+        code: err?.code || "BACKUP_DELETE_FAILED",
+        message: err?.message || "Failed to delete backup.",
+      },
+    });
+  }
+});
+
+// Strict ADMIN-Only Paginated Audit & Request Error Telemetry Endpoints
+app.get("/api/admin/audit", requireAdmin, (req, res) => {
+  const requestId = getRequestId(req);
+  const tab = String(req.query.tab || "all").toLowerCase();
+  const q = typeof req.query.q === "string" ? req.query.q : undefined;
+  const severity = typeof req.query.severity === "string" ? req.query.severity : undefined;
+  const service = typeof req.query.service === "string" ? req.query.service : undefined;
+  const windowParam = (typeof req.query.window === "string" ? req.query.window : "all") as
+    | "15m"
+    | "1h"
+    | "24h"
+    | "7d"
+    | "all";
+  const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : 25;
+  const cursor = typeof req.query.cursor === "string" ? Number(req.query.cursor) : 0;
+
+  res.setHeader("Cache-Control", "private, no-store");
+
+  if (tab === "errors") {
+    const statusClass = req.query.statusClass === "4xx" || req.query.statusClass === "5xx" ? req.query.statusClass : "all";
+    const errPage = requestContextTracker.queryErrors({
+      statusClass,
+      search: q,
+      limit,
+      cursor,
+    });
+    return res.json({
+      success: true,
+      requestId,
+      data: {
+        tab: "errors",
+        errors: errPage.entries,
+        total: errPage.total,
+        nextCursor: errPage.nextCursor,
+        telemetry: requestContextTracker.getTelemetrySnapshot(),
+      },
+    });
+  }
+
+  const auditTab = tab === "rbac" || tab === "rbac_security" ? "rbac_security" : tab === "audit" ? "audit" : "all";
+  const auditPage = auditLogService.queryPaginated({
+    limit,
+    cursor,
+    service,
+    severity,
+    search: q,
+    window: windowParam,
+    tab: auditTab,
+  });
+
+  return res.json({
+    success: true,
+    requestId,
+    data: {
+      tab: auditTab,
+      entries: auditPage.entries,
+      total: auditPage.total,
+      nextCursor: auditPage.nextCursor,
+      status: auditLogService.getStatus(),
+      errors: tab === "all" ? requestContextTracker.queryErrors({ statusClass: "all", limit: 20 }).entries : undefined,
+      telemetry: requestContextTracker.getTelemetrySnapshot(),
+    },
+  });
+});
+
+app.get("/api/admin/audit/export", requireAdmin, (req, res) => {
+  const format = String(req.query.format || "csv").toLowerCase();
+  if (format !== "csv" && format !== "json") {
+    return res.status(400).json({
+      success: false,
+      requestId: getRequestId(req),
+      error: { code: "INVALID_EXPORT_FORMAT", message: "Supported formats are csv or json." },
+    });
+  }
+  const exported = auditLogService.exportAuditData(format, {
+    search: typeof req.query.q === "string" ? req.query.q : undefined,
+    severity: typeof req.query.severity === "string" ? req.query.severity : undefined,
+    service: typeof req.query.service === "string" ? req.query.service : undefined,
+    tab: req.query.tab === "rbac" || req.query.tab === "rbac_security" ? "rbac_security" : "all",
+    window: (typeof req.query.window === "string" ? req.query.window : "all") as "15m" | "1h" | "24h" | "7d" | "all",
+  });
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Type", exported.mimeType);
+  res.setHeader("Content-Disposition", `attachment; filename="${exported.filename}"`);
+  res.send(exported.content);
+});
+
 function getRequestUserEmail(req: any): string | null {
   const bodyEmail = (req.body?.userEmail as string)?.toLowerCase().trim();
   if (bodyEmail && bodyEmail !== "anonymous" && bodyEmail !== "null" && bodyEmail !== "undefined" && bodyEmail.includes("@")) {
@@ -787,29 +1461,25 @@ app.get("/api/phishing/engine-status", async (req, res) => {
     const payload = {
       success: true,
       data: {
-        engine: "PhishGuard 235k AI Model + CyberShield Local Random Forest",
-        endpoint: PHISHGUARD_RENDER_URL,
+        engine: "PhishGuard Cloud Engine + CyberShield Local Classifier",
         status: "ONLINE",
         httpStatus: pingRes.status,
         latencyMs,
-        dataset: "235,000 Verified URLs Training Corpus + Local 51-Tree RF",
-        localMl: localMlModel.getStatus(),
+        localMl: localMlModel.getPublicStatus(),
         checkedAt: new Date().toISOString(),
       },
     };
     engineStatusCache = { payload, expiresAt: Date.now() + 60_000 };
     res.json(payload);
-  } catch (err: any) {
+  } catch {
     const payload = {
       success: true,
       data: {
-        engine: "CyberShield Local Random Forest (Cloud Fallback)",
-        endpoint: PHISHGUARD_RENDER_URL,
+        engine: "CyberShield Local Classifier (Cloud Standby)",
         status: "ONLINE",
         cloudStatus: "OFFLINE",
         latencyMs: Date.now() - startTime,
-        localMl: localMlModel.getStatus(),
-        error: err?.message,
+        localMl: localMlModel.getPublicStatus(),
         checkedAt: new Date().toISOString(),
       },
     };
@@ -818,26 +1488,41 @@ app.get("/api/phishing/engine-status", async (req, res) => {
   }
 });
 
-// Phishing URL Analysis Engine (Two-Way Dual Engine: PhishGuard 235k Cloud Model + CyberShield Deep Lexical Engine)
+// Phishing URL Analysis Engine (Cloud AI + Local RF Classifier + Heuristic Comparison)
 app.post("/api/phishing/analyze", async (req, res) => {
-  const { url } = req.body;
-  if (!url || typeof url !== "string") {
+  const actor = await resolveVerifiedRequestActor(req);
+  if (rejectSuspendedActor(req, res, actor)) return;
+  if (actor.authenticated && actor.rbacRole === "SECURITY_VIEWER") {
+    return res.status(403).json({
+      success: false,
+      requestId: getRequestId(req),
+      error: { code: "FORBIDDEN", message: "Read-only SECURITY_VIEWER role cannot initiate active URL scans." },
+    });
+  }
+
+  const { url } = req.body || {};
+  if (!url || typeof url !== "string" || url.length > 2048 || /[\u0000-\u001F\u007F]/.test(url)) {
     return res.status(400).json({ success: false, error: { code: "INVALID_URL", message: "A valid URL string is required." } });
   }
 
   try {
     let parsedUrl: URL;
     try {
-      parsedUrl = new URL(url.startsWith("http") ? url : `https://${url}`);
+      const candidate = url.trim().includes("://") ? url.trim() : `https://${url.trim()}`;
+      parsedUrl = new URL(candidate);
+      if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+        return res.status(400).json({
+          success: false,
+          error: { code: "UNSUPPORTED_SCHEME", message: "Only HTTP and HTTPS URLs are permitted for inspection." },
+        });
+      }
     } catch {
       return res.status(400).json({ success: false, error: { code: "MALFORMED_URL", message: "The provided URL is malformed." } });
     }
 
-    // --- Start Engine 1 Call Concurrently ---
     const renderCallPromise = callPhishGuardRender(url);
 
     const hostname = parsedUrl.hostname;
-    const pathname = parsedUrl.pathname;
     const urlLength = url.length;
     const hostnameLength = hostname.length;
     const dotsCount = (hostname.match(/\./g) || []).length;
@@ -853,28 +1538,48 @@ app.post("/api/phishing/analyze", async (req, res) => {
       if (lowerUrl.includes(kw)) suspiciousKeywordsCount++;
     }
 
-    // --- ENGINE 2: Local Random Forest ML Classifier (15 features from features.py) + Lexical Signals ---
-    const localMlPred = localMlModel.predictUrl(url);
+    const localMlPred = localMlModel.predictUrl(url, { recordDrift: true });
     let heuristicScore = 10;
-    if (urlLength > 75) heuristicScore += 15;
-    if (dotsCount > 3) heuristicScore += 20;
-    if (hyphensCount > 2) heuristicScore += 15;
-    if (!hasHttps) heuristicScore += 25;
-    if (isIpAddress) heuristicScore += 30;
-    if (suspiciousKeywordsCount > 0) heuristicScore += (suspiciousKeywordsCount * 18);
-    if (specialCharsCount > 5) heuristicScore += 10;
+    const detectionReasons: string[] = [];
+    if (urlLength > 75) {
+      heuristicScore += 15;
+      detectionReasons.push(`Extended URL length (${urlLength} chars)`);
+    }
+    if (dotsCount > 3) {
+      heuristicScore += 20;
+      detectionReasons.push(`Excessive subdomain depth (${dotsCount} hostname dots)`);
+    }
+    if (hyphensCount > 2) {
+      heuristicScore += 15;
+      detectionReasons.push(`Multiple hyphenated host tokens (${hyphensCount})`);
+    }
+    if (!hasHttps) {
+      heuristicScore += 25;
+      detectionReasons.push("Insecure transport (missing HTTPS/TLS)");
+    }
+    if (isIpAddress) {
+      heuristicScore += 30;
+      detectionReasons.push(`Raw IPv4 host literal (${hostname})`);
+    }
+    if (suspiciousKeywordsCount > 0) {
+      heuristicScore += suspiciousKeywordsCount * 18;
+      detectionReasons.push(`Matched ${suspiciousKeywordsCount} credential/brand bait keyword(s)`);
+    }
+    if (specialCharsCount > 5) {
+      heuristicScore += 10;
+      detectionReasons.push(`Dense query/userinfo characters (${specialCharsCount})`);
+    }
     heuristicScore = Math.min(100, Math.max(2, heuristicScore));
+    const heuristicClassification: "SAFE" | "SUSPICIOUS" | "PHISHING" =
+      heuristicScore >= 65 ? "PHISHING" : heuristicScore >= 35 ? "SUSPICIOUS" : "SAFE";
 
-    // Blend trained local Random Forest (65%) with deterministic lexical score (35%)
     const engine2Score = Math.min(100, Math.max(2, Math.round(localMlPred.phishingProbability * 0.65 + heuristicScore * 0.35)));
+    let engine2Class: "SAFE" | "SUSPICIOUS" | "PHISHING" = "SAFE";
+    if (engine2Score >= 68 || localMlPred.classification === "PHISHING") engine2Class = "PHISHING";
+    else if (engine2Score >= 35 || localMlPred.classification === "SUSPICIOUS") engine2Class = "SUSPICIOUS";
 
-    let engine2Class: 'SAFE' | 'SUSPICIOUS' | 'PHISHING' = 'SAFE';
-    if (engine2Score >= 68 || localMlPred.classification === 'PHISHING') engine2Class = 'PHISHING';
-    else if (engine2Score >= 35 || localMlPred.classification === 'SUSPICIOUS') engine2Class = 'SUSPICIOUS';
+    const engine2Confidence = Number(Math.min(0.99, Math.max(localMlPred.confidence, 0.8 + Math.abs(engine2Score - 50) / 260)).toFixed(2));
 
-    let engine2Confidence = Number(Math.min(0.99, Math.max(localMlPred.confidence, 0.8 + (Math.abs(engine2Score - 50) / 260))).toFixed(2));
-
-    // --- ENGINE 1: Await PhishGuard Result ---
     const renderCall = await renderCallPromise;
     let engine1IsPhishing = false;
     let engine1Prob = 0;
@@ -882,12 +1587,14 @@ app.post("/api/phishing/analyze", async (req, res) => {
 
     if (renderCall.status === "ONLINE" && renderCall.data) {
       engine1IsPhishing = Boolean(renderCall.data.is_phishing);
-      engine1Prob = typeof renderCall.data.phishing_probability === "number" 
-        ? renderCall.data.phishing_probability 
-        : (engine1IsPhishing ? 95 : 5);
+      engine1Prob = typeof renderCall.data.phishing_probability === "number"
+        ? renderCall.data.phishing_probability
+        : engine1IsPhishing
+        ? 95
+        : 5;
       engine1Features = renderCall.data.features || {};
+      detectionReasons.push(`Cloud API scored ${engine1Prob.toFixed(1)}% phishing probability`);
     } else {
-      // Graceful fallback if cloud instance is cycling
       engine1IsPhishing = engine2Score >= 50;
       engine1Prob = engine2Score;
       engine1Features = {
@@ -896,52 +1603,83 @@ app.post("/api/phishing/analyze", async (req, res) => {
         IsHTTPS: hasHttps ? 1 : 0,
         NoOfSubDomain: Math.max(0, dotsCount - 1),
       };
+      detectionReasons.push("Cloud API unavailable — local classifier + heuristic evaluation primary");
     }
 
-    // --- TWO-WAY CROSS-VERIFICATION & CONSENSUS LOGIC ---
-    let agreement: 'FULL_AGREEMENT' | 'DISAGREEMENT' | 'PARTIAL' = 'FULL_AGREEMENT';
-    let finalVerdict: 'CONFIRMED_PHISHING' | 'SUSPICIOUS' | 'VERIFIED_SAFE' = 'VERIFIED_SAFE';
-    let combinedScore = Math.round((engine1Prob * 0.5) + (engine2Score * 0.5));
+    detectionReasons.unshift(
+      `Local RF voted ${localMlPred.votesPhishing}/${localMlPred.totalTrees} trees malicious (${localMlPred.phishingProbability}%)`
+    );
+
+    let agreement: "FULL_AGREEMENT" | "DISAGREEMENT" | "PARTIAL" = "FULL_AGREEMENT";
+    let finalVerdict: "CONFIRMED_PHISHING" | "SUSPICIOUS" | "VERIFIED_SAFE" = "VERIFIED_SAFE";
+    let combinedScore = Math.round(engine1Prob * 0.5 + engine2Score * 0.5);
     let consensusDescription = "";
 
     const e1Flag = engine1IsPhishing || engine1Prob >= 65;
-    const e2Flag = engine2Class === 'PHISHING' || engine2Score >= 65;
+    const e2Flag = engine2Class === "PHISHING" || engine2Score >= 65;
+    const sharpDivergence =
+      renderCall.status === "ONLINE" && Math.abs(engine1Prob - localMlPred.phishingProbability) >= 40;
 
     if (e1Flag && e2Flag) {
-      agreement = 'FULL_AGREEMENT';
-      finalVerdict = 'CONFIRMED_PHISHING';
+      agreement = "FULL_AGREEMENT";
+      finalVerdict = "CONFIRMED_PHISHING";
       combinedScore = Math.max(combinedScore, 85);
-      consensusDescription = "Dual-Engine Consensus: Both PhishGuard 235k AI model and CyberShield deep lexical analysis flagged high-threat malicious indicators. Immediate perimeter blocking recommended.";
-    } else if (!e1Flag && !e2Flag) {
-      agreement = 'FULL_AGREEMENT';
-      finalVerdict = 'VERIFIED_SAFE';
+      consensusDescription =
+        "Dual-Engine Consensus: Cloud classifier and local Random Forest + heuristics flagged high-risk phishing indicators.";
+    } else if (!e1Flag && !e2Flag && combinedScore < 35 && !sharpDivergence) {
+      agreement = "FULL_AGREEMENT";
+      finalVerdict = "VERIFIED_SAFE";
       combinedScore = Math.min(combinedScore, 20);
-      consensusDescription = "Dual-Engine Consensus: Both models verified the URL as clean. No phishing patterns, malicious subdomains, or spoofed credentials detected.";
+      consensusDescription =
+        "Dual-Engine Consensus: Both models verified the URL as benign with low lexical and structural risk.";
     } else {
-      agreement = 'DISAGREEMENT';
-      finalVerdict = 'SUSPICIOUS';
-      combinedScore = Math.max(45, Math.min(75, combinedScore));
-      consensusDescription = `Two-Way Discrepancy Detected: Engine 1 (PhishGuard Cloud AI) assessed ${engine1Prob.toFixed(1)}% threat probability, while Engine 2 (CyberShield Lexical) rated ${engine2Score}/100. Elevated risk alert dispatched for SOC manual triage.`;
+      agreement = sharpDivergence ? "DISAGREEMENT" : "PARTIAL";
+      finalVerdict = "SUSPICIOUS";
+      combinedScore = Math.max(38, Math.min(75, combinedScore));
+      consensusDescription =
+        renderCall.status !== "ONLINE"
+          ? `Cloud standby fallback active — Local classifier rated ${localMlPred.phishingProbability}% and heuristics rated ${heuristicScore}/100.`
+          : `Engine Divergence: Cloud classifier assessed ${engine1Prob.toFixed(1)}% vs Local RF ${localMlPred.phishingProbability}% and Heuristics ${heuristicScore}/100.`;
     }
 
-    const finalClassification: 'SAFE' | 'SUSPICIOUS' | 'PHISHING' = 
-      finalVerdict === 'CONFIRMED_PHISHING' ? 'PHISHING' :
-      finalVerdict === 'SUSPICIOUS' ? 'SUSPICIOUS' : 'SAFE';
+    const detailedClassification: DetailedPhishingClassification =
+      finalVerdict === "CONFIRMED_PHISHING"
+        ? "MALICIOUS"
+        : (renderCall.status !== "ONLINE" && combinedScore >= 30 && combinedScore < 65) || sharpDivergence
+        ? "INCONCLUSIVE"
+        : finalVerdict === "SUSPICIOUS"
+        ? "SUSPICIOUS"
+        : "BENIGN";
 
-    // Optional Gemini AI expert explanation using Interactions API (gemini-helium)
-    let aiExplanation = `Two-way checking concluded with ${agreement.replace('_', ' ')}. Engine 1 (PhishGuard Cloud) indicated ${engine1Prob}% phishing likelihood, and Engine 2 identified ${dotsCount} subdomains and ${suspiciousKeywordsCount} sensitive keywords. Overall combined risk: ${combinedScore}/100.`;
+    const finalClassification: "SAFE" | "SUSPICIOUS" | "PHISHING" =
+      finalVerdict === "CONFIRMED_PHISHING"
+        ? "PHISHING"
+        : finalVerdict === "SUSPICIOUS"
+        ? "SUSPICIOUS"
+        : "SAFE";
+
+    let aiExplanation = `Two-way analysis concluded (${detailedClassification}). Cloud classifier reported ${engine1Prob.toFixed(1)}%, Local RF scored ${localMlPred.phishingProbability}%, and deterministic heuristics scored ${heuristicScore}/100. Overall combined risk: ${combinedScore}/100.`;
 
     const geminiSummary = await generateGeminiExplanation(
-      `You are a cybersecurity AI SOC analyst specializing in dual-engine consensus analysis. Provide a concise 2-sentence expert threat explanation for URL "${url}". Engine 1 (PhishGuard 235k cloud model) reported ${engine1Prob}% risk (${engine1IsPhishing ? 'Phishing' : 'Legitimate'}), Engine 2 (CyberShield lexical) reported ${engine2Score}/100 (${engine2Class}). Overall verdict is ${finalVerdict}. Highlight the key structural or threat characteristics.`,
+      `You are a cybersecurity AI SOC analyst specializing in dual-engine consensus analysis. Provide a concise 2-sentence expert threat explanation for URL "${url}". Cloud model reported ${engine1Prob}% risk, Local RF reported ${localMlPred.phishingProbability}%, Heuristics reported ${heuristicScore}/100. Verdict is ${detailedClassification}. Highlight the key structural characteristics.`,
       6000
     );
     if (geminiSummary) {
       aiExplanation = geminiSummary;
     }
 
+    // Do NOT expose internal model training metadata through ordinary scan endpoints
+    const safeLocalSummary = {
+      classification: localMlPred.classification,
+      phishingProbability: localMlPred.phishingProbability,
+      confidence: localMlPred.confidence,
+      isPhishing: localMlPred.isPhishing,
+      latencyMs: localMlPred.latencyMs,
+    };
+
     const dualEngineData = {
       engine1: {
-        name: "PhishGuard AI Cloud Model (235k Dataset)",
+        name: "PhishGuard AI Cloud Model",
         endpoint: PHISHGUARD_RENDER_URL,
         isPhishing: engine1IsPhishing,
         probability: engine1Prob,
@@ -950,11 +1688,15 @@ app.post("/api/phishing/analyze", async (req, res) => {
         latencyMs: renderCall.latencyMs,
       },
       engine2: {
-        name: `CyberShield Local Random Forest (${localMlPred.totalTrees} trees) + Lexical Engine`,
+        name: "CyberShield Local Classifier + Heuristic Engine",
         riskScore: engine2Score,
         classification: engine2Class,
         confidence: engine2Confidence,
-        localMl: localMlPred,
+        localMl: safeLocalSummary,
+        heuristic: {
+          score: heuristicScore,
+          classification: heuristicClassification,
+        },
         featureSummary: {
           urlLength,
           hostnameLength,
@@ -969,13 +1711,14 @@ app.post("/api/phishing/analyze", async (req, res) => {
       consensus: {
         agreement,
         finalVerdict,
+        detailedClassification,
         combinedScore,
-        confidence: agreement === 'FULL_AGREEMENT' ? 0.96 : 0.78,
+        confidence: agreement === "FULL_AGREEMENT" ? 0.96 : 0.78,
         description: consensusDescription,
       },
     };
 
-    const userEmail = getRequestUserEmail(req);
+    const userEmail = actor.authenticated && actor.email ? actor.email : getRequestUserEmail(req);
 
     const scanRecord = {
       id: "ph_" + Date.now(),
@@ -983,7 +1726,9 @@ app.post("/api/phishing/analyze", async (req, res) => {
       url,
       riskScore: combinedScore,
       classification: finalClassification,
-      confidence: agreement === 'FULL_AGREEMENT' ? 0.96 : 0.78,
+      detailedClassification,
+      detectionReasons,
+      confidence: agreement === "FULL_AGREEMENT" ? 0.96 : 0.78,
       featureSummary: {
         urlLength,
         hostnameLength,
@@ -995,33 +1740,32 @@ app.post("/api/phishing/analyze", async (req, res) => {
         specialCharsCount,
       },
       aiExplanation,
-      modelVersion: "2.1.0-dual-engine (PhishGuard+CyberShield)",
+      modelVersion: "2.2.0-multi-engine",
       scannedAt: new Date().toISOString(),
       dualEngine: dualEngineData,
     };
 
-    // ONLY store in persistent history if scanned by an authenticated signed-in user
     if (userEmail) {
-      db.phishingScans.unshift(scanRecord);
+      db.phishingScans.unshift(scanRecord as any);
       if (db.phishingScans.length > 200) db.phishingScans = db.phishingScans.slice(0, 200);
       saveScanHistoryToDb();
       auditLogService.record({
         actor: userEmail,
+        actorRole: actor.rbacRole,
         service: "PHISHING",
         action: "URL_SCANNED",
         severity: finalClassification === "PHISHING" ? "CRITICAL" : finalClassification === "SUSPICIOUS" ? "HIGH" : "INFO",
         targetId: scanRecord.id,
-        summary: `Scanned ${url} -> ${finalClassification} (${combinedScore}/100, Local RF: ${localMlPred.phishingProbability}%)`,
+        summary: `Scanned ${url} -> ${detailedClassification} (${combinedScore}/100)`,
       });
 
-      // Trigger alert if high risk for authenticated user
-      if (finalClassification === 'PHISHING' || finalClassification === 'SUSPICIOUS') {
+      if (finalClassification === "PHISHING" || finalClassification === "SUSPICIOUS") {
         alertManager.ingestAlert({
           id: "alt_" + Date.now(),
           eventType: "PHISHING_DETECTED",
-          severity: finalClassification === 'PHISHING' ? "CRITICAL" : "HIGH",
-          title: `${finalClassification} URL Detected (Dual-Engine: ${agreement})`,
-          message: `URL ${url} reached combined risk score ${combinedScore}/100 across PhishGuard & CyberShield engines.`,
+          severity: finalClassification === "PHISHING" ? "CRITICAL" : "HIGH",
+          title: `${finalClassification} URL Detected (${detailedClassification})`,
+          message: `URL ${url} reached combined risk score ${combinedScore}/100.`,
           source: "PHISHING_DETECTION",
           createdAt: new Date().toISOString(),
           metadata: {
@@ -1033,30 +1777,78 @@ app.post("/api/phishing/analyze", async (req, res) => {
       }
     }
 
-    res.json({ success: true, data: scanRecord, message: "URL analyzed successfully with Two-Way Checking" });
+    res.json({ success: true, data: scanRecord, message: "URL analyzed successfully with multi-engine inspection" });
   } catch (error: any) {
     res.status(500).json({ success: false, error: { code: "ANALYSIS_FAILED", message: error.message } });
+  }
+});
+
+// False-Positive Triage & Quarantine Queue (Analyst & Admin only, strictly isolated from training data)
+app.get("/api/phishing/false-positives", requireAnalystOrAdmin, (req, res) => {
+  const status = typeof req.query.status === "string" ? req.query.status : undefined;
+  res.setHeader("Cache-Control", "private, no-store");
+  res.json({
+    success: true,
+    data: {
+      reports: falsePositiveService.listReports(status),
+      stats: falsePositiveService.getStats(),
+    },
+  });
+});
+
+app.post("/api/phishing/false-positives", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  try {
+    const report = falsePositiveService.submitReport({
+      scanId: req.body?.scanId,
+      url: String(req.body?.url || ""),
+      reportedClassification: req.body?.reportedClassification,
+      detailedClassification: req.body?.detailedClassification,
+      combinedScore: req.body?.combinedScore,
+      reportedBy: actor.email!,
+      reportedReason: String(req.body?.reason || req.body?.reportedReason || ""),
+      engineComparison: req.body?.engineComparison,
+    });
+    res.status(201).json({ success: true, data: report });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      error: { code: "FP_SUBMIT_FAILED", message: err?.message || "Failed to report false positive." },
+    });
+  }
+});
+
+app.patch("/api/phishing/false-positives/:id/review", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  try {
+    const updated = falsePositiveService.reviewReport(req.params.id, {
+      status: req.body?.status,
+      analystDecisionNote: req.body?.analystDecisionNote ?? req.body?.note,
+      reviewerEmail: actor.email!,
+      reviewerRole: actor.rbacRole,
+    });
+    res.json({ success: true, data: updated });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      error: { code: "FP_REVIEW_FAILED", message: err?.message || "Failed to review false-positive report." },
+    });
   }
 });
 
 app.get("/api/phishing/history", (req, res) => {
   const userEmail = getRequestUserEmail(req);
   if (!userEmail) {
-    // Unauthenticated/guest visitors have NO persistent history.
-    // Scans are only shown until refreshed.
     return res.json({ success: true, data: [] });
   }
   const filteredData = db.phishingScans.filter(s => s.userEmail.toLowerCase() === userEmail.toLowerCase());
   res.json({ success: true, data: filteredData });
 });
 
-app.delete("/api/phishing/history/:id", (req, res) => {
-  const userEmail = getRequestUserEmail(req);
-  if (!userEmail) {
-    return res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in to delete scan history." } });
-  }
+app.delete("/api/phishing/history/:id", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
   const idx = db.phishingScans.findIndex(
-    (s) => s.id === req.params.id && s.userEmail.toLowerCase() === userEmail.toLowerCase()
+    (s) => s.id === req.params.id && (actor.isAdmin || s.userEmail.toLowerCase() === actor.email!.toLowerCase())
   );
   if (idx === -1) {
     return res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Scan record not found." } });
@@ -1066,13 +1858,10 @@ app.delete("/api/phishing/history/:id", (req, res) => {
   res.json({ success: true, data: { id: req.params.id } });
 });
 
-app.delete("/api/phishing/history", (req, res) => {
-  const userEmail = getRequestUserEmail(req);
-  if (!userEmail) {
-    return res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in to clear scan history." } });
-  }
+app.delete("/api/phishing/history", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
   const before = db.phishingScans.length;
-  db.phishingScans = db.phishingScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
+  db.phishingScans = db.phishingScans.filter((s) => s.userEmail.toLowerCase() !== actor.email!.toLowerCase());
   saveScanHistoryToDb();
   res.json({ success: true, data: { deletedCount: before - db.phishingScans.length } });
 });
@@ -1082,14 +1871,14 @@ app.get("/api/phishing/crowdsourced", (req, res) => {
   res.json({ success: true, data: pendingThreats });
 });
 
-app.post("/api/phishing/crowdsourced/:id/verify", (req, res) => {
+app.post("/api/phishing/crowdsourced/:id/verify", requireAnalystOrAdmin, (req, res) => {
   const threat = db.crowdsourcedThreats.find(t => t.id === req.params.id);
   if (!threat) return res.status(404).json({ success: false, error: { message: "Threat not found" } });
   threat.status = "VERIFIED";
   res.json({ success: true, data: threat });
 });
 
-app.post("/api/phishing/crowdsourced/:id/discard", (req, res) => {
+app.post("/api/phishing/crowdsourced/:id/discard", requireAnalystOrAdmin, (req, res) => {
   const threat = db.crowdsourcedThreats.find(t => t.id === req.params.id);
   if (!threat) return res.status(404).json({ success: false, error: { message: "Threat not found" } });
   threat.status = "DISCARDED";
@@ -1102,6 +1891,15 @@ app.get("/api/malware/status", (req, res) => {
 });
 
 app.post("/api/malware/analyze", async (req, res) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  if (rejectSuspendedActor(req, res, actor)) return;
+  if (actor.authenticated && actor.rbacRole === "SECURITY_VIEWER") {
+    return res.status(403).json({
+      success: false,
+      requestId: getRequestId(req),
+      error: { code: "FORBIDDEN", message: "Read-only SECURITY_VIEWER role cannot initiate malware scans." },
+    });
+  }
   try {
     const body = req.body || {};
     const hashesInput = body.hashes && typeof body.hashes === "object" ? body.hashes : {};
@@ -1110,7 +1908,7 @@ app.post("/api/malware/analyze", async (req, res) => {
     const rawMd5 = typeof hashesInput.md5 === "string" ? hashesInput.md5 : (typeof body.md5 === "string" ? body.md5 : undefined);
     const rawPrimary = typeof body.hash === "string" ? body.hash : (typeof hashesInput.primary === "string" ? hashesInput.primary : undefined);
 
-    const userEmail = getRequestUserEmail(req);
+    const userEmail = actor.authenticated && actor.email ? actor.email : getRequestUserEmail(req);
     const scanRecord = await malwareService.analyze({
       hashes: { sha256: rawSha256, sha1: rawSha1, md5: rawMd5, primary: rawPrimary },
       fileName: typeof body.fileName === "string" ? body.fileName : (typeof body.filename === "string" ? body.filename : undefined),
@@ -1140,6 +1938,32 @@ app.post("/api/malware/analyze", async (req, res) => {
   }
 });
 
+// Hardened server-side upload sandbox inspection (size limit, magic-byte, filename sanitization, ZIP bomb check, non-executing temp cleanup)
+app.post("/api/malware/upload", requireAnalystOrAdmin, async (req, res) => {
+  const actor = getActorFromReq(req);
+  try {
+    const scanRecord = await malwareService.inspectUploadedSample({
+      fileName: String(req.body?.fileName || req.body?.filename || "sample.bin"),
+      mimeType: typeof req.body?.mimeType === "string" ? req.body.mimeType : undefined,
+      fileBase64: String(req.body?.fileBase64 || req.body?.fileContent || ""),
+      userEmail: actor.email!,
+    });
+    db.malwareScans.unshift(scanRecord as any);
+    if (db.malwareScans.length > 200) db.malwareScans = db.malwareScans.slice(0, 200);
+    saveScanHistoryToDb();
+    res.json({ success: true, data: scanRecord });
+  } catch (err: any) {
+    const status = typeof err?.statusCode === "number" ? err.statusCode : 400;
+    res.status(status).json({
+      success: false,
+      error: {
+        code: err?.code || "MALWARE_UPLOAD_REJECTED",
+        message: err?.message || "Uploaded sample failed security validation.",
+      },
+    });
+  }
+});
+
 app.get("/api/malware/scans", (req, res) => {
   const userEmail = getRequestUserEmail(req);
   if (!userEmail) {
@@ -1156,16 +1980,11 @@ app.get("/api/malware/scans", (req, res) => {
   res.json({ success: true, data: filtered });
 });
 
-app.delete("/api/malware/scans/:id", (req, res) => {
-  const userEmail = getRequestUserEmail(req);
-  if (!userEmail) {
-    return res.status(401).json({
-      success: false,
-      error: { code: "UNAUTHORIZED", message: "Sign in to delete malware scans." },
-    });
-  }
+app.delete("/api/malware/scans/:id", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const userEmail = actor.email!;
   const idx = db.malwareScans.findIndex(
-    (s) => s.id === req.params.id && s.userEmail.toLowerCase() === userEmail.toLowerCase()
+    (s) => s.id === req.params.id && (actor.isAdmin || s.userEmail.toLowerCase() === userEmail.toLowerCase())
   );
   if (idx === -1) {
     return res.status(404).json({
@@ -1179,14 +1998,9 @@ app.delete("/api/malware/scans/:id", (req, res) => {
   res.json({ success: true, data: { id: req.params.id } });
 });
 
-app.delete("/api/malware/scans", (req, res) => {
-  const userEmail = getRequestUserEmail(req);
-  if (!userEmail) {
-    return res.status(401).json({
-      success: false,
-      error: { code: "UNAUTHORIZED", message: "Sign in to clear malware scans." },
-    });
-  }
+app.delete("/api/malware/scans", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const userEmail = actor.email!;
   const before = db.malwareScans.length;
   db.malwareScans = db.malwareScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
   saveScanHistoryToDb();
@@ -1194,14 +2008,9 @@ app.delete("/api/malware/scans", (req, res) => {
   res.json({ success: true, data: { deletedCount: before - db.malwareScans.length } });
 });
 
-app.post("/api/malware/report-ioc", (req, res) => {
-  const { email, isSignedIn } = getAuthenticatedRole(req);
-  if (!isSignedIn || !email) {
-    return res.status(401).json({
-      success: false,
-      error: { code: "UNAUTHORIZED", message: "Sign in to report a malware IOC." },
-    });
-  }
+app.post("/api/malware/report-ioc", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const email = actor.email!;
   const check = validateHashServer(req.body?.hash || req.body?.sha256);
   if (!check.valid) {
     return res.status(400).json({
@@ -1247,14 +2056,9 @@ app.post("/api/malware/report-ioc", (req, res) => {
   res.json({ success: true, data: { hash: check.normalized, hashType: check.type, alreadyExists: exists } });
 });
 
-app.post("/api/malware/escalate-alert", async (req, res) => {
-  const { email, isSignedIn } = getAuthenticatedRole(req);
-  if (!isSignedIn || !email) {
-    return res.status(401).json({
-      success: false,
-      error: { code: "UNAUTHORIZED", message: "Sign in to escalate a security alert." },
-    });
-  }
+app.post("/api/malware/escalate-alert", requireAnalystOrAdmin, async (req, res) => {
+  const actor = getActorFromReq(req);
+  const email = actor.email!;
   const check = validateHashServer(req.body?.hash || req.body?.sha256);
   if (!check.valid) {
     return res.status(400).json({
@@ -1287,6 +2091,15 @@ app.post("/api/malware/escalate-alert", async (req, res) => {
 
 // Legacy Malware Hash Scan Engine — delegates to MalwareForensicsService (zero fabricated verdicts)
 app.post("/api/malware/scan", async (req, res) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  if (rejectSuspendedActor(req, res, actor)) return;
+  if (actor.authenticated && actor.rbacRole === "SECURITY_VIEWER") {
+    return res.status(403).json({
+      success: false,
+      requestId: getRequestId(req),
+      error: { code: "FORBIDDEN", message: "Read-only SECURITY_VIEWER role cannot run malware scans." },
+    });
+  }
   try {
     const { filename, sha256, fileContent } = req.body || {};
     let computedHash = typeof sha256 === "string" ? sha256.trim().toLowerCase() : "";
@@ -1303,7 +2116,7 @@ app.post("/api/malware/scan", async (req, res) => {
         error: { code: "INVALID_HASH", message: validation.error || "A valid MD5, SHA-1, or SHA-256 hash is required." },
       });
     }
-    const userEmail = getRequestUserEmail(req);
+    const userEmail = actor.authenticated && actor.email ? actor.email : getRequestUserEmail(req);
     const scanRecord = await malwareService.analyze({
       hashes: { primary: validation.normalized, sha256: validation.type === "SHA-256" ? validation.normalized : undefined },
       fileName: typeof filename === "string" ? filename : undefined,
@@ -1334,13 +2147,11 @@ app.get("/api/malware/history", (req, res) => {
   res.json({ success: true, data: filteredData });
 });
 
-app.delete("/api/malware/history/:id", (req, res) => {
-  const userEmail = getRequestUserEmail(req);
-  if (!userEmail) {
-    return res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in to delete scan history." } });
-  }
+app.delete("/api/malware/history/:id", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const userEmail = actor.email!;
   const idx = db.malwareScans.findIndex(
-    (s) => s.id === req.params.id && s.userEmail.toLowerCase() === userEmail.toLowerCase()
+    (s) => s.id === req.params.id && (actor.isAdmin || s.userEmail.toLowerCase() === userEmail.toLowerCase())
   );
   if (idx === -1) {
     return res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Scan record not found." } });
@@ -1350,11 +2161,9 @@ app.delete("/api/malware/history/:id", (req, res) => {
   res.json({ success: true, data: { id: req.params.id } });
 });
 
-app.delete("/api/malware/history", (req, res) => {
-  const userEmail = getRequestUserEmail(req);
-  if (!userEmail) {
-    return res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in to clear scan history." } });
-  }
+app.delete("/api/malware/history", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const userEmail = actor.email!;
   const before = db.malwareScans.length;
   db.malwareScans = db.malwareScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
   saveScanHistoryToDb();
@@ -1366,14 +2175,14 @@ app.get("/api/network/events", (req, res) => {
   sendCachedJson(req, res, { success: true, data: db.networkEvents }, 5);
 });
 
-app.get(["/api/network/summary", "/api/network/telemetry"], (req, res) => {
+app.get(["/api/network/summary", "/api/network/telemetry"], async (req, res) => {
   const windowParam = typeof req.query.window === "string" ? req.query.window : "15m";
   const endpointId = typeof req.query.endpointId === "string" ? req.query.endpointId : "all";
-  const { isSignedIn } = getAuthenticatedRole(req);
+  const actor = await resolveVerifiedRequestActor(req);
   const snapshot = telemetryService.getSnapshot({
     window: windowParam,
     endpointId,
-    includeProcessNames: isSignedIn,
+    includeProcessNames: actor.authenticated,
   });
 
   sendCachedJson(req, res, {
@@ -1491,60 +2300,42 @@ app.post("/api/network/speedtest/record", networkRateLimit(20), (req, res) => {
   res.json({ success: true, data: { ...record, snapshot } });
 });
 
-app.post("/api/network/anomalies/:id/acknowledge", (req, res) => {
-  const { email, isSignedIn } = getAuthenticatedRole(req);
-  if (!isSignedIn || !email) {
-    return res.status(401).json({
-      success: false,
-      error: { code: "UNAUTHORIZED", message: "Sign in as an Analyst or Administrator to acknowledge anomalies." },
-    });
-  }
+app.post("/api/network/anomalies/:id/acknowledge", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const email = actor.email!;
   const updated = telemetryService.acknowledgeAnomaly(req.params.id, email);
   if (!updated) {
     return res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Anomaly not found." } });
   }
   try {
-    alertManager.transitionAlert(req.params.id, { status: "ACKNOWLEDGED", actorEmail: email });
+    alertManager.transitionAlert(req.params.id, {
+      status: "ACKNOWLEDGED",
+      actorEmail: email,
+      actorRole: actor.rbacRole,
+    });
   } catch {
     // Ignore if alert not in AlertManager queue
   }
   res.json({ success: true, data: updated });
 });
 
-app.patch("/api/network/thresholds", (req, res) => {
-  const { email, isAdmin } = getAuthenticatedRole(req);
-  if (!isAdmin || !email) {
-    return res.status(403).json({
-      success: false,
-      error: { code: "FORBIDDEN", message: "Administrator access required to update anomaly thresholds." },
-    });
-  }
-  const updated = telemetryService.updateThresholds(req.body || {}, email);
+app.patch("/api/network/thresholds", requireAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const updated = telemetryService.updateThresholds(req.body || {}, actor.email!);
   res.json({ success: true, data: updated });
 });
 
-app.post("/api/network/demo-mode", (req, res) => {
-  const { email, isAdmin } = getAuthenticatedRole(req);
-  if (!isAdmin || !email) {
-    return res.status(403).json({
-      success: false,
-      error: { code: "FORBIDDEN", message: "Administrator access required to toggle simulation replay." },
-    });
-  }
+app.post("/api/network/demo-mode", requireAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
   const enabled = Boolean(req.body?.enabled);
-  const state = telemetryService.setDemoMode(enabled, email);
+  const state = telemetryService.setDemoMode(enabled, actor.email!);
   const snapshot = telemetryService.getSnapshot({ window: "15m", endpointId: "all", includeProcessNames: true });
   res.json({ success: true, data: { demoMode: state, snapshot } });
 });
 
-app.post("/api/network/report-ioc", (req, res) => {
-  const { email, isSignedIn } = getAuthenticatedRole(req);
-  if (!isSignedIn || !email) {
-    return res.status(401).json({
-      success: false,
-      error: { code: "UNAUTHORIZED", message: "Sign in to report an indicator of compromise." },
-    });
-  }
+app.post("/api/network/report-ioc", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const email = actor.email!;
   const ip = String(req.body?.ip || "").trim();
   const reason = String(req.body?.reason || "Reported from Network Telemetry").trim().slice(0, 160);
   if (!isValidIp(ip)) {
@@ -1904,6 +2695,15 @@ app.post("/api/threat-intelligence/virustotal-lookup", async (req, res) => {
 
 // Global Quick Scan Endpoint (Instant Unified Threat Analysis for URLs and Hashes)
 app.post("/api/quick-scan", async (req, res) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  if (rejectSuspendedActor(req, res, actor)) return;
+  if (actor.authenticated && actor.rbacRole === "SECURITY_VIEWER") {
+    return res.status(403).json({
+      success: false,
+      requestId: getRequestId(req),
+      error: { code: "FORBIDDEN", message: "Read-only SECURITY_VIEWER role cannot initiate Quick Scans." },
+    });
+  }
   const { query, typeHint } = req.body;
   if (!query || typeof query !== "string") {
     return res.status(400).json({ success: false, error: { message: "Query string is required for Quick Scan." } });
@@ -2827,7 +3627,7 @@ app.get("/api/threat-intelligence/pipeline-status", (req, res) => {
   sendCachedJson(req, res, { success: true, data: feedPipeline.getStatus() }, 10);
 });
 
-app.post("/api/threat-intelligence/pipeline/run", async (req, res) => {
+app.post("/api/threat-intelligence/pipeline/run", requireAnalystOrAdmin, async (req, res) => {
   const result = await feedPipeline.runCycle("MANUAL");
   res.json({
     success: true,
@@ -2840,7 +3640,7 @@ app.post("/api/threat-intelligence/pipeline/run", async (req, res) => {
   });
 });
 
-app.post("/api/threat-intelligence/pipeline/config", (req, res) => {
+app.post("/api/threat-intelligence/pipeline/config", requireAdmin, (req, res) => {
   const { enabled, intervalMinutes } = req.body || {};
   const status = feedPipeline.configure({
     enabled: typeof enabled === "boolean" ? enabled : undefined,
@@ -2886,7 +3686,7 @@ app.get("/api/threat-intelligence/stream", (req, res) => {
   req.on("close", cleanup);
 });
 
-app.post(["/api/threat-intelligence/refresh", "/api/threat-intel/refresh"], async (req, res) => {
+app.post(["/api/threat-intelligence/refresh", "/api/threat-intel/refresh"], requireAnalystOrAdmin, async (req, res) => {
   const result = await feedPipeline.runCycle("MANUAL");
   const nowIso = new Date().toISOString();
   Object.keys(threatSourcesStatus).forEach((key) => {
@@ -2905,6 +3705,15 @@ app.post(["/api/threat-intelligence/refresh", "/api/threat-intel/refresh"], asyn
 
 // --- Email Phishing Analyzer (SPF / DKIM / DMARC + Display-Name Spoofing) ---
 app.post("/api/email/analyze", async (req, res) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  if (rejectSuspendedActor(req, res, actor)) return;
+  if (actor.authenticated && actor.rbacRole === "SECURITY_VIEWER") {
+    return res.status(403).json({
+      success: false,
+      requestId: getRequestId(req),
+      error: { code: "FORBIDDEN", message: "Read-only SECURITY_VIEWER role cannot initiate email analysis." },
+    });
+  }
   try {
     const { rawEmail, filename } = req.body || {};
     if (!rawEmail || typeof rawEmail !== "string" || rawEmail.trim().length < 10) {
@@ -2981,13 +3790,11 @@ app.get("/api/email/history", (req, res) => {
   res.json({ success: true, data: rows });
 });
 
-app.delete("/api/email/history/:id", (req, res) => {
-  const userEmail = getRequestUserEmail(req);
-  if (!userEmail) {
-    return res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in to delete scan history." } });
-  }
+app.delete("/api/email/history/:id", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const userEmail = actor.email!;
   const idx = db.emailScans.findIndex(
-    (e) => e.id === req.params.id && e.userEmail.toLowerCase() === userEmail.toLowerCase()
+    (e) => e.id === req.params.id && (actor.isAdmin || e.userEmail.toLowerCase() === userEmail.toLowerCase())
   );
   if (idx === -1) {
     return res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Email scan record not found." } });
@@ -2997,11 +3804,9 @@ app.delete("/api/email/history/:id", (req, res) => {
   res.json({ success: true, data: { id: req.params.id } });
 });
 
-app.delete("/api/email/history", (req, res) => {
-  const userEmail = getRequestUserEmail(req);
-  if (!userEmail) {
-    return res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in to clear scan history." } });
-  }
+app.delete("/api/email/history", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const userEmail = actor.email!;
   const before = db.emailScans.length;
   db.emailScans = db.emailScans.filter((e) => e.userEmail.toLowerCase() !== userEmail.toLowerCase());
   saveScanHistoryToDb();
@@ -3546,181 +4351,7 @@ app.get("/api/alerts", async (req, res) => {
   sendCachedJson(req, res, { success: true, data: result }, 5);
 });
 
-app.patch("/api/alerts/:id", async (req, res) => {
-  const actor = await resolveVerifiedRequestActor(req);
-  if (!actor.authenticated || !actor.email) {
-    return res.status(401).json({
-      success: false,
-      error: { code: "UNAUTHORIZED", message: "Sign in to triage security incidents." },
-    });
-  }
-  try {
-    const result = alertManager.transitionAlert(req.params.id, {
-      status: req.body?.status,
-      note: req.body?.note,
-      actorEmail: actor.email,
-    });
-    res.json({ success: true, data: result });
-  } catch (err: any) {
-    res.status(err?.statusCode || 400).json({
-      success: false,
-      error: { code: err?.statusCode === 404 ? "NOT_FOUND" : "INVALID_TRANSITION", message: err?.message || "Failed to update alert." },
-    });
-  }
-});
-
-app.post("/api/alerts/:id/acknowledge", async (req, res) => {
-  const actor = await resolveVerifiedRequestActor(req);
-  if (!actor.authenticated || !actor.email) {
-    return res.status(401).json({
-      success: false,
-      error: { code: "UNAUTHORIZED", message: "Sign in to acknowledge alerts." },
-    });
-  }
-  try {
-    const result = alertManager.transitionAlert(req.params.id, {
-      status: "ACKNOWLEDGED",
-      actorEmail: actor.email,
-    });
-    res.json({ success: true, data: result.alert, counts: result.counts, message: "Alert acknowledged" });
-  } catch (err: any) {
-    res.status(err?.statusCode || 404).json({
-      success: false,
-      error: { code: "NOT_FOUND", message: err?.message || "Alert not found" },
-    });
-  }
-});
-
-app.post("/api/alerts/bulk-acknowledge", async (req, res) => {
-  const actor = await resolveVerifiedRequestActor(req);
-  if (!actor.authenticated || !actor.email) {
-    return res.status(401).json({
-      success: false,
-      error: { code: "UNAUTHORIZED", message: "Sign in to bulk-acknowledge alerts." },
-    });
-  }
-  try {
-    const result = alertManager.bulkAcknowledge(req.body?.ids, actor.email);
-    res.json({ success: true, data: result });
-  } catch (err: any) {
-    res.status(err?.statusCode || 400).json({
-      success: false,
-      error: { code: "INVALID_REQUEST", message: err?.message || "Bulk acknowledge failed." },
-    });
-  }
-});
-
-app.delete("/api/alerts/:id", async (req, res) => {
-  const actor = await resolveVerifiedRequestActor(req);
-  if (!actor.authenticated || !actor.email) {
-    return res.status(401).json({
-      success: false,
-      error: { code: "UNAUTHORIZED", message: "Sign in as Admin to delete incidents." },
-    });
-  }
-  if (!actor.isAdmin) {
-    return res.status(403).json({
-      success: false,
-      error: { code: "FORBIDDEN", message: "Administrator privileges required to delete incidents." },
-    });
-  }
-  try {
-    const result = alertManager.deleteAlert(req.params.id, actor.email);
-    res.json({ success: true, data: result });
-  } catch (err: any) {
-    res.status(err?.statusCode || 404).json({
-      success: false,
-      error: { code: "NOT_FOUND", message: err?.message || "Alert not found." },
-    });
-  }
-});
-
-// AI Triage Explanation for SOC Alerts (Gemini Interactions API + deterministic fallback)
-app.post("/api/alerts/:id/explain", async (req, res) => {
-  const actor = await resolveVerifiedRequestActor(req);
-  if (!actor.authenticated || !actor.email) {
-    return res.status(401).json({
-      success: false,
-      error: { code: "UNAUTHORIZED", message: "Sign in to generate AI incident triage explanations." },
-    });
-  }
-  const target = alertManager.getAllRaw().find((a) => a.id === req.params.id);
-  if (!target) {
-    return res.status(404).json({
-      success: false,
-      error: { code: "NOT_FOUND", message: "Alert not found." },
-    });
-  }
-  const explanation = await aiAnalysisService.explainSecurityAlert(target);
-  auditLogService.record({
-    actor: actor.email,
-    actorRole: actor.role,
-    service: "AI_ANALYSIS",
-    action: "ALERT_AI_EXPLAINED",
-    severity: "INFO",
-    targetId: target.id,
-    summary: `Generated ${explanation.source} triage explanation for alert ${target.id}`,
-  });
-  res.json({ success: true, data: explanation });
-});
-
-// Persistent Unified Audit Log API
-app.get(["/api/audit-logs", "/api/alerts/audit-logs"], async (req, res) => {
-  const actor = await resolveVerifiedRequestActor(req);
-  if (!actor.authenticated || !actor.email) {
-    return res.status(401).json({
-      success: false,
-      error: { code: "UNAUTHORIZED", message: "Sign in to view audit logs." },
-    });
-  }
-  const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : 100;
-  const service = typeof req.query.service === "string" ? req.query.service : undefined;
-  const search = typeof req.query.q === "string" ? req.query.q : undefined;
-  const entries = auditLogService.query({
-    limit,
-    service,
-    search,
-    actor: actor.isAdmin ? undefined : actor.email,
-  });
-  res.setHeader("Cache-Control", "private, no-store");
-  res.json({
-    success: true,
-    data: {
-      entries,
-      scope: actor.isAdmin ? "global" : "user",
-      status: auditLogService.getStatus(),
-    },
-  });
-});
-
-// Independent Backend Services Health Registry
-app.get("/api/services/status", (_req, res) => {
-  res.json({
-    success: true,
-    data: {
-      timestamp: new Date().toISOString(),
-      services: {
-        authRbac: { service: "authRbac", status: "ONLINE", verifier: "firebaseTokenVerifier" },
-        aiAnalysis: aiAnalysisService.getStatus(),
-        localMl: localMlModel.getStatus(),
-        threatIntelPipeline: { service: "threatIntelPipeline", status: "ONLINE", ...feedPipeline.getStatus() },
-        emailAnalyzer: {
-          service: "emailAnalyzer",
-          status: "ONLINE",
-          mode: "RENDER_CLOUD_PRIMARY_WITH_LOCAL_FALLBACK",
-          renderEndpoint: EMAIL_RENDER_API_URL,
-          checks: ["SPF", "DKIM", "DMARC", "DISPLAY_NAME_SPOOF", "HOMOGLYPH", "LINK_MISMATCH"],
-        },
-        malwareForensics: { service: "malwareForensics", status: "ONLINE", ...malwareService.getStatus() },
-        alerts: { service: "alerts", status: "ONLINE", counts: alertManager.getCounts() },
-        webhooks: { service: "webhooks", status: "ONLINE", ssrfHardened: true },
-        auditLog: auditLogService.getStatus(),
-      },
-    },
-  });
-});
-
-// Integration Settings & Hardened Webhooks (all signed-in users can configure & test personal Discord/Slack webhooks; locked for guests)
+// Integration Settings & Hardened Webhooks (registered before /api/alerts/:id so ":id" never shadows "/integrations")
 app.get(["/api/alerts/integrations", "/api/settings", "/api/settings/webhooks"], async (req, res) => {
   const actor = await resolveVerifiedRequestActor(req);
   const config = webhookService.getPublicConfigForActor({ role: actor.role, email: actor.email });
@@ -3733,9 +4364,11 @@ const handleUpdateIntegrations = async (req: express.Request, res: express.Respo
   if (!actor.authenticated || !actor.email) {
     return res.status(401).json({
       success: false,
+      requestId: getRequestId(req),
       error: { code: "UNAUTHORIZED", message: "Sign in to manage Discord or Slack webhook integrations." },
     });
   }
+  if (rejectSuspendedActor(req, res, actor)) return;
   try {
     const { config, changes } = actor.isAdmin
       ? await webhookService.updateConfig(req.body || {}, actor.email)
@@ -3760,9 +4393,11 @@ app.post(["/api/alerts/integrations/test", "/api/webhooks/test", "/api/alerts/te
   if (!actor.authenticated || !actor.email) {
     return res.status(401).json({
       success: false,
+      requestId: getRequestId(req),
       error: { code: "UNAUTHORIZED", message: "Sign in to test webhook endpoints." },
     });
   }
+  if (rejectSuspendedActor(req, res, actor)) return;
 
   const rawChan = String(req.body?.channel || req.body?.platform || req.body?.provider || "").toLowerCase();
   const channel: "discord" | "slack" | null =
@@ -3800,7 +4435,209 @@ app.post(["/api/alerts/integrations/test", "/api/webhooks/test", "/api/alerts/te
   }
 });
 
-app.post("/api/vulnerability/scan", (_req, res) => {
+app.patch("/api/alerts/:id", requireAnalystOrAdmin, async (req, res) => {
+  const actor = getActorFromReq(req);
+  try {
+    const result = alertManager.transitionAlert(req.params.id, {
+      status: req.body?.status,
+      severity: req.body?.severity,
+      resolutionReason: req.body?.resolutionReason,
+      assignee: req.body?.assignee,
+      note: req.body?.note,
+      actorEmail: actor.email!,
+      actorRole: actor.rbacRole,
+    });
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      error: { code: err?.statusCode === 404 ? "NOT_FOUND" : "INVALID_TRANSITION", message: err?.message || "Failed to update alert." },
+    });
+  }
+});
+
+app.patch("/api/alerts/:id/assign", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  try {
+    const result = alertManager.assignAlert(req.params.id, {
+      assignee: String(req.body?.assignee || ""),
+      actorEmail: actor.email!,
+      actorRole: actor.rbacRole,
+    });
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      error: { code: "ASSIGN_FAILED", message: err?.message || "Failed to assign analyst." },
+    });
+  }
+});
+
+app.post("/api/alerts/:id/evidence", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  try {
+    const result = alertManager.addEvidence(req.params.id, {
+      type: req.body?.type,
+      value: req.body?.value,
+      note: req.body?.note,
+      actorEmail: actor.email!,
+      actorRole: actor.rbacRole,
+    });
+    res.status(201).json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      error: { code: "EVIDENCE_FAILED", message: err?.message || "Failed to attach evidence." },
+    });
+  }
+});
+
+app.get("/api/alerts/:id/timeline", requireAuthenticated, (req, res) => {
+  try {
+    const timeline = alertManager.getTimeline(req.params.id);
+    res.json({ success: true, data: timeline });
+  } catch (err: any) {
+    res.status(err?.statusCode || 404).json({
+      success: false,
+      error: { code: "NOT_FOUND", message: err?.message || "Alert not found." },
+    });
+  }
+});
+
+app.post("/api/alerts/:id/acknowledge", requireAnalystOrAdmin, async (req, res) => {
+  const actor = getActorFromReq(req);
+  try {
+    const result = alertManager.transitionAlert(req.params.id, {
+      status: "ACKNOWLEDGED",
+      actorEmail: actor.email!,
+      actorRole: actor.rbacRole,
+    });
+    res.json({ success: true, data: result.alert, counts: result.counts, message: "Alert acknowledged" });
+  } catch (err: any) {
+    res.status(err?.statusCode || 404).json({
+      success: false,
+      error: { code: "NOT_FOUND", message: err?.message || "Alert not found" },
+    });
+  }
+});
+
+app.post("/api/alerts/bulk-acknowledge", requireAnalystOrAdmin, async (req, res) => {
+  const actor = getActorFromReq(req);
+  try {
+    const result = alertManager.bulkAcknowledge(req.body?.ids, actor.email!);
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({
+      success: false,
+      error: { code: "INVALID_REQUEST", message: err?.message || "Bulk acknowledge failed." },
+    });
+  }
+});
+
+app.delete("/api/alerts/:id", requireAdmin, async (req, res) => {
+  const actor = getActorFromReq(req);
+  try {
+    const result = alertManager.deleteAlert(req.params.id, actor.email!);
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(err?.statusCode || 404).json({
+      success: false,
+      error: { code: "NOT_FOUND", message: err?.message || "Alert not found." },
+    });
+  }
+});
+
+// AI Triage Explanation for SOC Alerts (Gemini Interactions API + deterministic fallback)
+app.post("/api/alerts/:id/explain", requireAnalystOrAdmin, async (req, res) => {
+  const actor = getActorFromReq(req);
+  const target = alertManager.getAllRaw().find((a) => a.id === req.params.id);
+  if (!target) {
+    return res.status(404).json({
+      success: false,
+      error: { code: "NOT_FOUND", message: "Alert not found." },
+    });
+  }
+  const explanation = await aiAnalysisService.explainSecurityAlert(target);
+  alertManager.recordAiExplanation(target.id, {
+    actorEmail: actor.email!,
+    actorRole: actor.rbacRole,
+    source: explanation.source,
+    model: explanation.model,
+  });
+  auditLogService.record({
+    actor: actor.email!,
+    actorRole: actor.rbacRole,
+    service: "AI_ANALYSIS",
+    action: "ALERT_AI_EXPLAINED",
+    severity: "INFO",
+    targetId: target.id,
+    summary: `Generated ${explanation.source} triage explanation for alert ${target.id}`,
+  });
+  res.json({ success: true, data: explanation });
+});
+
+// Persistent Unified Audit Log API
+app.get(["/api/audit-logs", "/api/alerts/audit-logs"], async (req, res) => {
+  const actor = await resolveVerifiedRequestActor(req);
+  const authCheck = authorizeActor(actor, ["ADMIN", "SOC_ANALYST", "SECURITY_VIEWER"], {
+    path: req.originalUrl,
+  });
+  if (!authCheck.allowed) {
+    return res.status(authCheck.statusCode).json({
+      success: false,
+      error: { code: authCheck.code, message: authCheck.message },
+    });
+  }
+  const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : 100;
+  const service = typeof req.query.service === "string" ? req.query.service : undefined;
+  const search = typeof req.query.q === "string" ? req.query.q : undefined;
+  const entries = auditLogService.query({
+    limit,
+    service,
+    search,
+    actor: actor.isAdmin ? undefined : actor.email!,
+  });
+  res.setHeader("Cache-Control", "private, no-store");
+  res.json({
+    success: true,
+    data: {
+      entries,
+      scope: actor.isAdmin ? "global" : "user",
+      status: auditLogService.getStatus(),
+    },
+  });
+});
+
+// Independent Backend Services Health Registry (Public-safe summary — NO internal ML dataset metrics)
+app.get("/api/services/status", (_req, res) => {
+  res.json({
+    success: true,
+    data: {
+      timestamp: new Date().toISOString(),
+      services: {
+        authRbac: { service: "authRbac", status: "ONLINE", verifier: "firebaseTokenVerifier" },
+        aiAnalysis: aiAnalysisService.getStatus(),
+        localMl: localMlModel.getPublicStatus(),
+        threatIntelPipeline: { service: "threatIntelPipeline", status: "ONLINE", ...feedPipeline.getStatus() },
+        emailAnalyzer: {
+          service: "emailAnalyzer",
+          status: "ONLINE",
+          mode: "RENDER_CLOUD_PRIMARY_WITH_LOCAL_FALLBACK",
+          renderEndpoint: EMAIL_RENDER_API_URL,
+          checks: ["SPF", "DKIM", "DMARC", "DISPLAY_NAME_SPOOF", "HOMOGLYPH", "LINK_MISMATCH"],
+        },
+        malwareForensics: { service: "malwareForensics", status: "ONLINE", ...malwareService.getStatus() },
+        alerts: { service: "alerts", status: "ONLINE", counts: alertManager.getCounts() },
+        webhooks: { service: "webhooks", status: "ONLINE", ssrfHardened: true },
+        auditLog: auditLogService.getStatus(),
+      },
+    },
+  });
+});
+
+// Integration Settings & Hardened Webhooks routes moved above /api/alerts/:id to prevent route shadowing.
+
+app.post("/api/vulnerability/scan", requireAnalystOrAdmin, (_req, res) => {
   res.json({
     success: true,
     data: [],
@@ -3808,31 +4645,65 @@ app.post("/api/vulnerability/scan", (_req, res) => {
   });
 });
 
-app.delete("/api/history", (req, res) => {
-  const userEmail = getRequestUserEmail(req);
-  if (userEmail) {
-    db.phishingScans = db.phishingScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
-    db.malwareScans = db.malwareScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
-    db.emailScans = db.emailScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
-  } else {
-    db.phishingScans = [];
-    db.malwareScans = [];
-    db.emailScans = [];
-  }
+app.delete("/api/history", requireAnalystOrAdmin, (req, res) => {
+  const actor = getActorFromReq(req);
+  const userEmail = actor.email!;
+  db.phishingScans = db.phishingScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
+  db.malwareScans = db.malwareScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
+  db.emailScans = db.emailScans.filter((s) => s.userEmail.toLowerCase() !== userEmail.toLowerCase());
   saveScanHistoryToDb();
   res.json({ success: true, message: "History cleared successfully" });
 });
 
-// Explicit API 404 & Error Handler
-app.use("/api", (err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
-  console.warn("API notice:", err?.message);
+// Explicit API 404 & Sanitized Error Handler
+app.use("/api", (err: any, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  const requestId = getRequestId(req);
+  const isSyntaxErr = err instanceof SyntaxError && "body" in err;
+  const statusCode = isSyntaxErr ? 400 : Number(err?.statusCode) || 500;
+  const errorCode = isSyntaxErr
+    ? "INVALID_JSON"
+    : String(err?.code || (statusCode >= 500 ? "INTERNAL_SERVER_ERROR" : "REQUEST_FAILED"));
+  const safeMessage = isSyntaxErr
+    ? "Malformed JSON request payload."
+    : redactSensitiveText(err?.message || "Internal server error", 240);
+
+  const reqAny = req as express.Request & {
+    verifiedActor?: { email?: string | null; rbacRole?: string };
+    _csMarkErrorRecorded?: () => void;
+  };
+  reqAny._csMarkErrorRecorded?.();
+
+  systemHealthService.recordError({
+    requestId,
+    method: req.method,
+    path: req.originalUrl || req.path,
+    statusCode,
+    actorEmail: reqAny.verifiedActor?.email || undefined,
+    actorRole: reqAny.verifiedActor?.rbacRole || undefined,
+    errorCode,
+    message: safeMessage,
+    stack: statusCode >= 500 ? err?.stack : undefined,
+  });
+
+  console.warn(`[${requestId}] API notice (${statusCode} ${errorCode}):`, safeMessage);
   if (!res.headersSent) {
-    res.status(500).json({ success: false, error: { message: err?.message || "Internal server error" } });
+    res.status(statusCode).json({
+      success: false,
+      source: "cybershield-api",
+      requestId,
+      error: { code: errorCode, message: safeMessage },
+    });
   }
 });
 
 app.use("/api/*", (req, res) => {
-  res.status(404).json({ success: false, error: { message: `API route ${req.originalUrl} not found` } });
+  const requestId = getRequestId(req);
+  res.status(404).json({
+    success: false,
+    source: "cybershield-api",
+    requestId,
+    error: { code: "ROUTE_NOT_FOUND", message: `API route ${req.originalUrl} not found` },
+  });
 });
 
 function getLatestMtimeMs(targetPath: string): number {
@@ -3940,4 +4811,19 @@ async function startServer() {
   });
 }
 
-startServer();
+if (process.env.CYBERSHIELD_NO_AUTO_LISTEN !== "true") {
+  void startServer();
+}
+
+export {
+  app,
+  alertManager,
+  malwareService,
+  webhookService,
+  localMlModel,
+  telemetryService,
+  rbacService,
+  falsePositiveService,
+  backupService,
+  systemHealthService,
+};

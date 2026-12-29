@@ -1,16 +1,18 @@
 import React, { useState, useEffect, Suspense } from "react";
-import Layout from "./components/Layout";
-import DashboardView from "./components/DashboardView";
-import GuidedTour from "./components/GuidedTour";
+import Layout from "./components/layout/Layout";
+import DashboardView from "./features/dashboard/DashboardView";
+import GuidedTour from "./components/common/GuidedTour";
 import { lazyWithRetry } from "./utils/lazyWithRetry";
-const PhishingView = lazyWithRetry(() => import("./components/PhishingView"));
-const MalwareView = lazyWithRetry(() => import("./components/MalwareView"));
-const VulnerabilityScannerView = lazyWithRetry(() => import("./components/VulnerabilityScannerView"));
-const NetworkView = lazyWithRetry(() => import("./components/NetworkView"));
-const ThreatIntelView = lazyWithRetry(() => import("./components/ThreatIntelView"));
-const AlertsView = lazyWithRetry(() => import("./components/AlertsView"));
-const SettingsView = lazyWithRetry(() => import("./components/SettingsView"));
-const EmailPhishingView = lazyWithRetry(() => import("./components/EmailPhishingView"));
+const PhishingView = lazyWithRetry(() => import("./features/phishing/PhishingView"));
+const MalwareView = lazyWithRetry(() => import("./features/malware/MalwareView"));
+const VulnerabilityScannerView = lazyWithRetry(() => import("./features/vulnerability/VulnerabilityScannerView"));
+const NetworkView = lazyWithRetry(() => import("./features/network/NetworkView"));
+const ThreatIntelView = lazyWithRetry(() => import("./features/threat-intel/ThreatIntelView"));
+const AlertsView = lazyWithRetry(() => import("./features/alerts/AlertsView"));
+const SettingsView = lazyWithRetry(() => import("./features/settings/SettingsView"));
+const EmailPhishingView = lazyWithRetry(() => import("./features/email-phishing/EmailPhishingView"));
+const MlPerformanceView = lazyWithRetry(() => import("./features/ml-performance/MlPerformanceView"));
+const AdminControlView = lazyWithRetry(() => import("./features/admin/AdminControlView"));
 import { DashboardSummary, SecurityAlert, NetworkEvent, ThreatItem, PhishingScan, MalwareScan, EmailAnalysisResult } from "./types";
 import {
   fetchDashboardSync,
@@ -18,10 +20,10 @@ import {
 } from "./services/api";
 import { usePolledResource, broadcastTabSnapshot } from "./hooks/usePolledResource";
 import { AuthProvider, useAuth } from "./context/AuthContext";
-import ErrorBoundary from "./components/ErrorBoundary";
+import ErrorBoundary from "./components/common/ErrorBoundary";
 
 function MainApp() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, isAdmin, loading: authLoading } = useAuth();
   const userEmail = user?.email || "";
   const [activeTab, setActiveTab] = useState("dashboard");
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
@@ -191,6 +193,16 @@ function MainApp() {
             }}
           />
         )}
+        {activeTab === "mlPerformance" && (isAdmin ? <MlPerformanceView /> : (
+          <div className="p-8 rounded-xl bg-[#0f0f10] border border-rose-900/50 text-center text-xs font-mono text-rose-400">
+            Access Denied: ML Model Performance is restricted to ADMIN users.
+          </div>
+        ))}
+        {activeTab === "adminControl" && (isAdmin ? <AdminControlView /> : (
+          <div className="p-8 rounded-xl bg-[#0f0f10] border border-rose-900/50 text-center text-xs font-mono text-rose-400">
+            Access Denied: System Health & RBAC Admin Control is restricted to ADMIN users.
+          </div>
+        ))}
         {(activeTab === "settings" || activeTab === "extension") && (
           <SettingsView
             isDarkMode={isDarkMode}

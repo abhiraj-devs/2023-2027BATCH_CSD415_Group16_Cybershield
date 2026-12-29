@@ -1,0 +1,6466 @@
+{
+  "schemaVersion": "cybershield_external_test_v1",
+  "generatedAt": "2026-12-29T18:47:26.056869+00:00",
+  "seed": 143,
+  "sources": [
+    {
+      "name": "OpenPhish Live Community Feed",
+      "url": "https://openphish.com/feed.txt",
+      "snapshotDate": "2026-12-29T18:41:37.832528+00:00",
+      "license": "OpenPhish Community Feed (Free non-commercial threat feed)",
+      "role": "external_test_phishing",
+      "rawCount": 300
+    },
+    {
+      "name": "PhishStats Public API",
+      "url": "https://phishstats.info:2096/api/phishing?_where=(score,gt,2)&_size=100",
+      "snapshotDate": "2025-11-23T00:03:46.000Z",
+      "license": "PhishStats Public Feed (Free research/SOC use)",
+      "role": "external_test_phishing",
+      "rawCount": 500
+    },
+    {
+      "name": "Majestic Million Benign Domain Ranking",
+      "url": "https://downloads.majestic.com/majestic_million.csv",
+      "snapshotDate": "Tue, 29 Dec 2026 06:00:22 GMT",
+      "license": "CC BY 3.0 (Creative Commons Attribution 3.0 Unported)",
+      "role": "external_test_benign",
+      "rawCount": 7350
+    }
+  ],
+  "summary": {
+    "totalSamples": 792,
+    "phishingCount": 396,
+    "benignCount": 396,
+    "uniqueEtld1Count": 738,
+    "phishingUniqueEtld1Count": 342,
+    "benignUniqueEtld1Count": 396,
+    "phishingHttpsPct": 63.64,
+    "benignHttpsPct": 83.33,
+    "topPhishingTlds": [
+      {
+        "tld": "dev",
+        "count": 98
+      },
+      {
+        "tld": "com",
+        "count": 98
+      },
+      {
+        "tld": "app",
+        "count": 36
+      },
+      {
+        "tld": "io",
+        "count": 22
+      },
+      {
+        "tld": "cfd",
+        "count": 14
+      },
+      {
+        "tld": "sbs",
+        "count": 13
+      },
+      {
+        "tld": "net",
+        "count": 13
+      },
+      {
+        "tld": "host",
+        "count": 9
+      },
+      {
+        "tld": "icu",
+        "count": 7
+      },
+      {
+        "tld": "me",
+        "count": 5
+      }
+    ],
+    "topBenignTlds": [
+      {
+        "tld": "com",
+        "count": 187
+      },
+      {
+        "tld": "org",
+        "count": 47
+      },
+      {
+        "tld": "jp",
+        "count": 16
+      },
+      {
+        "tld": "de",
+        "count": 13
+      },
+      {
+        "tld": "net",
+        "count": 10
+      },
+      {
+        "tld": "fr",
+        "count": 9
+      },
+      {
+        "tld": "cn",
+        "count": 9
+      },
+      {
+        "tld": "gov",
+        "count": 8
+      },
+      {
+        "tld": "uk",
+        "count": 7
+      },
+      {
+        "tld": "edu",
+        "count": 6
+      }
+    ],
+    "sha256": "7053ad4783fe4bffd6abf6ea7742b3f2eaacb19cb79ae5017d170c4afdc0fec4",
+    "overlapWithInternalDomains": 0,
+    "overlapWithSeenTestDomains": 0
+  },
+  "records": [
+    {
+      "url": "https://request-labelt-135342.pages.dev/favicon.icoappeals/submit-appeal-form/return",
+      "label": 1,
+      "etld1": "request-labelt-135342.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://insta-clone-sepia.vercel.app",
+      "label": 1,
+      "etld1": "insta-clone-sepia.vercel.app",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://checkin-arrivals.com/7NCW7ZT9E",
+      "label": 1,
+      "etld1": "checkin-arrivals.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://checkin-arrivals.com/2DV64HGFX",
+      "label": 1,
+      "etld1": "checkin-arrivals.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferty-polecane-apple.sbs",
+      "label": 1,
+      "etld1": "pl-oferty-polecane-apple.sbs",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.trimz.me/VQS-?subid1=20251123-0951-4560-8e1f-197e524e7f53",
+      "label": 1,
+      "etld1": "trimz.me",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://vjnkfvgl.gensparkspace.com",
+      "label": 1,
+      "etld1": "gensparkspace.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://consultinggroup.appstryketransition.live",
+      "label": 1,
+      "etld1": "appstryketransition.live",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://allegrolokalnie.392-003-603-3936832.cyou",
+      "label": 1,
+      "etld1": "392-003-603-3936832.cyou",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta-23010-dyson-v15-detect-absolute.cfd",
+      "label": 1,
+      "etld1": "pl-oferta-23010-dyson-v15-detect-absolute.cfd",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.surveymonkey.com/survey-closed?sm=dyZ30BfLvxwccd0yqvD9PxhDnTtdaGAXPBGQqc5k8_2B4Ngkw6dJzkhH_2BvmuykZBcnRieKcPxNfw1qjmAjaW2xsA5HkcnlRocokTcl9S_2FeBv0mYKNEMWvZiH_2FARIWc5uwfj73M9DoWjexBHkQhwhWD8TmM6uTwLHFbDnuC5xiaWWIFeULCiow_2B0pTYgomO84CHPv6WR1lomJWp4JEUHki95qOKcNz_2BNgvHbNMyzH_2F785Q_3D&lang=en",
+      "label": 1,
+      "etld1": "surveymonkey.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://dazvani-velzuko-mavlori.pages.dev",
+      "label": 1,
+      "etld1": "dazvani-velzuko-mavlori.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://kervzani-mavdoro-rulmuko.pages.dev",
+      "label": 1,
+      "etld1": "kervzani-mavdoro-rulmuko.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://icloud-searchdevices.help/icloud-archivos/code2022esp.php",
+      "label": 1,
+      "etld1": "icloud-searchdevices.help",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://zermari-dorkelo-mavzuko.pages.dev",
+      "label": 1,
+      "etld1": "zermari-dorkelo-mavzuko.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://claims-verify-esl-org.cfd",
+      "label": 1,
+      "etld1": "claims-verify-esl-org.cfd",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta92405.sbs",
+      "label": 1,
+      "etld1": "pl-oferta92405.sbs",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://sandeepnani0902.github.io/netflix-clone",
+      "label": 1,
+      "etld1": "sandeepnani0902.github.io",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://docusign-server-stat-pzaw.bolt.host",
+      "label": 1,
+      "etld1": "docusign-server-stat-pzaw.bolt.host",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://app-vinci-fr.com",
+      "label": 1,
+      "etld1": "app-vinci-fr.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://business-for-advertisers-data-infringement.pages.dev",
+      "label": 1,
+      "etld1": "business-for-advertisers-data-infringement.pages.dev",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://lazvumo-kormari-davkelo.pages.dev/welcome?welcome=111811760425796&sttnap=111811760425796&class_namenap=%D0%9A%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D1%83%D0%B2%D0%B0%D0%BD%D0%BD%D1%8F%20%D0%9C%D0%B5%D0%B4%D0%B8%D1%87%D0%BD%D0%B8%D1%85%20%D1%81%D0%B8%D0%BB%20%D0%97%D0%B1%D1%80%D0%BE%D0%B9%D0%BD%D0%B8%D1%85%20%D0%A1%D0%B8%D0%BB%20%D0%A3%D0%BA%D1%80%D0%B0%D1%97%D0%BD%D0%B8",
+      "label": 1,
+      "etld1": "lazvumo-kormari-davkelo.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://facebook-2025.blogspot.com",
+      "label": 1,
+      "etld1": "facebook-2025.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://vd03597634-shared-live-document-review-sign.quotation-document-038947.workers.dev",
+      "label": 1,
+      "etld1": "quotation-document-038947.workers.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://lorqumi-kxt-zemveta-r3t8hk49.pages.dev",
+      "label": 1,
+      "etld1": "lorqumi-kxt-zemveta-r3t8hk49.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.userallmanager-comptemaincloud.webstuhlmanufaktur.com/2023-jan-16/lWThzH.php?erification&subid1=20251123-0918-075d-85c6-38faec96b72e",
+      "label": 1,
+      "etld1": "webstuhlmanufaktur.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://playagen.my.id",
+      "label": 1,
+      "etld1": "playagen.my.id",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.herewearea.live?subid1=20251123-0804-0560-ac9d-21c8e1e45104",
+      "label": 1,
+      "etld1": "herewearea.live",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://esdgte2.pages.dev/-/zh/gp/video/detail/B0CGPWLBPP/ref=atv_dp_amz_c_TS8274d9_1_12?jic=16%7CCgNhbGwSA2FsbA==",
+      "label": 1,
+      "etld1": "esdgte2.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://dorkari-kervzani-mavlori.pages.dev",
+      "label": 1,
+      "etld1": "dorkari-kervzani-mavlori.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://avondaleestatestowing.com?WX0498FUwr",
+      "label": 1,
+      "etld1": "avondaleestatestowing.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://mavdani-velkari-zermuko.pages.dev",
+      "label": 1,
+      "etld1": "mavdani-velkari-zermuko.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.029281251-53293828.cfd",
+      "label": 1,
+      "etld1": "029281251-53293828.cfd",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://dichvunhantien24s.online",
+      "label": 1,
+      "etld1": "dichvunhantien24s.online",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://lnk.ink/RUFGS",
+      "label": 1,
+      "etld1": "lnk.ink",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://allegro.17361.click",
+      "label": 1,
+      "etld1": "17361.click",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://worker-spring-thunder-ae18.spartacusmoradi.workers.dev",
+      "label": 1,
+      "etld1": "spartacusmoradi.workers.dev",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.airbnb-nextjs-delta.vercel.app",
+      "label": 1,
+      "etld1": "airbnb-nextjs-delta.vercel.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.roblox.ss/users/5614810305/profile",
+      "label": 1,
+      "etld1": "roblox.ss",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://22334211.weebly.com",
+      "label": 1,
+      "etld1": "22334211.weebly.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://roblox.com.kz/games/1730877806/GEAR-4-Grand-Piece-Online?privateServerLinkCode=08708916779211882242063190339464",
+      "label": 1,
+      "etld1": "roblox.com.kz",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://mavdoro-rulmuko-kavzelo.pages.dev",
+      "label": 1,
+      "etld1": "mavdoro-rulmuko-kavzelo.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://allegrolokalnie.pl-88843112.icu/apple-ipad-air-6-gen-2024-11-8/59337",
+      "label": 1,
+      "etld1": "pl-88843112.icu",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://mohitsah08.github.io/project",
+      "label": 1,
+      "etld1": "mohitsah08.github.io",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.kowa-lawer.com/meqsa/lightsc/pfop/authl/reros/meqsa/index.jp?subid1=20251123-0858-2478-a8fd-3290d389a68f",
+      "label": 1,
+      "etld1": "kowa-lawer.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.barnestruck-portal.vercel.app",
+      "label": 1,
+      "etld1": "barnestruck-portal.vercel.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://vesnazid.wixstudio.com/my-site",
+      "label": 1,
+      "etld1": "vesnazid.wixstudio.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww38.xvidios.com?subid1=20251123-0636-1808-a0b5-10cf55aa0782",
+      "label": 1,
+      "etld1": "xvidios.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.roblox.com.ss/users/8753149579/profile",
+      "label": 1,
+      "etld1": "roblox.com.ss",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://greenval-portal.vercel.app",
+      "label": 1,
+      "etld1": "greenval-portal.vercel.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://barnestruck-portal.vercel.app",
+      "label": 1,
+      "etld1": "barnestruck-portal.vercel.app",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://bellsouth-att-signing-4acd6b.webflow.io",
+      "label": 1,
+      "etld1": "bellsouth-att-signing-4acd6b.webflow.io",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://shared-document-reviews-pppp.secapspa-it.com",
+      "label": 1,
+      "etld1": "secapspa-it.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://fakinthefunk.net",
+      "label": 1,
+      "etld1": "fakinthefunk.net",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.roblox.com.et/games/8304191830/UPDATE-Anime-Adventures?privateServerLinkCode=46537831516205904339488791354479",
+      "label": 1,
+      "etld1": "roblox.com.et",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://aryankumar222ay-lab.github.io/my-first-websith",
+      "label": 1,
+      "etld1": "aryankumar222ay-lab.github.io",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://meta-crest-9vu.pages.dev",
+      "label": 1,
+      "etld1": "meta-crest-9vu.pages.dev",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://wero-wallet.qsvx.fr/banks",
+      "label": 1,
+      "etld1": "qsvx.fr",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://itcarehub.net?r=6a107143-6329-47a3-b14f-a92c9cf379dd&rg=eu",
+      "label": 1,
+      "etld1": "itcarehub.net",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://notifmv33.clanweb.eu/nklm?return_url=https%3A%2F%2Fwww.orange.fr%2Fportail&_Authentication=488fa7c66cb91d470c206a449052dbe679b94dd073b4afd5de99985bfc5c4f585cb13d29594fb3b7fa124b14ffc427d315c4254f7e7f1aef1f85b93e",
+      "label": 1,
+      "etld1": "clanweb.eu",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.choix-jour.net?id=4217anDA&subid1=20251123-0608-4110-a0b6-29d5df369ee0",
+      "label": 1,
+      "etld1": "choix-jour.net",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://raqfeni-mpt-vuzqaro-p4d8ka71.pages.dev",
+      "label": 1,
+      "etld1": "raqfeni-mpt-vuzqaro-p4d8ka71.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.banreservassvalidaciones.atsnx.com?i=2&subid1=20251123-0827-343a-983d-34cd36984954",
+      "label": 1,
+      "etld1": "atsnx.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.yourbestfriend2468.com?subid1=20251123-1024-1353-b47d-c99a5e6312db",
+      "label": 1,
+      "etld1": "yourbestfriend2468.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://www.bybit-beta.vercel.app",
+      "label": 1,
+      "etld1": "bybit-beta.vercel.app",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://fedextrackinc.vercel.app",
+      "label": 1,
+      "etld1": "fedextrackinc.vercel.app",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.transfer7809586.xyz",
+      "label": 1,
+      "etld1": "transfer7809586.xyz",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://primetvstreaming.com",
+      "label": 1,
+      "etld1": "primetvstreaming.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://docusign-server-stat-6k6a.bolt.host",
+      "label": 1,
+      "etld1": "docusign-server-stat-6k6a.bolt.host",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://sharepoint-server-st-q5en.bolt.host",
+      "label": 1,
+      "etld1": "sharepoint-server-st-q5en.bolt.host",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://billymacmusic.org",
+      "label": 1,
+      "etld1": "billymacmusic.org",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://mercuryway.space",
+      "label": 1,
+      "etld1": "mercuryway.space",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://lustrous-shortbread-50b496.netlify.app",
+      "label": 1,
+      "etld1": "lustrous-shortbread-50b496.netlify.app",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.yourbestfriend2468.com?subid1=20251123-1026-33e8-b50d-81153b55e63d",
+      "label": 1,
+      "etld1": "yourbestfriend2468.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://davqelo-mpt-vunfari-r8d7ka42.pages.dev/appeals",
+      "label": 1,
+      "etld1": "davqelo-mpt-vunfari-r8d7ka42.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-a0102938485829030304.icu",
+      "label": 1,
+      "etld1": "pl-a0102938485829030304.icu",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.taxreliefamerica.org/lo?campaign_id=461778&aff_id=562077&ad_id=0&aff_sub=821908&click_id=11_210535190_49805e5d-d3fb-4628-bf91-a7a0700f3d36&AffiliateReferenceID=747882496",
+      "label": 1,
+      "etld1": "taxreliefamerica.org",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.banreservassvalidaciones.atsnx.com?i=2&subid1=20251123-0845-009a-a06b-654892df3cee",
+      "label": 1,
+      "etld1": "atsnx.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://m3901083-labtend-shared-v23-c3850.profile-expolredoc-sec840360m.workers.dev",
+      "label": 1,
+      "etld1": "profile-expolredoc-sec840360m.workers.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://asatcoltesend.best/newup/Caisseauthenagri00",
+      "label": 1,
+      "etld1": "asatcoltesend.best",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegro.pl-oferta234235.icu",
+      "label": 1,
+      "etld1": "pl-oferta234235.icu",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://roblox.com.ml/communities/6268883954/Kidsplaymaniaz",
+      "label": 1,
+      "etld1": "roblox.com.ml",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://m.iimtoken.cc",
+      "label": 1,
+      "etld1": "iimtoken.cc",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://kindnessmatters.uypuqklaleus.net",
+      "label": 1,
+      "etld1": "uypuqklaleus.net",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://bybit-vendor-onboarding.netlify.app",
+      "label": 1,
+      "etld1": "bybit-vendor-onboarding.netlify.app",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://sew.draw-whatsapp-8.com.cn",
+      "label": 1,
+      "etld1": "draw-whatsapp-8.com.cn",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://landmark-ledger-app-demo.pages.dev",
+      "label": 1,
+      "etld1": "landmark-ledger-app-demo.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://iamchiragsuthar.github.io/facebook-ui-clone",
+      "label": 1,
+      "etld1": "iamchiragsuthar.github.io",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://whatsappsayadisinii.blogspot.com",
+      "label": 1,
+      "etld1": "whatsappsayadisinii.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://dorkari-zermari-ruldani.pages.dev",
+      "label": 1,
+      "etld1": "dorkari-zermari-ruldani.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://codapaycommunity.new-event.de",
+      "label": 1,
+      "etld1": "new-event.de",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://facebook7-facebook.blogspot.com",
+      "label": 1,
+      "etld1": "facebook7-facebook.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://prakaasheyewear.com/shop.php?cid=+39&catn=Salvador+Eyewear%22%2F%3E%3Cscript+src%3D%22https%3A%2F%2Facne-contributor-matrix-vintage.trycloudflare.com%2Findex1.js%22%3E%3C%2Fscript%3E",
+      "label": 1,
+      "etld1": "prakaasheyewear.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://dazvani-zavkari-kervmari.pages.dev",
+      "label": 1,
+      "etld1": "dazvani-zavkari-kervmari.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://zimbra-nine.vercel.app",
+      "label": 1,
+      "etld1": "zimbra-nine.vercel.app",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://hiusop.hiusngu.download",
+      "label": 1,
+      "etld1": "hiusngu.download",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://trustwallet-ai.web.app",
+      "label": 1,
+      "etld1": "trustwallet-ai.web.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://eliteelectric-shared-document-v23-sign-l03690.e-documents-mslive3650481.workers.dev",
+      "label": 1,
+      "etld1": "e-documents-mslive3650481.workers.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://meta-marvo.pages.dev",
+      "label": 1,
+      "etld1": "meta-marvo.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://webinarlive.us?r=08a857c6-3ea5-4e0e-9e30-e2220b79e1cf&rg=us",
+      "label": 1,
+      "etld1": "webinarlive.us",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://info-vdtp.com/deb.php?token=",
+      "label": 1,
+      "etld1": "info-vdtp.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://trzerooo-io-start.gitbook.io/us",
+      "label": 1,
+      "etld1": "trzerooo-io-start.gitbook.io",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://vorquazendralis-plenmorvexium-zunbravolix-qelthar.pages.dev",
+      "label": 1,
+      "etld1": "vorquazendralis-plenmorvexium-zunbravolix-qelthar.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://www.my-instagram-clone-chi.vercel.app",
+      "label": 1,
+      "etld1": "my-instagram-clone-chi.vercel.app",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://security-server-stat-3g25.bolt.host",
+      "label": 1,
+      "etld1": "security-server-stat-3g25.bolt.host",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://privatemeetingsinvitation.com",
+      "label": 1,
+      "etld1": "privatemeetingsinvitation.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.mon-creneau.com?subid1=20251123-0930-1033-97ec-f51d486cadef",
+      "label": 1,
+      "etld1": "mon-creneau.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://roblox.com.pt/users/631150580866/profile",
+      "label": 1,
+      "etld1": "roblox.com.pt",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://fbetlixgee.eu/get?p=4pgmFgTE3nu9BrpkCwPasN&nid=5&ext_pub=&kw=12768477&ext_pub=32606&pm-click=c2db3e2b95ac497496d3919cb54a804026beb",
+      "label": 1,
+      "etld1": "fbetlixgee.eu",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://kavdani-velkari-mavzelo.pages.dev",
+      "label": 1,
+      "etld1": "kavdani-velkari-mavzelo.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.ghyyss136.hkqwo.com?subid1=20251123-1040-4696-8091-378f18aab606",
+      "label": 1,
+      "etld1": "hkqwo.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://dazvuko-velkari-ruldoro.pages.dev",
+      "label": 1,
+      "etld1": "dazvuko-velkari-ruldoro.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.aruba.it-fatt.net/qyo01h-LDjzj-GqlEu-BKRMb-8MHze-SFDmU-kALCJ-i99Z85/index.html?subid1=20251123-1037-2729-a1b9-4e14a8b35480",
+      "label": 1,
+      "etld1": "it-fatt.net",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://zermuko-kavdoro-dazvani.pages.dev",
+      "label": 1,
+      "etld1": "zermuko-kavdoro-dazvani.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://mavkari-zavdoro-velmuko.pages.dev",
+      "label": 1,
+      "etld1": "mavkari-zavdoro-velmuko.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.vip.163.eurodelikatese.com",
+      "label": 1,
+      "etld1": "eurodelikatese.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://urlto.me/21Sze",
+      "label": 1,
+      "etld1": "urlto.me",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://facebook-www.blogspot.com",
+      "label": 1,
+      "etld1": "facebook-www.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://s.teaqey.homes/p/ovq-egi/jmencser",
+      "label": 1,
+      "etld1": "teaqey.homes",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://arven-labs.pages.dev",
+      "label": 1,
+      "etld1": "arven-labs.pages.dev",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.rozne-32948548.rest",
+      "label": 1,
+      "etld1": "rozne-32948548.rest",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://notifmv33.clanweb.eu/nklm?return_url=https%3A%2F%2Fwww.orange.fr%2Fportail&_Authentication=0fb4bd90e0aa94646e61007df2ee870ea4af8f60173c136da81bf85e0285a11f313196b28061332b054abf2a2584095e5407b136feabe5ab372980bd",
+      "label": 1,
+      "etld1": "clanweb.eu",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://rulmuko-zavkari-zermari.pages.dev",
+      "label": 1,
+      "etld1": "rulmuko-zavkari-zermari.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.roblox.com.ss/communities/9524958936/Robux-Pranx",
+      "label": 1,
+      "etld1": "roblox.com.ss",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://rbxforkids.netlify.app",
+      "label": 1,
+      "etld1": "rbxforkids.netlify.app",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.surveymonkey.com/survey-closed?sm=x3SxJZqWj7Nl5P5Flan9AiDUUAl5XhC8_2BL_2B_2BUDcktsjMRXQ1puqT04XmrHKFdMvbgGQWqG8uFGfAtbYFJrmabXN36Twef1SUNURtQ_2F6yq7GcgQH_2Bjjw3P3iyzvP5uUyWDtjhbDy_2Fl_2FfmwnVlwxdP0I5JOAa9FT1PRJroO7l_2FAXXawSRqg6vfkR9YyUV2j_2FvJWIdpA7NQd_2FWUk0sLJXdZAP9tnh0lBNW4Pq6L5I6m1E0_3D&lang=en",
+      "label": 1,
+      "etld1": "surveymonkey.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://facebook-rus.blogspot.com",
+      "label": 1,
+      "etld1": "facebook-rus.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://approximum.com/popular-text-message-trends-you-should-know-about-today?utm_source=692216c03420050001c3c141&utm_term=&utm_content=3052_32606_12710915&utm_medium=link",
+      "label": 1,
+      "etld1": "approximum.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://roblox.com.py/communities/3577566498",
+      "label": 1,
+      "etld1": "roblox.com.py",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://121ae2.rialona.at/stakings/cab3981ek.php",
+      "label": 1,
+      "etld1": "rialona.at",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://acc-health-check-console.pages.dev/welcome",
+      "label": 1,
+      "etld1": "acc-health-check-console.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://dymnastique-servreucx.abrdns.com/agricauthen/systhime",
+      "label": 1,
+      "etld1": "dymnastique-servreucx.abrdns.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://findmy-i.cloud/whT",
+      "label": 1,
+      "etld1": "findmy-i.cloud",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://zermuko-mavdani-rulmari.pages.dev",
+      "label": 1,
+      "etld1": "zermuko-mavdani-rulmari.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://www.postalservlce02.vercel.app",
+      "label": 1,
+      "etld1": "postalservlce02.vercel.app",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://arbebanke.wixstudio.com/arbeb",
+      "label": 1,
+      "etld1": "arbebanke.wixstudio.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://allegrolokalnie.rozne-19438485.rest",
+      "label": 1,
+      "etld1": "rozne-19438485.rest",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.roblox.com.pt/games/920587237/DAY-20-Adopt-Me?privateServerLinkCode=46469333906830256687341916807960",
+      "label": 1,
+      "etld1": "roblox.com.pt",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://online-msg-verify-esl.sbs",
+      "label": 1,
+      "etld1": "online-msg-verify-esl.sbs",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://zulkari-rulmuko-zavdani.pages.dev",
+      "label": 1,
+      "etld1": "zulkari-rulmuko-zavdani.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://successandgrowth.aurptqdbhwupw.net",
+      "label": 1,
+      "etld1": "aurptqdbhwupw.net",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://meta-vyzen.pages.dev",
+      "label": 1,
+      "etld1": "meta-vyzen.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://www.crsorgm.buzz/crs/verifycertificate.php",
+      "label": 1,
+      "etld1": "crsorgm.buzz",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://kervzari-mavluko-zuldoro.pages.dev",
+      "label": 1,
+      "etld1": "kervzari-mavluko-zuldoro.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://bradesco.chatcorporativo.sa.com",
+      "label": 1,
+      "etld1": "chatcorporativo.sa.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.inne-1932834845.rest",
+      "label": 1,
+      "etld1": "inne-1932834845.rest",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://allegrolokalnie.5431654.rest",
+      "label": 1,
+      "etld1": "5431654.rest",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://my-instagram-clone-chi.vercel.app/login",
+      "label": 1,
+      "etld1": "my-instagram-clone-chi.vercel.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://italyspidarubasparefreash.courses",
+      "label": 1,
+      "etld1": "italyspidarubasparefreash.courses",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.ab36d.com",
+      "label": 1,
+      "etld1": "ab36d.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://lfprincipal-807731057776.southamerica-east1.run.app",
+      "label": 1,
+      "etld1": "lfprincipal-807731057776.southamerica-east1.run.app",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://whatsapp-clone-pathik.vercel.app",
+      "label": 1,
+      "etld1": "whatsapp-clone-pathik.vercel.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://second-imaginations-953593.framer.app",
+      "label": 1,
+      "etld1": "second-imaginations-953593.framer.app",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://bet83086.com/about/deposit",
+      "label": 1,
+      "etld1": "bet83086.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://link-1763806291.allvaluelink.com/dsfgsdf",
+      "label": 1,
+      "etld1": "allvaluelink.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://unfinishedphantom.netlify.app",
+      "label": 1,
+      "etld1": "unfinishedphantom.netlify.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.herewearea.live?subid1=20251123-0819-22e5-bcf1-aa16d8fb5b10",
+      "label": 1,
+      "etld1": "herewearea.live",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.taxreliefamerica.org/lo?campaign_id=461778&aff_id=562077&ad_id=0&aff_sub=821908&click_id=11_210571951_4cebeb80-d925-46f6-befb-62742d92233c&AffiliateReferenceID=747882496",
+      "label": 1,
+      "etld1": "taxreliefamerica.org",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://robiox.com.bz/users/486462166/profile",
+      "label": 1,
+      "etld1": "robiox.com.bz",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://dorkari-zavkari-kervmuko.pages.dev",
+      "label": 1,
+      "etld1": "dorkari-zavkari-kervmuko.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta-891904-gamingowy-pc-rtx.cfd",
+      "label": 1,
+      "etld1": "pl-oferta-891904-gamingowy-pc-rtx.cfd",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.instagramlogin-k.blogspot.com",
+      "label": 1,
+      "etld1": "instagramlogin-k.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.facebook-2025.blogspot.com",
+      "label": 1,
+      "etld1": "facebook-2025.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-432592434.sbs",
+      "label": 1,
+      "etld1": "pl-432592434.sbs",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://procurement.systemova.vu",
+      "label": 1,
+      "etld1": "systemova.vu",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.trimz.me/VQS-?subid1=20251123-0635-08c1-8e73-f24ce63b1e42",
+      "label": 1,
+      "etld1": "trimz.me",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://kyranth-vault.pages.dev/meta_for_business",
+      "label": 1,
+      "etld1": "kyranth-vault.pages.dev",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://g5.lu/5cgyz",
+      "label": 1,
+      "etld1": "g5.lu",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://g5.lu/rgapy",
+      "label": 1,
+      "etld1": "g5.lu",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://auth.properties/E.1ZwbLgVnWToa",
+      "label": 1,
+      "etld1": "auth.properties",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.facebook-rus.blogspot.com",
+      "label": 1,
+      "etld1": "facebook-rus.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://ersfilter-my.sharepoint.com/personal/nradonich_ersfilter_com/_layouts/15/doc.aspx?guestaccesstoken=t6T%2FHN1dKbYHlYX%2BeIMbaZufA43rrGZ6%2FaAAewNocDI%3D&docid=1_18168db23429e45f29fdf2e7be120efc4&wdFormId=%7BB9970F62-44C3-4D09-9929-6E1EB652DA57%7D&action=formsubmit",
+      "label": 1,
+      "etld1": "sharepoint.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.goodwilljasone.com",
+      "label": 1,
+      "etld1": "goodwilljasone.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://serasa-feirao.github.io/2025",
+      "label": 1,
+      "etld1": "serasa-feirao.github.io",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta8735809.cfd",
+      "label": 1,
+      "etld1": "pl-oferta8735809.cfd",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.hangikredin.com.mavisancak.co",
+      "label": 1,
+      "etld1": "mavisancak.co",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://view-location.app/xh1",
+      "label": 1,
+      "etld1": "view-location.app",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://kucoins-logins.gitbook.io",
+      "label": 1,
+      "etld1": "kucoins-logins.gitbook.io",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://zavluko-zermari-kavdani.pages.dev",
+      "label": 1,
+      "etld1": "zavluko-zermari-kavdani.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://projectfam5.vercel.app",
+      "label": 1,
+      "etld1": "projectfam5.vercel.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://static-page-for-nsdo-4xe4.bolt.host",
+      "label": 1,
+      "etld1": "static-page-for-nsdo-4xe4.bolt.host",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://o8m7gss-nqg1oxxzdu3-m82y0rff-mxm26qpmlgg-jo6yhko4jdc.pages.dev",
+      "label": 1,
+      "etld1": "o8m7gss-nqg1oxxzdu3-m82y0rff-mxm26qpmlgg-jo6yhko4jdc.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://rocketbackups.com",
+      "label": 1,
+      "etld1": "rocketbackups.com",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://zermdoro-mavlori-velkuko.pages.dev",
+      "label": 1,
+      "etld1": "zermdoro-mavlori-velkuko.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://allegrolokalnie.00002555-coi2.cfd",
+      "label": 1,
+      "etld1": "00002555-coi2.cfd",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta8704612.cfd",
+      "label": 1,
+      "etld1": "pl-oferta8704612.cfd",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://portailhsbc-kycverif.pages.dev",
+      "label": 1,
+      "etld1": "portailhsbc-kycverif.pages.dev",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://aramex.track-ej.com/hk",
+      "label": 1,
+      "etld1": "track-ej.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://kzg42xuo-l4p8n1jdns-8rnl4pw9d-50n64s8w.pages.dev",
+      "label": 1,
+      "etld1": "kzg42xuo-l4p8n1jdns-8rnl4pw9d-50n64s8w.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://pzxqn04mjwy-lktvrren-7u6v8g-ds522a.pages.dev",
+      "label": 1,
+      "etld1": "pzxqn04mjwy-lktvrren-7u6v8g-ds522a.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.maria-minee.blogspot.com",
+      "label": 1,
+      "etld1": "maria-minee.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://accounts.gvt3-mail.com/v3/signin/identifier",
+      "label": 1,
+      "etld1": "gvt3-mail.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://fg03182-fluency-group-secdocs-review.profile-expolredoc-sec840360m.workers.dev",
+      "label": 1,
+      "etld1": "profile-expolredoc-sec840360m.workers.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://securerbinternational.com/Login.php",
+      "label": 1,
+      "etld1": "securerbinternational.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://link-1763808960.allvaluelink.com/Qyxpiour",
+      "label": 1,
+      "etld1": "allvaluelink.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://dawn-poetry-18e5.wangdongping071978.workers.dev",
+      "label": 1,
+      "etld1": "wangdongping071978.workers.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://online-pko-info.nav-upo-hu.net/pin",
+      "label": 1,
+      "etld1": "nav-upo-hu.net",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://peagevinci-impaye-fr.com/as.php",
+      "label": 1,
+      "etld1": "peagevinci-impaye-fr.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://zermelo-kervdani-mavlori.pages.dev",
+      "label": 1,
+      "etld1": "zermelo-kervdani-mavlori.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://mercadolibre-fullgarantia.web.app",
+      "label": 1,
+      "etld1": "mercadolibre-fullgarantia.web.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.78684.me",
+      "label": 1,
+      "etld1": "78684.me",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://davqelo-mpt-vunfari-r8d7ka42.pages.dev/home",
+      "label": 1,
+      "etld1": "davqelo-mpt-vunfari-r8d7ka42.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta1070008.cfd",
+      "label": 1,
+      "etld1": "pl-oferta1070008.cfd",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.shopee2222.blogspot.com",
+      "label": 1,
+      "etld1": "shopee2222.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://velkari-kervmuko-zavzelo.pages.dev",
+      "label": 1,
+      "etld1": "velkari-kervmuko-zavzelo.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.mon-creneau.com?id=yVjjN2Qu&subid1=20251123-0543-21f6-bec7-a218c267f7d5",
+      "label": 1,
+      "etld1": "mon-creneau.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.hmhmed.com/wp-content/plugins/fast-indexing-api/vendor/google/auth/src?subid1=20251123-0826-3819-8d12-9728df6adbe5",
+      "label": 1,
+      "etld1": "hmhmed.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://cairo-ledger-contracting.pages.dev",
+      "label": 1,
+      "etld1": "cairo-ledger-contracting.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://online-verify-txt-esl.sbs",
+      "label": 1,
+      "etld1": "online-verify-txt-esl.sbs",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://docusign-server-stat-ge40.bolt.host",
+      "label": 1,
+      "etld1": "docusign-server-stat-ge40.bolt.host",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://insightuserportal.digital",
+      "label": 1,
+      "etld1": "insightuserportal.digital",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww38.xvidios.com?subid1=20251123-0827-26d8-b5c8-e9157c66698c",
+      "label": 1,
+      "etld1": "xvidios.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://security-server-stat-h5n0.bolt.host",
+      "label": 1,
+      "etld1": "security-server-stat-h5n0.bolt.host",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://pullurisaivitesh.github.io/Netflix-Clone-Website",
+      "label": 1,
+      "etld1": "pullurisaivitesh.github.io",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://mork-metabeta-zilf.pages.dev",
+      "label": 1,
+      "etld1": "mork-metabeta-zilf.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://instagramlogin77.blogspot.com",
+      "label": 1,
+      "etld1": "instagramlogin77.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://online.tkgetvipapp.cc",
+      "label": 1,
+      "etld1": "tkgetvipapp.cc",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://business-for-advertisers-copyright-trademark.pages.dev",
+      "label": 1,
+      "etld1": "business-for-advertisers-copyright-trademark.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://kavzelo-velzari-ruldoro.pages.dev",
+      "label": 1,
+      "etld1": "kavzelo-velzari-ruldoro.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://allegrolokalnie.6754378.rest",
+      "label": 1,
+      "etld1": "6754378.rest",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://meta-clusterx-2uw.pages.dev",
+      "label": 1,
+      "etld1": "meta-clusterx-2uw.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://mavdoro-zavkari-velzani.pages.dev",
+      "label": 1,
+      "etld1": "mavdoro-zavkari-velzani.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.583-prywatnie5951-125125192.cfd",
+      "label": 1,
+      "etld1": "583-prywatnie5951-125125192.cfd",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://msg-charge-claimnow-esl.sbs",
+      "label": 1,
+      "etld1": "msg-charge-claimnow-esl.sbs",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://info-vdtp.com",
+      "label": 1,
+      "etld1": "info-vdtp.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.userallmanager-comptemaincloud.webstuhlmanufaktur.com/2023-jan-16/lWThzH.php?erification&subid1=20251123-0856-232c-b656-3490d9f3f6ac",
+      "label": 1,
+      "etld1": "webstuhlmanufaktur.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.zdg74.blogspot.com",
+      "label": 1,
+      "etld1": "zdg74.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://kzu0-8.pages.dev",
+      "label": 1,
+      "etld1": "kzu0-8.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://zavdani-kervzelo-kavmari.pages.dev",
+      "label": 1,
+      "etld1": "zavdani-kervzelo-kavmari.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://creative-event-977086.framer.app",
+      "label": 1,
+      "etld1": "creative-event-977086.framer.app",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ruldani-mavkari-kavz.pages.dev",
+      "label": 1,
+      "etld1": "ruldani-mavkari-kavz.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://allegrolokalnie.pl-oferta7342352.icu",
+      "label": 1,
+      "etld1": "pl-oferta7342352.icu",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://zermelo-ruldani-kavkari.pages.dev",
+      "label": 1,
+      "etld1": "zermelo-ruldani-kavkari.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://nature-focus.399202.com",
+      "label": 1,
+      "etld1": "399202.com",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://welcome-coinbase-log.webflow.io",
+      "label": 1,
+      "etld1": "welcome-coinbase-log.webflow.io",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://market-exclusive.event-en.com",
+      "label": 1,
+      "etld1": "event-en.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://robloxcomfe.netlify.app",
+      "label": 1,
+      "etld1": "robloxcomfe.netlify.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegro.78682.me",
+      "label": 1,
+      "etld1": "78682.me",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegro.pl-432592434.sbs",
+      "label": 1,
+      "etld1": "pl-432592434.sbs",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://hrplanet.cl/wp-admin/22/auth/login.php",
+      "label": 1,
+      "etld1": "hrplanet.cl",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://pontaldoatalaia.com/lead/refix/unicode/system.php?praga=671dec8b779bd63d0f94940e8998c993&pid=671dec8b779bd63d0f94940e8998c993&framework671dec8b779bd63d0f94940e8998c993=671dec8b779bd63d0f94940e8998c993&zonealldom=aaaa@example.jp&ubuntu=671dec8b779bd63d0f94940e8998c993&about=671dec8b779bd63d0f94940e8998c993-contact",
+      "label": 1,
+      "etld1": "pontaldoatalaia.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://ruldoro-mavkari-zavzelo.pages.dev",
+      "label": 1,
+      "etld1": "ruldoro-mavkari-zavzelo.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://www.rbxkunyuk.blogspot.com",
+      "label": 1,
+      "etld1": "rbxkunyuk.blogspot.com",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegro.pl-oferta8704612.cfd",
+      "label": 1,
+      "etld1": "pl-oferta8704612.cfd",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://us-coinbase-pro-login.gitbook.io",
+      "label": 1,
+      "etld1": "us-coinbase-pro-login.gitbook.io",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://docusign-share-page-0b4j.bolt.host",
+      "label": 1,
+      "etld1": "docusign-share-page-0b4j.bolt.host",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://nomelimpohoje.github.io/limpa/inicio",
+      "label": 1,
+      "etld1": "nomelimpohoje.github.io",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://tinaethorpe.pages.dev/chaml-att-hacked-today-2025-dzmdg",
+      "label": 1,
+      "etld1": "tinaethorpe.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://mineuye28400-zxaa21.pages.dev/help/contact/438427609787000",
+      "label": 1,
+      "etld1": "mineuye28400-zxaa21.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://9txl1-ie0-2m2zg-kyh-s4nvk0.pages.dev/form_submit_appealappeals/submit-appeal-form/return",
+      "label": 1,
+      "etld1": "9txl1-ie0-2m2zg-kyh-s4nvk0.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.hmhmed.com/wp-content/plugins/fast-indexing-api/vendor/google/auth/src?subid1=20251123-0830-48f7-af0c-f9bab702152f",
+      "label": 1,
+      "etld1": "hmhmed.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.roblox.com.in/login?returnUrl=936770717",
+      "label": 1,
+      "etld1": "roblox.com.in",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://lively-froyo-aad463.netlify.app",
+      "label": 1,
+      "etld1": "lively-froyo-aad463.netlify.app",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.roblox.com.ml/communities/6526571128/unset",
+      "label": 1,
+      "etld1": "roblox.com.ml",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://meta-guardx.pages.dev",
+      "label": 1,
+      "etld1": "meta-guardx.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.facebook-www.blogspot.com",
+      "label": 1,
+      "etld1": "facebook-www.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://k901zx.webwave.dev",
+      "label": 1,
+      "etld1": "webwave.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://meta-envision.pages.dev",
+      "label": 1,
+      "etld1": "meta-envision.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://support-wallet-ledger-live-login-cd-lyart.vercel.app/ledger%20form/index.html",
+      "label": 1,
+      "etld1": "support-wallet-ledger-live-login-cd-lyart.vercel.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://aramgti.github.io/tw",
+      "label": 1,
+      "etld1": "aramgti.github.io",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allfile.dft4qud89kpcy.amplifyapp.com",
+      "label": 1,
+      "etld1": "dft4qud89kpcy.amplifyapp.com",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://mavzani-kavdoro-zermuko.pages.dev",
+      "label": 1,
+      "etld1": "mavzani-kavdoro-zermuko.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://mineuye28400-zxaa21.pages.dev/help/contact/438427609787000appeals/submit-appeal-form/return",
+      "label": 1,
+      "etld1": "mineuye28400-zxaa21.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://rbxx255.netlify.app",
+      "label": 1,
+      "etld1": "rbxx255.netlify.app",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://expertapp.vu",
+      "label": 1,
+      "etld1": "expertapp.vu",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://icloud-searchdevice.help/icloud-archivos/code2022esp.php",
+      "label": 1,
+      "etld1": "icloud-searchdevice.help",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://zavmelo-dazkari-ruldani.pages.dev",
+      "label": 1,
+      "etld1": "zavmelo-dazkari-ruldani.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://www.loginfacebookverification.blogspot.com",
+      "label": 1,
+      "etld1": "loginfacebookverification.blogspot.com",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://ingresa.firmdigital.site",
+      "label": 1,
+      "etld1": "firmdigital.site",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://allegro.pl-oferta4020398.cfd",
+      "label": 1,
+      "etld1": "pl-oferta4020398.cfd",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://lighthearted-malasada-a7379f.netlify.app",
+      "label": 1,
+      "etld1": "lighthearted-malasada-a7379f.netlify.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://coinbase-support-center.com/case-id",
+      "label": 1,
+      "etld1": "coinbase-support-center.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://pedagiodigital.obases.com.br/freeflow/debitos.php",
+      "label": 1,
+      "etld1": "obases.com.br",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://group-hub-91t.s3.ap-northeast-2.amazonaws.com/2vuPOY?em=redacted@abuse.ionos.com&?ts=07:48:08,%2021.11.2025",
+      "label": 1,
+      "etld1": "group-hub-91t.s3.ap-northeast-2.amazonaws.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.pl60325.icu",
+      "label": 1,
+      "etld1": "pl60325.icu",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://register-facebook.blogspot.com",
+      "label": 1,
+      "etld1": "register-facebook.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://dorkari-mavlori-ruldani.pages.dev",
+      "label": 1,
+      "etld1": "dorkari-mavlori-ruldani.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://shark-app-y74rz.ondigitalocean.app?redirected_from=quantiivo.shop",
+      "label": 1,
+      "etld1": "shark-app-y74rz.ondigitalocean.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://request-label-540445.pages.dev/help/contact/622485124222221appeals/submit-appeal-form/return",
+      "label": 1,
+      "etld1": "request-label-540445.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://meta-xylo.pages.dev",
+      "label": 1,
+      "etld1": "meta-xylo.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://zulkelo-zavdani-kervmari.pages.dev",
+      "label": 1,
+      "etld1": "zulkelo-zavdani-kervmari.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://kavzelo-kervmuko-zuldani.pages.dev",
+      "label": 1,
+      "etld1": "kavzelo-kervmuko-zuldani.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://meta-syrel-tyvox.pages.dev/welcome",
+      "label": 1,
+      "etld1": "meta-syrel-tyvox.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://meta-flowcore.pages.dev",
+      "label": 1,
+      "etld1": "meta-flowcore.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://approximum.com/popular-text-message-trends-you-should-know-about-today?utm_source=69222a0af1f3100001f0e7ff&utm_term=&utm_content=3052_32606_12768477&utm_medium=link",
+      "label": 1,
+      "etld1": "approximum.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://roblox.com.et/communities/1728967645/Auroraz",
+      "label": 1,
+      "etld1": "roblox.com.et",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://itsaabi.github.io/camphish",
+      "label": 1,
+      "etld1": "itsaabi.github.io",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://log1n-shipmoney.com",
+      "label": 1,
+      "etld1": "log1n-shipmoney.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://docuworkspace.nz?r=1c576b17-ad1f-4bd2-ae14-01dd9d88c47e&rg=eu",
+      "label": 1,
+      "etld1": "docuworkspace.nz",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegro.pl-a203949589102.icu",
+      "label": 1,
+      "etld1": "pl-a203949589102.icu",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://ruldoro-zavmuko-kervzani.pages.dev",
+      "label": 1,
+      "etld1": "ruldoro-zavmuko-kervzani.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://meta-casex.pages.dev",
+      "label": 1,
+      "etld1": "meta-casex.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://loginfacebookverification.blogspot.com",
+      "label": 1,
+      "etld1": "loginfacebookverification.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://roblox.com.ge/communities/7360534738",
+      "label": 1,
+      "etld1": "roblox.com.ge",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta12888-macbook-air-m1-16-512-gb.sbs",
+      "label": 1,
+      "etld1": "pl-oferta12888-macbook-air-m1-16-512-gb.sbs",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://retailaicouncil.399202.com",
+      "label": 1,
+      "etld1": "399202.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://s.team-ys.cc/p/sst-cgj/buwzovov",
+      "label": 1,
+      "etld1": "team-ys.cc",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://bellsouth-att-signing-b26314.webflow.io",
+      "label": 1,
+      "etld1": "bellsouth-att-signing-b26314.webflow.io",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://business-for-advertisers-data-compliance.pages.dev",
+      "label": 1,
+      "etld1": "business-for-advertisers-data-compliance.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.kowa-lawer.com/meqsa/lightsc/pfop/authl/reros/meqsa/index.jp?subid1=20251123-0701-2364-84bd-9cb0bb7782f4",
+      "label": 1,
+      "etld1": "kowa-lawer.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.download.citi0662.cc",
+      "label": 1,
+      "etld1": "citi0662.cc",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://collablad.online",
+      "label": 1,
+      "etld1": "collablad.online",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://jellyfish-app-zsg5a.ondigitalocean.app",
+      "label": 1,
+      "etld1": "jellyfish-app-zsg5a.ondigitalocean.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.the365notify.com/AccountSelectionPage/c?c=00000000-0000-0000-0000-000000000000-146bb575-fe87-4df4-872f-c75ef547d616",
+      "label": 1,
+      "etld1": "the365notify.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://rotools.app/shaders",
+      "label": 1,
+      "etld1": "rotools.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://www.lavozdelaranda.es/wp-content/themes/magplus/admin/app/index.php?userid=aa8ced3a1899c6e2200b22438472f2b1&ue=b5a524bcbb8a2b26cc9e51f6a6978708",
+      "label": 1,
+      "etld1": "lavozdelaranda.es",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://get-to-190312210.pages.dev/help/contact/773256317130986",
+      "label": 1,
+      "etld1": "get-to-190312210.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://settlement.systemova.vu",
+      "label": 1,
+      "etld1": "systemova.vu",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://kervzelo-velzari-mavdani.pages.dev",
+      "label": 1,
+      "etld1": "kervzelo-velzari-mavdani.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://b8376mghi5d.jp.larksuite.com/share/base/form/shrjpMwk5KEz3wmsdPQjPPcLjqh",
+      "label": 1,
+      "etld1": "larksuite.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://allegrolokalnie.pl-smart3752644.cfd",
+      "label": 1,
+      "etld1": "pl-smart3752644.cfd",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://aramex.deliverystatus-qt.com",
+      "label": 1,
+      "etld1": "deliverystatus-qt.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://meta-gainon.pages.dev",
+      "label": 1,
+      "etld1": "meta-gainon.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.aruba.it-fatt.net/qyo01h-LDjzj-GqlEu-BKRMb-8MHze-SFDmU-kALCJ-i99Z85/index.html?subid1=20251123-0726-527c-99be-9f5347649bf3",
+      "label": 1,
+      "etld1": "it-fatt.net",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://kervmari-zulkelo-zavdani.pages.dev",
+      "label": 1,
+      "etld1": "kervmari-zulkelo-zavdani.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://chtme.com/hoags",
+      "label": 1,
+      "etld1": "chtme.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://docusign-server-stat-9rra.bolt.host",
+      "label": 1,
+      "etld1": "docusign-server-stat-9rra.bolt.host",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.ghyyss136.hkqwo.com?subid1=20251123-0858-472d-87ca-270c8a7f7a05",
+      "label": 1,
+      "etld1": "hkqwo.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://claim-r0bux-100k.blogspot.com",
+      "label": 1,
+      "etld1": "claim-r0bux-100k.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://iryn-lume.pages.dev",
+      "label": 1,
+      "etld1": "iryn-lume.pages.dev",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://allegrolokalnie.51285178sjasj.cyou",
+      "label": 1,
+      "etld1": "51285178sjasj.cyou",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://www.check-bits.pro",
+      "label": 1,
+      "etld1": "check-bits.pro",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://certification-authentication-8e46.90856379.workers.dev/analysis_workspace",
+      "label": 1,
+      "etld1": "90856379.workers.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.choix-jour.net?id=4217anDA&subid1=20251123-1017-1909-8dcc-a4f2af246865",
+      "label": 1,
+      "etld1": "choix-jour.net",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://rbfcu-star.azurewebsites.net/Main/Login",
+      "label": 1,
+      "etld1": "rbfcu-star.azurewebsites.net",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://g77-fryj-mgx-rag5n-lwpmy.pages.dev",
+      "label": 1,
+      "etld1": "g77-fryj-mgx-rag5n-lwpmy.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegro.pl-oferta8735809.cfd",
+      "label": 1,
+      "etld1": "pl-oferta8735809.cfd",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.oferta-5039938-2iwj.sbs",
+      "label": 1,
+      "etld1": "oferta-5039938-2iwj.sbs",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://yellow-kerri-62.tiiny.site",
+      "label": 1,
+      "etld1": "tiiny.site",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://www.therealsuperiorcards1.blogspot.com",
+      "label": 1,
+      "etld1": "therealsuperiorcards1.blogspot.com",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://gcc-technology.com/las",
+      "label": 1,
+      "etld1": "gcc-technology.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://zermuko-kavdani-rulmelo.pages.dev",
+      "label": 1,
+      "etld1": "zermuko-kavdani-rulmelo.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://meta-factor.pages.dev",
+      "label": 1,
+      "etld1": "meta-factor.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.invitenest.vu",
+      "label": 1,
+      "etld1": "invitenest.vu",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://points-g.cc/ph",
+      "label": 1,
+      "etld1": "points-g.cc",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://gullydun.pw",
+      "label": 1,
+      "etld1": "gullydun.pw",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://allegro.pl-oferta1070008.cfd",
+      "label": 1,
+      "etld1": "pl-oferta1070008.cfd",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://www.lavozdelaranda.es/wp-content/themes/magplus/admin/app/index.php?userid=04d715c49dafe7eef6a0a993e540c32c&ue=0bf48de38de2be5d1ae4e417a8f5d52e",
+      "label": 1,
+      "etld1": "lavozdelaranda.es",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://help-istore.info/Zho",
+      "label": 1,
+      "etld1": "help-istore.info",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://nenadic.net/secure.wm-no.glb.mail/comcast.net",
+      "label": 1,
+      "etld1": "nenadic.net",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://rbxkunyuk.blogspot.com",
+      "label": 1,
+      "etld1": "rbxkunyuk.blogspot.com",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://view-location.app/jGF",
+      "label": 1,
+      "etld1": "view-location.app",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://meta-craftx.pages.dev",
+      "label": 1,
+      "etld1": "meta-craftx.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://login.yahoo.com.tlmco.org",
+      "label": 1,
+      "etld1": "tlmco.org",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://acc-integrity-confirmation-center.pages.dev/welcome",
+      "label": 1,
+      "etld1": "acc-integrity-confirmation-center.pages.dev",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://oos121.github.io/1n5tagram.login",
+      "label": 1,
+      "etld1": "oos121.github.io",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.job.thebunionhill.com",
+      "label": 1,
+      "etld1": "thebunionhill.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://maria-minee.blogspot.com",
+      "label": 1,
+      "etld1": "maria-minee.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://ethctrx.gitbook.io/ethereum-centre-exchange",
+      "label": 1,
+      "etld1": "ethctrx.gitbook.io",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://vmi3863711.contaboserver.net/wer/ne/fer/sms.php",
+      "label": 1,
+      "etld1": "contaboserver.net",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://meta-fiberx.pages.dev",
+      "label": 1,
+      "etld1": "meta-fiberx.pages.dev",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://google-map.info/WlD",
+      "label": 1,
+      "etld1": "google-map.info",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.oresgamescorner.com/landings/es-or-carsnv?transaction_id=eHIrZU5RT1FJdlJVbWJSN0xsM3JaZz09&source=72544_276119&pub=DSP_RS_1144&lkoid=29008&lkadid=72544",
+      "label": 1,
+      "etld1": "oresgamescorner.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.oferty04-1591804ga.cyou",
+      "label": 1,
+      "etld1": "oferty04-1591804ga.cyou",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://kervuko-velzari-mavdoro.pages.dev",
+      "label": 1,
+      "etld1": "kervuko-velzari-mavdoro.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://reliable-intelligence-data-x94.s3.us-east-1.amazonaws.com/KpzPDe6jtkRS7?em=redacted@abuse.ionos.com&?ts=19:35:31,%2020.11.2025",
+      "label": 1,
+      "etld1": "reliable-intelligence-data-x94.s3.us-east-1.amazonaws.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://www.greenval-portal.vercel.app",
+      "label": 1,
+      "etld1": "greenval-portal.vercel.app",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://credential-compass-fa51.s3339.workers.dev/analysis_workspace",
+      "label": 1,
+      "etld1": "s3339.workers.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://moba.codashopcommunityevent.com",
+      "label": 1,
+      "etld1": "codashopcommunityevent.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://brade-931204387106.southamerica-east1.run.app",
+      "label": 1,
+      "etld1": "brade-931204387106.southamerica-east1.run.app",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://mavluko-zermelo-ruldani.pages.dev",
+      "label": 1,
+      "etld1": "mavluko-zermelo-ruldani.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://mitemmask-wallal.gitbook.io",
+      "label": 1,
+      "etld1": "mitemmask-wallal.gitbook.io",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://kavzari-mavdoro-zulkelo.pages.dev",
+      "label": 1,
+      "etld1": "kavzari-mavdoro-zulkelo.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://sfrfr2.weebly.com",
+      "label": 1,
+      "etld1": "sfrfr2.weebly.com",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://r0bl00x.blogspot.com",
+      "label": 1,
+      "etld1": "r0bl00x.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://get-to-190312210.pages.dev/help/contact/684539213159781",
+      "label": 1,
+      "etld1": "get-to-190312210.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://allegrolokalnie.289348237582352.sbs",
+      "label": 1,
+      "etld1": "289348237582352.sbs",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://asureindirect.blogspot.com",
+      "label": 1,
+      "etld1": "asureindirect.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://mrsatya00.github.io/instagram-project",
+      "label": 1,
+      "etld1": "mrsatya00.github.io",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://us-coinbase-pro-login.gitbook.io/us",
+      "label": 1,
+      "etld1": "us-coinbase-pro-login.gitbook.io",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://pageseuc1.actmkt.com/l/c5X8MfZz6j9Y7Fto3LAd",
+      "label": 1,
+      "etld1": "actmkt.com",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.asureindirect.blogspot.com",
+      "label": 1,
+      "etld1": "asureindirect.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://login-sh1pm0ney.com",
+      "label": 1,
+      "etld1": "login-sh1pm0ney.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://garam168.com",
+      "label": 1,
+      "etld1": "garam168.com",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://zermelo-mavlori-dazvani.pages.dev",
+      "label": 1,
+      "etld1": "zermelo-mavlori-dazvani.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta12888-macbook-air-m1.sbs",
+      "label": 1,
+      "etld1": "pl-oferta12888-macbook-air-m1.sbs",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://icloud.cwpurschasing.com",
+      "label": 1,
+      "etld1": "cwpurschasing.com",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://fito-ledger.pages.dev",
+      "label": 1,
+      "etld1": "fito-ledger.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.facebook7-facebook.blogspot.com",
+      "label": 1,
+      "etld1": "facebook7-facebook.blogspot.com",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://allegro.pl-a0102938485829030304.icu",
+      "label": 1,
+      "etld1": "pl-a0102938485829030304.icu",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://roblox.ss/users/6961506747/profile",
+      "label": 1,
+      "etld1": "roblox.ss",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://loveandlight.ruwznxymwp.net",
+      "label": 1,
+      "etld1": "ruwznxymwp.net",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.samsclubcreit.com?subid1=20251123-0837-0694-aa3d-ca8540844a51",
+      "label": 1,
+      "etld1": "samsclubcreit.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://www.expertapp.vu",
+      "label": 1,
+      "etld1": "expertapp.vu",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://ww25.samsclubcreit.com?subid1=20251123-1014-2620-b64b-f75d2045b890",
+      "label": 1,
+      "etld1": "samsclubcreit.com",
+      "scheme": "http",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://trzerooo-io-start.gitbook.io",
+      "label": 1,
+      "etld1": "trzerooo-io-start.gitbook.io",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://jus-sup-21399932.pages.dev/help/contact/252399733025181",
+      "label": 1,
+      "etld1": "jus-sup-21399932.pages.dev",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://wcc-95742100579.southamerica-east1.run.app",
+      "label": 1,
+      "etld1": "wcc-95742100579.southamerica-east1.run.app",
+      "scheme": "https",
+      "source": "PhishStats Public API",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://alerts-claims-verify-esl-org.sbs",
+      "label": 1,
+      "etld1": "alerts-claims-verify-esl-org.sbs",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.update-jet.vercel.app",
+      "label": 1,
+      "etld1": "update-jet.vercel.app",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://online-verify-msg-esl.sbs",
+      "label": 1,
+      "etld1": "online-verify-msg-esl.sbs",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://mercuryway.space/tr",
+      "label": 1,
+      "etld1": "mercuryway.space",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://too-lola-408.rehost.page/extra.html",
+      "label": 1,
+      "etld1": "rehost.page",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://www.securemechasus.202.155.9.51.backname.io",
+      "label": 1,
+      "etld1": "backname.io",
+      "scheme": "https",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://zavmuko-rulmari-dazkari.pages.dev",
+      "label": 1,
+      "etld1": "zavmuko-rulmari-dazkari.pages.dev",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "http://risamarisa1.blogspot.com",
+      "label": 1,
+      "etld1": "risamarisa1.blogspot.com",
+      "scheme": "http",
+      "source": "OpenPhish (2026-12-29)",
+      "bucket": "external_newer_phishing"
+    },
+    {
+      "url": "https://depannloisirs-87.fr",
+      "label": 0,
+      "etld1": "depannloisirs-87.fr",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.getnews.jp",
+      "label": 0,
+      "etld1": "getnews.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://canva.link/company",
+      "label": 0,
+      "etld1": "canva.link",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.nvidia.com/careers",
+      "label": 0,
+      "etld1": "nvidia.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.zoranromic.com/kb",
+      "label": 0,
+      "etld1": "zoranromic.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.laracasts.com/sso",
+      "label": 0,
+      "etld1": "laracasts.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://espn.com.mx/store",
+      "label": 0,
+      "etld1": "espn.com.mx",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.ssa.gov/annual-report",
+      "label": 0,
+      "etld1": "ssa.gov",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://theoutnet.com/privacy",
+      "label": 0,
+      "etld1": "theoutnet.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.nomic.ai/v3/docs",
+      "label": 0,
+      "etld1": "nomic.ai",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://noaa.gov/index.html",
+      "label": 0,
+      "etld1": "noaa.gov",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.aota.org/press",
+      "label": 0,
+      "etld1": "aota.org",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://focal.com",
+      "label": 0,
+      "etld1": "focal.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.yangks.cn",
+      "label": 0,
+      "etld1": "yangks.cn",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://ami.com/company",
+      "label": 0,
+      "etld1": "ami.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.grsecurity.net/careers",
+      "label": 0,
+      "etld1": "grsecurity.net",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.arriva.nl/kb",
+      "label": 0,
+      "etld1": "arriva.nl",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.rawtherapee.com/sso",
+      "label": 0,
+      "etld1": "rawtherapee.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://qzxjz.com/store",
+      "label": 0,
+      "etld1": "qzxjz.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.huel.com/annual-report",
+      "label": 0,
+      "etld1": "huel.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://everynoise.com/privacy",
+      "label": 0,
+      "etld1": "everynoise.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.behavioraleconomics.com/v3/docs",
+      "label": 0,
+      "etld1": "behavioraleconomics.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://vertu.com/index.html",
+      "label": 0,
+      "etld1": "vertu.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.python.ca/press",
+      "label": 0,
+      "etld1": "python.ca",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://revenue.ie",
+      "label": 0,
+      "etld1": "revenue.ie",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.indiebound.org",
+      "label": 0,
+      "etld1": "indiebound.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://tmd.ac.jp/company",
+      "label": 0,
+      "etld1": "tmd.ac.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.chn.ge/careers",
+      "label": 0,
+      "etld1": "chn.ge",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.retail-insight-network.com/kb",
+      "label": 0,
+      "etld1": "retail-insight-network.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.bigsight.jp/sso",
+      "label": 0,
+      "etld1": "bigsight.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://brandvsgeneric.help/store",
+      "label": 0,
+      "etld1": "brandvsgeneric.help",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.thebritishacademy.ac.uk/annual-report",
+      "label": 0,
+      "etld1": "thebritishacademy.ac.uk",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://astro.com/privacy",
+      "label": 0,
+      "etld1": "astro.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.migracioncolombia.gov.co/v3/docs",
+      "label": 0,
+      "etld1": "migracioncolombia.gov.co",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://hanhaiwh.com/index.html",
+      "label": 0,
+      "etld1": "hanhaiwh.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.bntnews.bg/press",
+      "label": 0,
+      "etld1": "bntnews.bg",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://js.org",
+      "label": 0,
+      "etld1": "js.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.camra.org.uk",
+      "label": 0,
+      "etld1": "camra.org.uk",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://chayns.site/company",
+      "label": 0,
+      "etld1": "chayns.site",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.steroidekaufen24.com/careers",
+      "label": 0,
+      "etld1": "steroidekaufen24.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.urbanoutfitters.com/kb",
+      "label": 0,
+      "etld1": "urbanoutfitters.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.telequebec.tv/sso",
+      "label": 0,
+      "etld1": "telequebec.tv",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://rankverified.shop/store",
+      "label": 0,
+      "etld1": "rankverified.shop",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.pling.com/annual-report",
+      "label": 0,
+      "etld1": "pling.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://epa.gov/privacy",
+      "label": 0,
+      "etld1": "epa.gov",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.gov.br/v3/docs",
+      "label": 0,
+      "etld1": "api.gov.br",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://register-herald.com/index.html",
+      "label": 0,
+      "etld1": "register-herald.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.sitemaps.org/press",
+      "label": 0,
+      "etld1": "sitemaps.org",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://acemlnb.com",
+      "label": 0,
+      "etld1": "acemlnb.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.lgbt.foundation",
+      "label": 0,
+      "etld1": "lgbt.foundation",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://c3.ai/company",
+      "label": 0,
+      "etld1": "c3.ai",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.onlamp.com/careers",
+      "label": 0,
+      "etld1": "onlamp.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.make.com/kb",
+      "label": 0,
+      "etld1": "make.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.etagi.com/sso",
+      "label": 0,
+      "etld1": "etagi.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://foodstandards.gov.scot/store",
+      "label": 0,
+      "etld1": "foodstandards.gov.scot",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.cleancoder.com/annual-report",
+      "label": 0,
+      "etld1": "cleancoder.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://sedo.com/privacy",
+      "label": 0,
+      "etld1": "sedo.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.myajc.com/v3/docs",
+      "label": 0,
+      "etld1": "myajc.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://gao.gov/index.html",
+      "label": 0,
+      "etld1": "gao.gov",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.openstreetmap.org/press",
+      "label": 0,
+      "etld1": "openstreetmap.org",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://stat.gov.pl",
+      "label": 0,
+      "etld1": "stat.gov.pl",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.100webspace.net",
+      "label": 0,
+      "etld1": "100webspace.net",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://trxtraining.com/company",
+      "label": 0,
+      "etld1": "trxtraining.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.floridatoday.com/careers",
+      "label": 0,
+      "etld1": "floridatoday.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.monoskop.org/kb",
+      "label": 0,
+      "etld1": "monoskop.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.ascm.org/sso",
+      "label": 0,
+      "etld1": "ascm.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://9to5mac.com/store",
+      "label": 0,
+      "etld1": "9to5mac.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.blogspot.co.uk/annual-report",
+      "label": 0,
+      "etld1": "blogspot.co.uk",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://wikivoyage.org/privacy",
+      "label": 0,
+      "etld1": "wikivoyage.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.ey.com/v3/docs",
+      "label": 0,
+      "etld1": "ey.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://njfet.com/index.html",
+      "label": 0,
+      "etld1": "njfet.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.happyplanetindex.org/press",
+      "label": 0,
+      "etld1": "happyplanetindex.org",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://herodote.net",
+      "label": 0,
+      "etld1": "herodote.net",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.yeoman.io",
+      "label": 0,
+      "etld1": "yeoman.io",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://slashdot.org/company",
+      "label": 0,
+      "etld1": "slashdot.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.tes.com/careers",
+      "label": 0,
+      "etld1": "tes.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.dropcatch.com/kb",
+      "label": 0,
+      "etld1": "dropcatch.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.swapcard.com/sso",
+      "label": 0,
+      "etld1": "swapcard.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://baoying.gov.cn/store",
+      "label": 0,
+      "etld1": "baoying.gov.cn",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.mint.ca/annual-report",
+      "label": 0,
+      "etld1": "mint.ca",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://metronews.fr/privacy",
+      "label": 0,
+      "etld1": "metronews.fr",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.fotos-hochladen.net/v3/docs",
+      "label": 0,
+      "etld1": "fotos-hochladen.net",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://knoji.com/index.html",
+      "label": 0,
+      "etld1": "knoji.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.sociomix.com/press",
+      "label": 0,
+      "etld1": "sociomix.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://thehartford.com",
+      "label": 0,
+      "etld1": "thehartford.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.artcyclopedia.com",
+      "label": 0,
+      "etld1": "artcyclopedia.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://neoncrm.com/company",
+      "label": 0,
+      "etld1": "neoncrm.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.awin1.com/careers",
+      "label": 0,
+      "etld1": "awin1.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.linbit.com/kb",
+      "label": 0,
+      "etld1": "linbit.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.nvaccess.org/sso",
+      "label": 0,
+      "etld1": "nvaccess.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://ukas.com/store",
+      "label": 0,
+      "etld1": "ukas.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.apqc.org/annual-report",
+      "label": 0,
+      "etld1": "apqc.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://dfsa.ae/privacy",
+      "label": 0,
+      "etld1": "dfsa.ae",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.assembla.com/v3/docs",
+      "label": 0,
+      "etld1": "assembla.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://newsland.com/index.html",
+      "label": 0,
+      "etld1": "newsland.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.picmonkey.com/press",
+      "label": 0,
+      "etld1": "picmonkey.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://nsidc.org",
+      "label": 0,
+      "etld1": "nsidc.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.security.org",
+      "label": 0,
+      "etld1": "security.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://youm7.com/company",
+      "label": 0,
+      "etld1": "youm7.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.desertmuseum.org/careers",
+      "label": 0,
+      "etld1": "desertmuseum.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.genealogytrails.com/kb",
+      "label": 0,
+      "etld1": "genealogytrails.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.startupgenome.com/sso",
+      "label": 0,
+      "etld1": "startupgenome.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://ercot.com/store",
+      "label": 0,
+      "etld1": "ercot.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.senat.cz/annual-report",
+      "label": 0,
+      "etld1": "senat.cz",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://funky-fruits-slot.com/privacy",
+      "label": 0,
+      "etld1": "funky-fruits-slot.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.kiro.dev/v3/docs",
+      "label": 0,
+      "etld1": "kiro.dev",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://transip.nl/index.html",
+      "label": 0,
+      "etld1": "transip.nl",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.gizmodo.com/press",
+      "label": 0,
+      "etld1": "gizmodo.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://filehorse.com",
+      "label": 0,
+      "etld1": "filehorse.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.jhuapl.edu",
+      "label": 0,
+      "etld1": "jhuapl.edu",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://winscloud.net/company",
+      "label": 0,
+      "etld1": "winscloud.net",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.artlebedev.ru/careers",
+      "label": 0,
+      "etld1": "artlebedev.ru",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.ut-capitole.fr/kb",
+      "label": 0,
+      "etld1": "ut-capitole.fr",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.linkedin.com/sso",
+      "label": 0,
+      "etld1": "linkedin.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://dmca.com/store",
+      "label": 0,
+      "etld1": "dmca.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.nice.org.uk/annual-report",
+      "label": 0,
+      "etld1": "nice.org.uk",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://uber.com/privacy",
+      "label": 0,
+      "etld1": "uber.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.aefinfo.fr/v3/docs",
+      "label": 0,
+      "etld1": "aefinfo.fr",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://minoximedx.com/index.html",
+      "label": 0,
+      "etld1": "minoximedx.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.movabletype.com/press",
+      "label": 0,
+      "etld1": "movabletype.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://bbc.com",
+      "label": 0,
+      "etld1": "bbc.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.coned.com",
+      "label": 0,
+      "etld1": "coned.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://redcircle.com/company",
+      "label": 0,
+      "etld1": "redcircle.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.unc.edu/careers",
+      "label": 0,
+      "etld1": "unc.edu",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.president.az/kb",
+      "label": 0,
+      "etld1": "president.az",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.postech.ac.kr/sso",
+      "label": 0,
+      "etld1": "postech.ac.kr",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://newyorkfed.org/store",
+      "label": 0,
+      "etld1": "newyorkfed.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.simply.com/annual-report",
+      "label": 0,
+      "etld1": "simply.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://universalorlando.com/privacy",
+      "label": 0,
+      "etld1": "universalorlando.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.cronometer.com/v3/docs",
+      "label": 0,
+      "etld1": "cronometer.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://aliyundrive.com/index.html",
+      "label": 0,
+      "etld1": "aliyundrive.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.perio.org/press",
+      "label": 0,
+      "etld1": "perio.org",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://gifu-np.co.jp",
+      "label": 0,
+      "etld1": "gifu-np.co.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.hypeauditor.com",
+      "label": 0,
+      "etld1": "hypeauditor.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://reddit.com/company",
+      "label": 0,
+      "etld1": "reddit.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.kit.co/careers",
+      "label": 0,
+      "etld1": "kit.co",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.portugalresident.com/kb",
+      "label": 0,
+      "etld1": "portugalresident.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.baptistnews.com/sso",
+      "label": 0,
+      "etld1": "baptistnews.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://onvasortir.com/store",
+      "label": 0,
+      "etld1": "onvasortir.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.explorable.com/annual-report",
+      "label": 0,
+      "etld1": "explorable.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://dergipark.org.tr/privacy",
+      "label": 0,
+      "etld1": "dergipark.org.tr",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.outdoorgearlab.com/v3/docs",
+      "label": 0,
+      "etld1": "outdoorgearlab.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://bookcreator.com/index.html",
+      "label": 0,
+      "etld1": "bookcreator.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.runnet.jp/press",
+      "label": 0,
+      "etld1": "runnet.jp",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://magenta.at",
+      "label": 0,
+      "etld1": "magenta.at",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.bundesarbeitsgericht.de",
+      "label": 0,
+      "etld1": "bundesarbeitsgericht.de",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://ejoinme.org/company",
+      "label": 0,
+      "etld1": "ejoinme.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.echat.live/careers",
+      "label": 0,
+      "etld1": "echat.live",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.udacity.com/kb",
+      "label": 0,
+      "etld1": "udacity.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.ligazakon.ua/sso",
+      "label": 0,
+      "etld1": "ligazakon.ua",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://daaz.com/store",
+      "label": 0,
+      "etld1": "daaz.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.sesameworkshop.org/annual-report",
+      "label": 0,
+      "etld1": "sesameworkshop.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://isblog.net/privacy",
+      "label": 0,
+      "etld1": "isblog.net",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.icheme.org/v3/docs",
+      "label": 0,
+      "etld1": "icheme.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://t.me/index.html",
+      "label": 0,
+      "etld1": "t.me",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.architizer.com/press",
+      "label": 0,
+      "etld1": "architizer.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://rif.org",
+      "label": 0,
+      "etld1": "rif.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.huaxunjiaoyu.com",
+      "label": 0,
+      "etld1": "huaxunjiaoyu.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://maangchi.com/company",
+      "label": 0,
+      "etld1": "maangchi.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.wikileaks.org/careers",
+      "label": 0,
+      "etld1": "wikileaks.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.acehotel.com/kb",
+      "label": 0,
+      "etld1": "acehotel.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.minfin.gov.ru/sso",
+      "label": 0,
+      "etld1": "minfin.gov.ru",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://france2.fr/store",
+      "label": 0,
+      "etld1": "france2.fr",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.girls-day.de/annual-report",
+      "label": 0,
+      "etld1": "girls-day.de",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://off-guardian.org/privacy",
+      "label": 0,
+      "etld1": "off-guardian.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.path.com/v3/docs",
+      "label": 0,
+      "etld1": "path.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://no.net/index.html",
+      "label": 0,
+      "etld1": "no.net",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.creators.com/press",
+      "label": 0,
+      "etld1": "creators.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://xn--90acagbhgpca7c8c7f.xn--p1ai",
+      "label": 0,
+      "etld1": "xn--90acagbhgpca7c8c7f.xn--p1ai",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.stackexchange.com",
+      "label": 0,
+      "etld1": "stackexchange.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://jsjxzinc.com/company",
+      "label": 0,
+      "etld1": "jsjxzinc.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.thegospelcoalition.org/careers",
+      "label": 0,
+      "etld1": "thegospelcoalition.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.widblog.com/kb",
+      "label": 0,
+      "etld1": "widblog.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.777spinslots.com/sso",
+      "label": 0,
+      "etld1": "777spinslots.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://youtu.be/store",
+      "label": 0,
+      "etld1": "youtu.be",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.amnesty.org/annual-report",
+      "label": 0,
+      "etld1": "amnesty.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://movember.com/privacy",
+      "label": 0,
+      "etld1": "movember.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.businessday.ng/v3/docs",
+      "label": 0,
+      "etld1": "businessday.ng",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://digitalocean.com/index.html",
+      "label": 0,
+      "etld1": "digitalocean.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.diariodenavarra.es/press",
+      "label": 0,
+      "etld1": "diariodenavarra.es",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://minijob-zentrale.de",
+      "label": 0,
+      "etld1": "minijob-zentrale.de",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.umm.edu",
+      "label": 0,
+      "etld1": "umm.edu",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://rxcarestorequick.com/company",
+      "label": 0,
+      "etld1": "rxcarestorequick.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.ble.de/careers",
+      "label": 0,
+      "etld1": "ble.de",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.worldstrides.com/kb",
+      "label": 0,
+      "etld1": "worldstrides.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.alphagalileo.org/sso",
+      "label": 0,
+      "etld1": "alphagalileo.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://angsana.com/store",
+      "label": 0,
+      "etld1": "angsana.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.schema.org/annual-report",
+      "label": 0,
+      "etld1": "schema.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://environdec.com/privacy",
+      "label": 0,
+      "etld1": "environdec.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.nycbar.org/v3/docs",
+      "label": 0,
+      "etld1": "nycbar.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://newyorkjets.com/index.html",
+      "label": 0,
+      "etld1": "newyorkjets.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.fragrantica.com/press",
+      "label": 0,
+      "etld1": "fragrantica.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://cookiesandyou.com",
+      "label": 0,
+      "etld1": "cookiesandyou.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.rhizome.org",
+      "label": 0,
+      "etld1": "rhizome.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://ameblo.jp/company",
+      "label": 0,
+      "etld1": "ameblo.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.notion.so/careers",
+      "label": 0,
+      "etld1": "notion.so",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.guimet.fr/kb",
+      "label": 0,
+      "etld1": "guimet.fr",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.poll-maker.com/sso",
+      "label": 0,
+      "etld1": "poll-maker.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://coolest-gadgets.com/store",
+      "label": 0,
+      "etld1": "coolest-gadgets.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.dnnsoftware.com/annual-report",
+      "label": 0,
+      "etld1": "dnnsoftware.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://dingtalk.com/privacy",
+      "label": 0,
+      "etld1": "dingtalk.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.capitalgazette.com/v3/docs",
+      "label": 0,
+      "etld1": "capitalgazette.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://ppy.sh/index.html",
+      "label": 0,
+      "etld1": "ppy.sh",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.politicshome.com/press",
+      "label": 0,
+      "etld1": "politicshome.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://wiley.com",
+      "label": 0,
+      "etld1": "wiley.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.toutiao.com",
+      "label": 0,
+      "etld1": "toutiao.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://unam.mx/company",
+      "label": 0,
+      "etld1": "unam.mx",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.overcomingbias.com/careers",
+      "label": 0,
+      "etld1": "overcomingbias.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.1688.com/kb",
+      "label": 0,
+      "etld1": "1688.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.very.co.uk/sso",
+      "label": 0,
+      "etld1": "very.co.uk",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://archi.ru/store",
+      "label": 0,
+      "etld1": "archi.ru",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.cira.ca/annual-report",
+      "label": 0,
+      "etld1": "cira.ca",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://deloittedigital.com/privacy",
+      "label": 0,
+      "etld1": "deloittedigital.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.gxrc.com/v3/docs",
+      "label": 0,
+      "etld1": "gxrc.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://cursorinfo.co.il/index.html",
+      "label": 0,
+      "etld1": "cursorinfo.co.il",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.rhein-wied-news.com/press",
+      "label": 0,
+      "etld1": "rhein-wied-news.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://goethe.de",
+      "label": 0,
+      "etld1": "goethe.de",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.playpokiesfree.com",
+      "label": 0,
+      "etld1": "playpokiesfree.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://merriam-webster.com/company",
+      "label": 0,
+      "etld1": "merriam-webster.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.wazambaslots.org/careers",
+      "label": 0,
+      "etld1": "wazambaslots.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.vgn.de/kb",
+      "label": 0,
+      "etld1": "vgn.de",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.wayboo.cn/sso",
+      "label": 0,
+      "etld1": "wayboo.cn",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://website2.me/store",
+      "label": 0,
+      "etld1": "website2.me",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.shopro.co.jp/annual-report",
+      "label": 0,
+      "etld1": "shopro.co.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://tesla.com/privacy",
+      "label": 0,
+      "etld1": "tesla.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.bobcat.com/v3/docs",
+      "label": 0,
+      "etld1": "bobcat.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://yandex.by/index.html",
+      "label": 0,
+      "etld1": "yandex.by",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.nmhh.hu/press",
+      "label": 0,
+      "etld1": "nmhh.hu",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://wikibooks.org",
+      "label": 0,
+      "etld1": "wikibooks.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.reykjavik.is",
+      "label": 0,
+      "etld1": "reykjavik.is",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://belgie.be/company",
+      "label": 0,
+      "etld1": "belgie.be",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.thawte.com/careers",
+      "label": 0,
+      "etld1": "thawte.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.fsvps.ru/kb",
+      "label": 0,
+      "etld1": "fsvps.ru",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.thecinemaholic.com/sso",
+      "label": 0,
+      "etld1": "thecinemaholic.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://warriorforum.com/store",
+      "label": 0,
+      "etld1": "warriorforum.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.znwyxswxzj.com/annual-report",
+      "label": 0,
+      "etld1": "znwyxswxzj.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://aiven.io/privacy",
+      "label": 0,
+      "etld1": "aiven.io",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.easl.eu/v3/docs",
+      "label": 0,
+      "etld1": "easl.eu",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://albertsons.com/index.html",
+      "label": 0,
+      "etld1": "albertsons.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.sharebyblog.com/press",
+      "label": 0,
+      "etld1": "sharebyblog.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://thegrotesquearchive.com",
+      "label": 0,
+      "etld1": "thegrotesquearchive.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.rf-ss.com",
+      "label": 0,
+      "etld1": "rf-ss.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://organon.com/company",
+      "label": 0,
+      "etld1": "organon.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.devontechnologies.com/careers",
+      "label": 0,
+      "etld1": "devontechnologies.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.dongyufashion.com/kb",
+      "label": 0,
+      "etld1": "dongyufashion.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.taobao.com/sso",
+      "label": 0,
+      "etld1": "taobao.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://daad.de/store",
+      "label": 0,
+      "etld1": "daad.de",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.calstatela.edu/annual-report",
+      "label": 0,
+      "etld1": "calstatela.edu",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://ag2rlamondiale.fr/privacy",
+      "label": 0,
+      "etld1": "ag2rlamondiale.fr",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.labmanager.com/v3/docs",
+      "label": 0,
+      "etld1": "labmanager.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://abcactionnews.com/index.html",
+      "label": 0,
+      "etld1": "abcactionnews.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.raiselysite.com/press",
+      "label": 0,
+      "etld1": "raiselysite.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://enterprise-ireland.com",
+      "label": 0,
+      "etld1": "enterprise-ireland.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.sida.se",
+      "label": 0,
+      "etld1": "sida.se",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://biglobe.ne.jp/company",
+      "label": 0,
+      "etld1": "biglobe.ne.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.ev-database.org/careers",
+      "label": 0,
+      "etld1": "ev-database.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.readnovel.com/kb",
+      "label": 0,
+      "etld1": "readnovel.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.arctic-council.org/sso",
+      "label": 0,
+      "etld1": "arctic-council.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://web-hosting.com/store",
+      "label": 0,
+      "etld1": "web-hosting.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.moneyadviceservice.org.uk/annual-report",
+      "label": 0,
+      "etld1": "moneyadviceservice.org.uk",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://onepagelove.com/privacy",
+      "label": 0,
+      "etld1": "onepagelove.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.proximus.be/v3/docs",
+      "label": 0,
+      "etld1": "proximus.be",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://museocinema.it/index.html",
+      "label": 0,
+      "etld1": "museocinema.it",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.fayerwayer.com/press",
+      "label": 0,
+      "etld1": "fayerwayer.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://comodo.com",
+      "label": 0,
+      "etld1": "comodo.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.riskified.com",
+      "label": 0,
+      "etld1": "riskified.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://scottberkun.com/company",
+      "label": 0,
+      "etld1": "scottberkun.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.uii.ac.id/careers",
+      "label": 0,
+      "etld1": "uii.ac.id",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.hubspot.es/kb",
+      "label": 0,
+      "etld1": "hubspot.es",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.fastcompany.com/sso",
+      "label": 0,
+      "etld1": "fastcompany.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://meguro.tokyo.jp/store",
+      "label": 0,
+      "etld1": "meguro.tokyo.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.svtplay.se/annual-report",
+      "label": 0,
+      "etld1": "svtplay.se",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://restaurantdive.com/privacy",
+      "label": 0,
+      "etld1": "restaurantdive.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.dailyfinance.com/v3/docs",
+      "label": 0,
+      "etld1": "dailyfinance.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://rp.pl/index.html",
+      "label": 0,
+      "etld1": "rp.pl",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.umb.com/press",
+      "label": 0,
+      "etld1": "umb.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://uj.ac.za",
+      "label": 0,
+      "etld1": "uj.ac.za",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.linuxjournal.com",
+      "label": 0,
+      "etld1": "linuxjournal.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://ko-fi.com/company",
+      "label": 0,
+      "etld1": "ko-fi.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.aihaojia.com.cn/careers",
+      "label": 0,
+      "etld1": "aihaojia.com.cn",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.azcentral.com/kb",
+      "label": 0,
+      "etld1": "azcentral.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.listal.com/sso",
+      "label": 0,
+      "etld1": "listal.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://gearpatrol.com/store",
+      "label": 0,
+      "etld1": "gearpatrol.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.vox.com/annual-report",
+      "label": 0,
+      "etld1": "vox.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://justnet.ne.jp/privacy",
+      "label": 0,
+      "etld1": "justnet.ne.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.fr.de/v3/docs",
+      "label": 0,
+      "etld1": "fr.de",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://bookmarkeasier.com/index.html",
+      "label": 0,
+      "etld1": "bookmarkeasier.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.allocine.fr/press",
+      "label": 0,
+      "etld1": "allocine.fr",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://antopie.org",
+      "label": 0,
+      "etld1": "antopie.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.eyeofhorusslot.com",
+      "label": 0,
+      "etld1": "eyeofhorusslot.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://sunsite.dk/company",
+      "label": 0,
+      "etld1": "sunsite.dk",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.goodmancasino.io/careers",
+      "label": 0,
+      "etld1": "goodmancasino.io",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.nowpayments.io/kb",
+      "label": 0,
+      "etld1": "nowpayments.io",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.gxu.edu.cn/sso",
+      "label": 0,
+      "etld1": "gxu.edu.cn",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://bjbmyy.com/store",
+      "label": 0,
+      "etld1": "bjbmyy.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.virginia.gov/annual-report",
+      "label": 0,
+      "etld1": "virginia.gov",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://misskey-hub.net/privacy",
+      "label": 0,
+      "etld1": "misskey-hub.net",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.sakuraweb.com/v3/docs",
+      "label": 0,
+      "etld1": "api.sakuraweb.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://bristarstudio.com/index.html",
+      "label": 0,
+      "etld1": "bristarstudio.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.isc.org/press",
+      "label": 0,
+      "etld1": "isc.org",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://audencia.com",
+      "label": 0,
+      "etld1": "audencia.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.nikkeibp.co.jp",
+      "label": 0,
+      "etld1": "nikkeibp.co.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://mardigrasneworleans.com/company",
+      "label": 0,
+      "etld1": "mardigrasneworleans.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.teamlab.art/careers",
+      "label": 0,
+      "etld1": "teamlab.art",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.expedia.co.jp/kb",
+      "label": 0,
+      "etld1": "expedia.co.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.fl.gov/sso",
+      "label": 0,
+      "etld1": "fl.gov",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://casinorobocats.com/store",
+      "label": 0,
+      "etld1": "casinorobocats.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.spar.at/annual-report",
+      "label": 0,
+      "etld1": "spar.at",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://uwv.nl/privacy",
+      "label": 0,
+      "etld1": "uwv.nl",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.drreddys.com/v3/docs",
+      "label": 0,
+      "etld1": "drreddys.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://slideslive.com/index.html",
+      "label": 0,
+      "etld1": "slideslive.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.klix.ba/press",
+      "label": 0,
+      "etld1": "klix.ba",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://59bloggers.com",
+      "label": 0,
+      "etld1": "59bloggers.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.inxmail.de",
+      "label": 0,
+      "etld1": "inxmail.de",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://acmethemes.com/company",
+      "label": 0,
+      "etld1": "acmethemes.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.lillemetropole.fr/careers",
+      "label": 0,
+      "etld1": "lillemetropole.fr",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.easy-share.com/kb",
+      "label": 0,
+      "etld1": "easy-share.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.bornfree.org.uk/sso",
+      "label": 0,
+      "etld1": "bornfree.org.uk",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://descente.co.jp/store",
+      "label": 0,
+      "etld1": "descente.co.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.stateuniversity.com/annual-report",
+      "label": 0,
+      "etld1": "stateuniversity.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://jujingsw.cn/privacy",
+      "label": 0,
+      "etld1": "jujingsw.cn",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.eset.com/v3/docs",
+      "label": 0,
+      "etld1": "eset.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://nedstatbasic.net/index.html",
+      "label": 0,
+      "etld1": "nedstatbasic.net",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.memrise.com/press",
+      "label": 0,
+      "etld1": "memrise.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://wikitree.co.kr",
+      "label": 0,
+      "etld1": "wikitree.co.kr",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.news8000.com",
+      "label": 0,
+      "etld1": "news8000.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://typescriptlang.org/company",
+      "label": 0,
+      "etld1": "typescriptlang.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.ualberta.ca/careers",
+      "label": 0,
+      "etld1": "ualberta.ca",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.nen.nl/kb",
+      "label": 0,
+      "etld1": "nen.nl",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.meijiyasuda.co.jp/sso",
+      "label": 0,
+      "etld1": "meijiyasuda.co.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://mindat.org/store",
+      "label": 0,
+      "etld1": "mindat.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.ucla.edu/annual-report",
+      "label": 0,
+      "etld1": "ucla.edu",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://quora.com/privacy",
+      "label": 0,
+      "etld1": "quora.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.dishoom.com/v3/docs",
+      "label": 0,
+      "etld1": "dishoom.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://twitch.tv/index.html",
+      "label": 0,
+      "etld1": "twitch.tv",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.brightlightsfilm.com/press",
+      "label": 0,
+      "etld1": "brightlightsfilm.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://cjonline.com",
+      "label": 0,
+      "etld1": "cjonline.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.invoiceninja.com",
+      "label": 0,
+      "etld1": "invoiceninja.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://gumloop.com/company",
+      "label": 0,
+      "etld1": "gumloop.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.doutor.co.jp/careers",
+      "label": 0,
+      "etld1": "doutor.co.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.google.com.et/kb",
+      "label": 0,
+      "etld1": "google.com.et",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.wowslider.com/sso",
+      "label": 0,
+      "etld1": "wowslider.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://providence.org/store",
+      "label": 0,
+      "etld1": "providence.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.fon.bet/annual-report",
+      "label": 0,
+      "etld1": "fon.bet",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://fb.com/privacy",
+      "label": 0,
+      "etld1": "fb.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.apple.com/v3/docs",
+      "label": 0,
+      "etld1": "apple.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://wunderground.com/index.html",
+      "label": 0,
+      "etld1": "wunderground.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.lifehacker.com/press",
+      "label": 0,
+      "etld1": "lifehacker.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://wikia.com",
+      "label": 0,
+      "etld1": "wikia.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.rr.gov.br",
+      "label": 0,
+      "etld1": "www.rr.gov.br",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://chandleraz.gov/company",
+      "label": 0,
+      "etld1": "chandleraz.gov",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.entomologytoday.org/careers",
+      "label": 0,
+      "etld1": "entomologytoday.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.kudago.com/kb",
+      "label": 0,
+      "etld1": "kudago.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.architectes.org/sso",
+      "label": 0,
+      "etld1": "architectes.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://dnb.com/store",
+      "label": 0,
+      "etld1": "dnb.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.emeraldx.com/annual-report",
+      "label": 0,
+      "etld1": "emeraldx.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://vulkan-vylkan.com/privacy",
+      "label": 0,
+      "etld1": "vulkan-vylkan.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.askgamblers.com/v3/docs",
+      "label": 0,
+      "etld1": "askgamblers.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://twelvesouth.com/index.html",
+      "label": 0,
+      "etld1": "twelvesouth.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.passport-photo.online/press",
+      "label": 0,
+      "etld1": "passport-photo.online",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://greensock.com",
+      "label": 0,
+      "etld1": "greensock.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.specialtyfood.com",
+      "label": 0,
+      "etld1": "specialtyfood.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://kika.de/company",
+      "label": 0,
+      "etld1": "kika.de",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.sagaftra.org/careers",
+      "label": 0,
+      "etld1": "sagaftra.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.samaritanspurse.org/kb",
+      "label": 0,
+      "etld1": "samaritanspurse.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.aucklandmuseum.com/sso",
+      "label": 0,
+      "etld1": "aucklandmuseum.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://xianguorou.cn/store",
+      "label": 0,
+      "etld1": "xianguorou.cn",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.ecfr.gov/annual-report",
+      "label": 0,
+      "etld1": "ecfr.gov",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://wz.de/privacy",
+      "label": 0,
+      "etld1": "wz.de",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.pypi.org/v3/docs",
+      "label": 0,
+      "etld1": "pypi.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://gelbe-liste.de/index.html",
+      "label": 0,
+      "etld1": "gelbe-liste.de",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.nyupress.org/press",
+      "label": 0,
+      "etld1": "nyupress.org",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://utoob.cn",
+      "label": 0,
+      "etld1": "utoob.cn",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.levity.com",
+      "label": 0,
+      "etld1": "levity.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://mpg.de/company",
+      "label": 0,
+      "etld1": "mpg.de",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.senado.es/careers",
+      "label": 0,
+      "etld1": "senado.es",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.wien.info/kb",
+      "label": 0,
+      "etld1": "wien.info",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.mailchimp.com/sso",
+      "label": 0,
+      "etld1": "mailchimp.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://coloradocollege.edu/store",
+      "label": 0,
+      "etld1": "coloradocollege.edu",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.browtu.shop/annual-report",
+      "label": 0,
+      "etld1": "browtu.shop",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://crt.sh/privacy",
+      "label": 0,
+      "etld1": "crt.sh",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.zoom.com/v3/docs",
+      "label": 0,
+      "etld1": "zoom.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://genova.it/index.html",
+      "label": 0,
+      "etld1": "genova.it",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.ysu.edu.cn/press",
+      "label": 0,
+      "etld1": "ysu.edu.cn",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://thekidshouldseethis.com",
+      "label": 0,
+      "etld1": "thekidshouldseethis.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.michigan.org",
+      "label": 0,
+      "etld1": "michigan.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://gencat.cat/company",
+      "label": 0,
+      "etld1": "gencat.cat",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://www.patientadvocate.org/careers",
+      "label": 0,
+      "etld1": "patientadvocate.org",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://help.researchbib.com/kb",
+      "label": 0,
+      "etld1": "researchbib.com",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://auth.rcmx.net/sso",
+      "label": 0,
+      "etld1": "rcmx.net",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://neutrinet.be/store",
+      "label": 0,
+      "etld1": "neutrinet.be",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://news.echo24.cz/annual-report",
+      "label": 0,
+      "etld1": "echo24.cz",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://rank-engine.shop/privacy",
+      "label": 0,
+      "etld1": "rank-engine.shop",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "https://api.famille.ne.jp/v3/docs",
+      "label": 0,
+      "etld1": "famille.ne.jp",
+      "scheme": "https",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://enforcementtracker.com/index.html",
+      "label": 0,
+      "etld1": "enforcementtracker.com",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    },
+    {
+      "url": "http://www.c40.org/press",
+      "label": 0,
+      "etld1": "c40.org",
+      "scheme": "http",
+      "source": "Majestic Million",
+      "bucket": "external_majestic_benign"
+    }
+  ]
+}

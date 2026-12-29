@@ -1,0 +1,3009 @@
+{
+  "source": "PhishStats Public API",
+  "url": "https://phishstats.info:2096/api/phishing",
+  "license": "PhishStats Public Feed (Free research/SOC use)",
+  "fetchedAt": "2026-12-29T18:41:25.113239+00:00",
+  "httpDate": "Tue, 29 Dec 2026 18:41:24 GMT",
+  "items": [
+    {
+      "url": "https://checkin-arrivals.com/9GG3VC9JH",
+      "date": "2025-11-22T18:05:28.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://b8376mghi5d.jp.larksuite.com/share/base/form/shrjpMwk5KEz3wmsdPQjPPcLjqh",
+      "date": "2025-11-22T18:06:30.000Z",
+      "score": 7.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://pageseuc1.actmkt.com/l/c5X8MfZz6j9Y7Fto3LAd",
+      "date": "2025-11-22T18:07:16.000Z",
+      "score": 6.5,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/HG19CHK99",
+      "date": "2025-11-22T18:07:22.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/AWBO9Y6HG",
+      "date": "2025-11-22T18:09:16.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/LK72V8MWD",
+      "date": "2025-11-22T18:10:04.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://2fpceq.share-eu1.hsforms.com/2ZWERYH40TLaV6tza-MSQqw",
+      "date": "2025-11-22T18:11:11.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://bellsouth-att-signing-4acd6b.webflow.io/",
+      "date": "2025-11-22T18:11:59.000Z",
+      "score": 7.9,
+      "tld": "io"
+    },
+    {
+      "url": "https://gcc-technology.com/las",
+      "date": "2025-11-22T18:12:19.000Z",
+      "score": 7.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/GFATWE8F2",
+      "date": "2025-11-22T18:13:21.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://lnk.ink/RUFGS",
+      "date": "2025-11-22T18:13:31.000Z",
+      "score": 5.7,
+      "tld": "ink"
+    },
+    {
+      "url": "https://checkin-arrivals.com/CZEA1PL6I",
+      "date": "2025-11-22T18:13:32.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/TAWYSENGR",
+      "date": "2025-11-22T18:13:48.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://meta-casex.pages.dev",
+      "date": "2025-11-22T18:14:13.000Z",
+      "score": 6.9,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/VV1SDNSEQ",
+      "date": "2025-11-22T18:14:15.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://mohitsah08.github.io/project/",
+      "date": "2025-11-22T18:14:19.000Z",
+      "score": 6.1,
+      "tld": "io"
+    },
+    {
+      "url": "https://roblox.com.ge/communities/7360534738",
+      "date": "2025-11-22T18:14:47.000Z",
+      "score": 5.9,
+      "tld": "com.ge"
+    },
+    {
+      "url": "https://checkin-arrivals.com/DHTLZI77A",
+      "date": "2025-11-22T18:16:01.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/438XMV9A6",
+      "date": "2025-11-22T18:16:55.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://icloud-searchdevices.help/icloud-archivos/code2022esp.php",
+      "date": "2025-11-22T18:17:57.000Z",
+      "score": 7.9,
+      "tld": "help"
+    },
+    {
+      "url": "https://meta-vyzen.pages.dev",
+      "date": "2025-11-22T18:18:29.000Z",
+      "score": 5.7,
+      "tld": "dev"
+    },
+    {
+      "url": "https://hrplanet.cl/wp-admin/22/auth/login.php",
+      "date": "2025-11-22T18:18:53.000Z",
+      "score": 4.7,
+      "tld": "cl"
+    },
+    {
+      "url": "https://www.job.thebunionhill.com/",
+      "date": "2025-11-22T18:20:38.000Z",
+      "score": 2.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/NVWXQSP39",
+      "date": "2025-11-22T18:21:21.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/81GD6DMHQ",
+      "date": "2025-11-22T18:24:12.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/XAVKIZB8H",
+      "date": "2025-11-22T18:24:47.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://meta-craftx.pages.dev",
+      "date": "2025-11-22T18:25:01.000Z",
+      "score": 6.9,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/N2PIO8STN",
+      "date": "2025-11-22T18:25:39.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://icloud-searchdevice.help/icloud-archivos/code2022esp.php",
+      "date": "2025-11-22T18:25:52.000Z",
+      "score": 8.9,
+      "tld": "help"
+    },
+    {
+      "url": "https://fbetlixgee.eu/get?p=4pgmFgTE3nu9BrpkCwPasN&nid=5&ext_pub=&kw=12768477&ext_pub=32606&pm-click=c2db3e2b95ac497496d3919cb54a804026beb",
+      "date": "2025-11-22T18:26:29.000Z",
+      "score": 6.3,
+      "tld": "eu"
+    },
+    {
+      "url": "https://checkin-arrivals.com/IIGYMGW69",
+      "date": "2025-11-22T18:27:21.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://approximum.com/popular-text-message-trends-you-should-know-about-today/?utm_source=69220092ebd8120001830ad4&utm_term=&utm_content=3052_32606_12710915&utm_medium=link",
+      "date": "2025-11-22T18:28:24.000Z",
+      "score": 7.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.surveymonkey.com/survey-closed/?sm=dyZ30BfLvxwccd0yqvD9PxhDnTtdaGAXPBGQqc5k8_2B4Ngkw6dJzkhH_2BvmuykZBcnJ7TYXHfaDm_2BO9KAXNXUGHQIDpKtCK4eKIhc3YCnmS0IP9tkwjpp_2FJ6p70vjpzzqH_2BrdRNcfqQPiE6KYg_2BxdIqbmmrsyaSx3OXAsvOtMiSzUmwjL_2Bqh1meRDlqHs_2Fy805KpSZ7PM_2FiDP1U6_2FXt5RC_2BcpSUbzRF9CD3Lw6BhThkD8_3D&lang=en",
+      "date": "2025-11-22T18:30:28.000Z",
+      "score": 6.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/7633CGUWS",
+      "date": "2025-11-22T18:30:32.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://ersfilter-my.sharepoint.com/personal/nradonich_ersfilter_com/_layouts/15/doc.aspx?guestaccesstoken=t6T%2FHN1dKbYHlYX%2BeIMbaZufA43rrGZ6%2FaAAewNocDI%3D&docid=1_18168db23429e45f29fdf2e7be120efc4&wdFormId=%7BB9970F62-44C3-4D09-9929-6E1EB652DA57%7D&action=formsubmit",
+      "date": "2025-11-22T18:30:46.000Z",
+      "score": 7.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/RPHLAKQSX",
+      "date": "2025-11-22T18:30:50.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://business-for-advertisers-data-infringement.pages.dev",
+      "date": "2025-11-22T18:32:47.000Z",
+      "score": 6,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/U49V57MOU",
+      "date": "2025-11-22T18:33:44.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.kowa-lawer.com/meqsa/lightsc/pfop/authl/reros/meqsa/index.jp/?subid1=20251123-0533-3822-b0d7-24d3c3daa75a",
+      "date": "2025-11-22T18:34:23.000Z",
+      "score": 7.8,
+      "tld": "com"
+    },
+    {
+      "url": "https://second-imaginations-953593.framer.app/",
+      "date": "2025-11-22T18:34:36.000Z",
+      "score": 6.7,
+      "tld": "app"
+    },
+    {
+      "url": "https://checkin-arrivals.com/OIQA7XRSS",
+      "date": "2025-11-22T18:36:12.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://meta-syrel-tyvox.pages.dev/welcome",
+      "date": "2025-11-22T18:36:44.000Z",
+      "score": 5.7,
+      "tld": "dev"
+    },
+    {
+      "url": "https://brade-931204387106.southamerica-east1.run.app/",
+      "date": "2025-11-22T18:37:43.000Z",
+      "score": 5.7,
+      "tld": "app"
+    },
+    {
+      "url": "https://checkin-arrivals.com/D4B877NSB",
+      "date": "2025-11-22T18:38:31.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://zimbra-nine.vercel.app/",
+      "date": "2025-11-22T18:38:43.000Z",
+      "score": 6.7,
+      "tld": "app"
+    },
+    {
+      "url": "http://securerbinternational.com/Login.php",
+      "date": "2025-11-22T18:39:44.000Z",
+      "score": 9.7,
+      "tld": "com"
+    },
+    {
+      "url": "https://prakaasheyewear.com/shop.php?cid=+39&catn=Salvador+Eyewear%22%2F%3E%3Cscript+src%3D%22https%3A%2F%2Facne-contributor-matrix-vintage.trycloudflare.com%2Findex1.js%22%3E%3C%2Fscript%3E",
+      "date": "2025-11-22T18:40:39.000Z",
+      "score": 5.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/3MLQ6LEMF",
+      "date": "2025-11-22T18:41:52.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/YBZ4IZKPU",
+      "date": "2025-11-22T18:42:35.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/QCOT9XKUV",
+      "date": "2025-11-22T18:42:45.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/OTWTDY6GE",
+      "date": "2025-11-22T18:42:53.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.mon-creneau.com/?id=yVjjN2Qu&subid1=20251123-0542-4563-9ec2-db3530ae4b1e",
+      "date": "2025-11-22T18:43:28.000Z",
+      "score": 6.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.mon-creneau.com/?id=yVjjN2Qu&subid1=20251123-0543-21f6-bec7-a218c267f7d5",
+      "date": "2025-11-22T18:44:05.000Z",
+      "score": 6.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://yellow-kerri-62.tiiny.site/",
+      "date": "2025-11-22T18:45:46.000Z",
+      "score": 5.4,
+      "tld": "site"
+    },
+    {
+      "url": "https://checkin-arrivals.com/IHXTVK63S",
+      "date": "2025-11-22T18:45:58.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/SHGO3YCXS",
+      "date": "2025-11-22T18:46:48.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/BFYZ15X3M",
+      "date": "2025-11-22T18:46:54.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/Z1CX1E5M4",
+      "date": "2025-11-22T18:47:00.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://findmy-i.cloud/whT",
+      "date": "2025-11-22T18:48:02.000Z",
+      "score": 6.2,
+      "tld": "cloud"
+    },
+    {
+      "url": "https://rbfcu-star.azurewebsites.net/Main/Login",
+      "date": "2025-11-22T18:48:12.000Z",
+      "score": 7.6,
+      "tld": "net"
+    },
+    {
+      "url": "https://checkin-arrivals.com/X1HP4UG38",
+      "date": "2025-11-22T18:50:25.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://successandgrowth.aurptqdbhwupw.net/",
+      "date": "2025-11-22T18:51:43.000Z",
+      "score": 3.3,
+      "tld": "net"
+    },
+    {
+      "url": "https://meta-fiberx.pages.dev",
+      "date": "2025-11-22T18:54:17.000Z",
+      "score": 6.9,
+      "tld": "dev"
+    },
+    {
+      "url": "https://k901zx.webwave.dev/",
+      "date": "2025-11-22T18:54:35.000Z",
+      "score": 5.7,
+      "tld": "dev"
+    },
+    {
+      "url": "https://notifmv33.clanweb.eu/nklm/?return_url=https%3A%2F%2Fwww.orange.fr%2Fportail&_Authentication=81a25212474f1028a8f6c551c45413f8380d0d560bc920ec7ec5515841ff2cfcad7719da82d8c9015eba6812ea1343e0f9175a62f15c6b5fc2428a5c",
+      "date": "2025-11-22T18:57:03.000Z",
+      "score": 7.9,
+      "tld": "eu"
+    },
+    {
+      "url": "https://vjnkfvgl.gensparkspace.com/",
+      "date": "2025-11-22T18:57:33.000Z",
+      "score": 2.1,
+      "tld": "com"
+    },
+    {
+      "url": "https://rvf.rnu.mybluehost.me/Renew-your-Vehicle-Tax-Now.php?sslchannel=true&sessionid=BtP0SJF8IjuCIOxVZ8SDAl9KBoJgwyy4DJ92TJ8JANHYU0D7zS8ZLG0Za4iZFmECgsyaMoP8MbReXtXeHcxEhXDnZ3Lyo1mMRdryRXEaKeZOgkFLjzjtpiuAOUq2oBvQUH",
+      "date": "2025-11-22T18:58:21.000Z",
+      "score": 7.3,
+      "tld": "me"
+    },
+    {
+      "url": "https://meta-factor.pages.dev",
+      "date": "2025-11-22T18:59:12.000Z",
+      "score": 6.9,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/VDBDKHNOM",
+      "date": "2025-11-22T18:59:54.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/3F1MSXMPM",
+      "date": "2025-11-22T19:02:18.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/WCWQUMJRA",
+      "date": "2025-11-22T19:05:39.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/VVE8EGK7I",
+      "date": "2025-11-22T19:07:31.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/4264149AP",
+      "date": "2025-11-22T19:08:22.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.dropbox.com/paper/doc/46eiZGM6YS4Up1aRhrfkX?doc_id=RzyQoBDDtTjOtgVuIMckc&redirect=https%3A%2F%2Fwww.dropbox.com%2Fscl%2Ffi%2Fp6uueup80xu1alsiu5w8f%2FSign-in-to-update-your-account-below_.paper%3Frlkey%3Dkuzcxlblbxk360pvapmousqpu%26dl%3D0",
+      "date": "2025-11-22T19:08:29.000Z",
+      "score": 7.1,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.choix-jour.net/?id=4217anDA&subid1=20251123-0608-4110-a0b6-29d5df369ee0",
+      "date": "2025-11-22T19:09:25.000Z",
+      "score": 6.6,
+      "tld": "net"
+    },
+    {
+      "url": "https://checkin-arrivals.com/3UB9F3F2Q",
+      "date": "2025-11-22T19:10:18.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/OB4S6Q8YN",
+      "date": "2025-11-22T19:10:25.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.taxreliefamerica.org/lo?campaign_id=461778&aff_id=562077&ad_id=0&aff_sub=821908&click_id=11_210535190_49805e5d-d3fb-4628-bf91-a7a0700f3d36&AffiliateReferenceID=747882496",
+      "date": "2025-11-22T19:10:57.000Z",
+      "score": 6.9,
+      "tld": "org"
+    },
+    {
+      "url": "https://checkin-arrivals.com/YYQY9OLXE",
+      "date": "2025-11-22T19:11:02.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/VC8EY6DAB",
+      "date": "2025-11-22T19:12:05.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://www.lavozdelaranda.es/wp-content/themes/magplus/admin/app/index.php?userid=aa8ced3a1899c6e2200b22438472f2b1&ue=b5a524bcbb8a2b26cc9e51f6a6978708",
+      "date": "2025-11-22T19:13:07.000Z",
+      "score": 7.6,
+      "tld": "es"
+    },
+    {
+      "url": "https://checkin-arrivals.com/J7G6W8V8S",
+      "date": "2025-11-22T19:13:08.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/ASFKBTPUL",
+      "date": "2025-11-22T19:13:11.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.choix-jour.net/gestion/1C3544?subid1=20251123-0613-5851-99a0-7646310f39f7",
+      "date": "2025-11-22T19:14:42.000Z",
+      "score": 6.6,
+      "tld": "net"
+    },
+    {
+      "url": "https://checkin-arrivals.com/JY9JMWNWF",
+      "date": "2025-11-22T19:15:41.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/WEQ5D5Y28",
+      "date": "2025-11-22T19:16:27.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://welcome-coinbase-log.webflow.io",
+      "date": "2025-11-22T19:16:30.000Z",
+      "score": 6.9,
+      "tld": "io"
+    },
+    {
+      "url": "http://49.51.43.12/v3/signin/identifier?amp%3Bfollowup=https%3A%2F%2Faccounts.google.com%2F&amp%3Bifkv=ASKXGp36_CB8HzfrpuLLHTVjXxiUGDwO6Tj8yz4QrsaGyc3I4H4G7NxTTQJtpw0j07g9O5T5Tx4uyQ&amp%3Bpassive=1209600&continue=https%3A%2F%2Faccounts.google.com%2F&flowName=GlifWebSignIn&flowEntry=ServiceLogin&ifkv=ARESoU3uQUhpsazkOGwSvlkhnaeVEuHQjn_7Oo8HOJEXtNVxXipZcHiH06yckrGaOwptojDGqUzKXA&dsh=S-2143717491%3A1763838943650439",
+      "date": "2025-11-22T19:16:30.000Z",
+      "score": 10,
+      "tld": ""
+    },
+    {
+      "url": "https://checkin-arrivals.com/69NGTD6FF",
+      "date": "2025-11-22T19:17:36.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/6E17TMCZ5",
+      "date": "2025-11-22T19:18:20.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/HART8R7LT",
+      "date": "2025-11-22T19:18:30.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/C8NE81DUA",
+      "date": "2025-11-22T19:22:35.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.dropbox.com/paper/doc/4hFsYZqIdYd7k0MdttJy7?doc_id=3KSgsxiwWbITtuZHLbZoo&redirect=https%3A%2F%2Fwww.dropbox.com%2Fscl%2Ffi%2Fq8cqyy05kn6xw6kvcr1lz%2FAT-T-Update-Notice.paper%3Fdl%3D0%26rlkey%3Djnyo2qg0ynlt1o9kmtwwfryuu%26st%3D2anjlxcg",
+      "date": "2025-11-22T19:22:59.000Z",
+      "score": 7.1,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/O3GSI2BMZ",
+      "date": "2025-11-22T19:25:20.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://iryn-lume.pages.dev",
+      "date": "2025-11-22T19:25:21.000Z",
+      "score": 5.7,
+      "tld": "dev"
+    },
+    {
+      "url": "https://kindnessmatters.uypuqklaleus.net/",
+      "date": "2025-11-22T19:27:17.000Z",
+      "score": 3.3,
+      "tld": "net"
+    },
+    {
+      "url": "https://checkin-arrivals.com/4VCGT57PP",
+      "date": "2025-11-22T19:29:17.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://meta-xylo.pages.dev",
+      "date": "2025-11-22T19:30:35.000Z",
+      "score": 5.7,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/BY7RDFNO8",
+      "date": "2025-11-22T19:30:55.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/ATHLKOZLM",
+      "date": "2025-11-22T19:32:24.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/5G5K2WG5K",
+      "date": "2025-11-22T19:32:26.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/2X8E68MWU",
+      "date": "2025-11-22T19:34:54.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/FU4I9P48T",
+      "date": "2025-11-22T19:36:00.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.trimz.me/VQS-?subid1=20251123-0635-08c1-8e73-f24ce63b1e42",
+      "date": "2025-11-22T19:36:01.000Z",
+      "score": 6,
+      "tld": "me"
+    },
+    {
+      "url": "http://meta-crest-9vu.pages.dev",
+      "date": "2025-11-22T19:36:47.000Z",
+      "score": 6.9,
+      "tld": "dev"
+    },
+    {
+      "url": "http://ww38.xvidios.com/?subid1=20251123-0636-1808-a0b5-10cf55aa0782",
+      "date": "2025-11-22T19:37:04.000Z",
+      "score": 6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/QJ8YBH53L",
+      "date": "2025-11-22T19:38:58.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://view-location.app/jGF",
+      "date": "2025-11-22T19:41:47.000Z",
+      "score": 6.1,
+      "tld": "app"
+    },
+    {
+      "url": "https://checkin-arrivals.com/D5OWH58VZ",
+      "date": "2025-11-22T19:42:45.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.surveymonkey.com/survey-closed/?sm=dyZ30BfLvxwccd0yqvD9PxhDnTtdaGAXPBGQqc5k8_2B4Ngkw6dJzkhH_2BvmuykZBcnh8DrJj2ZNYybX1uEJysdhG2li5qEMMXnF6RDNTZa2wShobf_2F8tDDnWqhgmJ4qXkIgLIUUukBJZnXNdJ9F3wu0UDY6NlnP8ZPgHRuhAnOwy7ojj9kGne_2F03sJxJqhmhxSyaRAAuIEjPRHaxoJpldidX8Va4BavvdXNZkw_2FDTS_2Bgc_3D&lang=en",
+      "date": "2025-11-22T19:42:49.000Z",
+      "score": 6.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/N8Z9TRCQO",
+      "date": "2025-11-22T19:43:02.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://meta-envision.pages.dev",
+      "date": "2025-11-22T19:43:45.000Z",
+      "score": 6.9,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/LITRUM326",
+      "date": "2025-11-22T19:44:55.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/J1NSWKC9Z",
+      "date": "2025-11-22T19:47:10.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/L1PHE2C4Z",
+      "date": "2025-11-22T19:48:25.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/CJDA8DBQ7",
+      "date": "2025-11-22T19:48:37.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://notifmv33.clanweb.eu/nklm/?return_url=https://www.orange.fr/portail&?return_url=https%3A%2F%2Fwww.orange.fr%2Fportail&_Authentication=88269c843d9908ef7161b3b1a825f6ae72fd6277bed1a47828a0845b4211fab59992f9c39ac31a23c22357bc141f0da4dc5d47322f325c858d9f2bb5",
+      "date": "2025-11-22T19:48:39.000Z",
+      "score": 7.9,
+      "tld": "eu"
+    },
+    {
+      "url": "https://22334211.weebly.com/",
+      "date": "2025-11-22T19:48:46.000Z",
+      "score": 6.4,
+      "tld": "com"
+    },
+    {
+      "url": "http://www.check-bits.pro",
+      "date": "2025-11-22T19:49:21.000Z",
+      "score": 3.7,
+      "tld": "pro"
+    },
+    {
+      "url": "https://billymacmusic.org/",
+      "date": "2025-11-22T19:50:40.000Z",
+      "score": 7.6,
+      "tld": "org"
+    },
+    {
+      "url": "https://checkin-arrivals.com/2WDDCEB6Z",
+      "date": "2025-11-22T19:51:26.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/DM95QG657",
+      "date": "2025-11-22T19:52:20.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://moba.codashopcommunityevent.com",
+      "date": "2025-11-22T19:52:22.000Z",
+      "score": 4.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://rvf.rnu.mybluehost.me/Renew-your-Vehicle-Tax-Now.php?sslchannel=true&sessionid=W6xaO0JRn5dbqRhiBf8ATvFnzdigRWYYmm1iAbZpllHCcSYhwjGinz2GflKFPkXMFKqFIVfudNQMcSaZXZpTjkOZLEaNTjt7KC3aCk8P692OwDyUlW8OwkHIxWz2oYjSMG",
+      "date": "2025-11-22T19:52:26.000Z",
+      "score": 7.3,
+      "tld": "me"
+    },
+    {
+      "url": "https://checkin-arrivals.com/12UTC69NF",
+      "date": "2025-11-22T19:53:22.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta8704612.cfd/",
+      "date": "2025-11-22T19:54:55.000Z",
+      "score": 6.9,
+      "tld": "cfd"
+    },
+    {
+      "url": "https://checkin-arrivals.com/V7CUJ56K5",
+      "date": "2025-11-22T19:55:02.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://meta-flowcore.pages.dev",
+      "date": "2025-11-22T19:55:51.000Z",
+      "score": 6.9,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/7B87SLK9Z",
+      "date": "2025-11-22T19:58:55.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://portailhsbc-kycverif.pages.dev",
+      "date": "2025-11-22T19:59:31.000Z",
+      "score": 5.7,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/EHWMCKF7I",
+      "date": "2025-11-22T19:59:49.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://meta-gainon.pages.dev",
+      "date": "2025-11-22T20:00:59.000Z",
+      "score": 6.9,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/RFKY3ZSVX",
+      "date": "2025-11-22T20:01:00.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://acc-health-check-console.pages.dev/welcome",
+      "date": "2025-11-22T20:01:53.000Z",
+      "score": 5.7,
+      "tld": "dev"
+    },
+    {
+      "url": "https://meta-clusterx-2uw.pages.dev",
+      "date": "2025-11-22T20:01:56.000Z",
+      "score": 6.9,
+      "tld": "dev"
+    },
+    {
+      "url": "http://ww25.kowa-lawer.com/meqsa/lightsc/pfop/authl/reros/meqsa/index.jp/?subid1=20251123-0701-2364-84bd-9cb0bb7782f4",
+      "date": "2025-11-22T20:02:08.000Z",
+      "score": 7.8,
+      "tld": "com"
+    },
+    {
+      "url": "https://approximum.com/popular-text-message-trends-you-should-know-about-today/?utm_source=692216c03420050001c3c141&utm_term=&utm_content=3052_32606_12710915&utm_medium=link",
+      "date": "2025-11-22T20:03:02.000Z",
+      "score": 7.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://meta-guardx.pages.dev",
+      "date": "2025-11-22T20:03:48.000Z",
+      "score": 5.7,
+      "tld": "dev"
+    },
+    {
+      "url": "http://oos121.github.io/1n5tagram.login",
+      "date": "2025-11-22T20:04:56.000Z",
+      "score": 7.4,
+      "tld": "io"
+    },
+    {
+      "url": "https://checkin-arrivals.com/RNKRHLSMH",
+      "date": "2025-11-22T20:05:34.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/7RWNTC33T",
+      "date": "2025-11-22T20:06:45.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.choix-jour.net/gestion/1C3544?subid1=20251123-0707-593b-8544-c2d7944fc311",
+      "date": "2025-11-22T20:08:46.000Z",
+      "score": 6.6,
+      "tld": "net"
+    },
+    {
+      "url": "https://checkin-arrivals.com/O9UWHHIRH",
+      "date": "2025-11-22T20:09:00.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/TLETZ7POX",
+      "date": "2025-11-22T20:09:04.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://business-for-advertisers-data-compliance.pages.dev",
+      "date": "2025-11-22T20:09:27.000Z",
+      "score": 7.2,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/DTHIK2XQI",
+      "date": "2025-11-22T20:10:02.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/28KLHJRD3",
+      "date": "2025-11-22T20:11:07.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.taxreliefamerica.org/lo?campaign_id=461778&aff_id=562077&ad_id=0&aff_sub=821908&click_id=11_210571951_4cebeb80-d925-46f6-befb-62742d92233c&AffiliateReferenceID=747882496",
+      "date": "2025-11-22T20:11:14.000Z",
+      "score": 6.9,
+      "tld": "org"
+    },
+    {
+      "url": "http://allegro.pl-oferta8735809.cfd/",
+      "date": "2025-11-22T20:11:49.000Z",
+      "score": 6.9,
+      "tld": "cfd"
+    },
+    {
+      "url": "https://checkin-arrivals.com/4H9TNUMXQ",
+      "date": "2025-11-22T20:12:34.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://link-1763808960.allvaluelink.com/Qyxpiour",
+      "date": "2025-11-22T20:12:49.000Z",
+      "score": 7.1,
+      "tld": "com"
+    },
+    {
+      "url": "https://notifmv33.clanweb.eu/nklm/?return_url=https%3A%2F%2Fwww.orange.fr%2Fportail&_Authentication=3ec6f677c7e8ebc68a7781b074ac413a2089d369369df0aa1c93a649b44386542cede3cd20f09449b95f053e80941e33a332dd22d83f620b8411fe3c",
+      "date": "2025-11-22T20:13:48.000Z",
+      "score": 7.9,
+      "tld": "eu"
+    },
+    {
+      "url": "https://mork-metabeta-zilf.pages.dev",
+      "date": "2025-11-22T20:15:07.000Z",
+      "score": 5.7,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/42CJ5VLS4",
+      "date": "2025-11-22T20:16:01.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://business-for-advertisers-copyright-trademark.pages.dev",
+      "date": "2025-11-22T20:16:06.000Z",
+      "score": 7.2,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/V7D9G9GRP",
+      "date": "2025-11-22T20:16:07.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/6WTMR883T",
+      "date": "2025-11-22T20:17:57.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://sandeepnani0902.github.io/netflix-clone/",
+      "date": "2025-11-22T20:17:57.000Z",
+      "score": 8.4,
+      "tld": "io"
+    },
+    {
+      "url": "https://checkin-arrivals.com/YA4Q1KQTH",
+      "date": "2025-11-22T20:18:34.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/OVW961H3U",
+      "date": "2025-11-22T20:18:45.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://notifmv33.clanweb.eu/nklm/?return_url=https%3A%2F%2Fwww.orange.fr%2Fportail&_Authentication=41130cd737eadb644ddb8fa959f6399c73edc3f8dd580015e724aa3c98063bd17cbac9739f1105594fb26a489e06fbf3deed5a67def849f981c8bcb7",
+      "date": "2025-11-22T20:19:06.000Z",
+      "score": 7.9,
+      "tld": "eu"
+    },
+    {
+      "url": "https://checkin-arrivals.com/RUIQGMFV4",
+      "date": "2025-11-22T20:20:05.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/7IUEX9JO8",
+      "date": "2025-11-22T20:20:26.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://nomelimpohoje.github.io/limpa/inicio/",
+      "date": "2025-11-22T20:21:13.000Z",
+      "score": 6.1,
+      "tld": "io"
+    },
+    {
+      "url": "https://checkin-arrivals.com/Z4532588I",
+      "date": "2025-11-22T20:21:21.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/MA4LT9Y5G",
+      "date": "2025-11-22T20:22:21.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/8CQ37CBI6",
+      "date": "2025-11-22T20:23:07.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.taxreliefamerica.org/lo?campaign_id=461778&aff_id=562077&ad_id=0&aff_sub=821908&click_id=11_210579528_33fa2979-9e48-4bb1-8f1c-57fbe233ce3c&AffiliateReferenceID=747882496",
+      "date": "2025-11-22T20:23:27.000Z",
+      "score": 6.9,
+      "tld": "org"
+    },
+    {
+      "url": "https://checkin-arrivals.com/AEHH1THL5",
+      "date": "2025-11-22T20:24:19.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/NSLJOYHNF",
+      "date": "2025-11-22T20:25:15.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/OMX7T31FV",
+      "date": "2025-11-22T20:26:31.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.surveymonkey.com/survey-closed/?sm=dyZ30BfLvxwccd0yqvD9Pxi1pVgKKzH_2BjESmhvlkZxiZW4NcMKiMHNL9AUjXA9Ok8XRrIM9CLjE1fTWBOnIXVmacdaq5_2BhSJYALHl6hEKyZ4tiA2F0pKlqERxdZ_2BftZqqNWS17hsnN7Su_2BDa4zLvzALlOr_2Ba_2FxDI4pQbzGgMJHfsq_2Fwav2KP7pm4952WE3CYp4T2MWm0CeJAjMQzxVvpYd0mfnY8wB97TvuBwS3rLas_3D&lang=en",
+      "date": "2025-11-22T20:26:35.000Z",
+      "score": 6.9,
+      "tld": "com"
+    },
+    {
+      "url": "http://arven-labs.pages.dev",
+      "date": "2025-11-22T20:26:36.000Z",
+      "score": 5.7,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/QOV1QYE2S",
+      "date": "2025-11-22T20:26:47.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.aruba.it-fatt.net/qyo01h-LDjzj-GqlEu-BKRMb-8MHze-SFDmU-kALCJ-i99Z85/index.html?subid1=20251123-0726-527c-99be-9f5347649bf3",
+      "date": "2025-11-22T20:27:36.000Z",
+      "score": 7.3,
+      "tld": "net"
+    },
+    {
+      "url": "http://kyranth-vault.pages.dev/meta_for_business",
+      "date": "2025-11-22T20:27:48.000Z",
+      "score": 5.7,
+      "tld": "dev"
+    },
+    {
+      "url": "https://vesnazid.wixstudio.com/my-site",
+      "date": "2025-11-22T20:28:08.000Z",
+      "score": 6.7,
+      "tld": "com"
+    },
+    {
+      "url": "https://wcc-95742100579.southamerica-east1.run.app/",
+      "date": "2025-11-22T20:28:47.000Z",
+      "score": 4.2,
+      "tld": "app"
+    },
+    {
+      "url": "https://online.tkgetvipapp.cc/",
+      "date": "2025-11-22T20:29:07.000Z",
+      "score": 3.6,
+      "tld": "cc"
+    },
+    {
+      "url": "https://checkin-arrivals.com/C9O1T2STS",
+      "date": "2025-11-22T20:29:20.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://creative-event-977086.framer.app/",
+      "date": "2025-11-22T20:30:11.000Z",
+      "score": 6.7,
+      "tld": "app"
+    },
+    {
+      "url": "https://checkin-arrivals.com/C2L2NAHYR",
+      "date": "2025-11-22T20:30:14.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/BDFQ9QC55",
+      "date": "2025-11-22T20:30:42.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/LX74ZOB5F",
+      "date": "2025-11-22T20:31:16.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/ZJHMPNITV",
+      "date": "2025-11-22T20:32:44.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/9Q27JLWLQ",
+      "date": "2025-11-22T20:34:21.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/W83QC26BU",
+      "date": "2025-11-22T20:34:36.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/D4HDLNPWI",
+      "date": "2025-11-22T20:37:17.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://lfprincipal-807731057776.southamerica-east1.run.app/",
+      "date": "2025-11-22T20:40:29.000Z",
+      "score": 5.7,
+      "tld": "app"
+    },
+    {
+      "url": "https://arbebanke.wixstudio.com/arbeb",
+      "date": "2025-11-22T20:40:37.000Z",
+      "score": 5.7,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/QVIHTH19U",
+      "date": "2025-11-22T20:40:50.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/IW3UYB55L",
+      "date": "2025-11-22T20:41:55.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/5KC7I4R2B",
+      "date": "2025-11-22T20:42:57.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/ZTQB77PIX",
+      "date": "2025-11-22T20:43:15.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.surveymonkey.com/survey-closed/?sm=dyZ30BfLvxwccd0yqvD9Pxi1pVgKKzH_2BjESmhvlkZxiZW4NcMKiMHNL9AUjXA9OkYHeqFuDj3YVjavH6dgkuL85PrMrL8tLzTTA3WFCYl5xLYn3WVGv0oOb8brrCiz7a61FqbPdyKuJIRxZOPeagpl2dKf9FRf3ybymappzuu1mJAh3qF7LJLP6tAucF5qSkmP33J7agmMQ2MifZ52eEwgOElB2F63eTvRVyPIximu4_3D&lang=en",
+      "date": "2025-11-22T20:43:54.000Z",
+      "score": 6.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://qsh.xka.mybluehost.me/Renew-your-Vehicle-Tax-Now.php?sslchannel=true&sessionid=MMdVbvUIOt7iykSpQTtn7sQzxRUqF4stwgmI4zq8qkzifj2VHv8nuVPzZCiZwml7mDgj6mGCmeOKLbfpZzOMJQ1DTmInj43bkwZEW2eWIiDXCWw1o0LjoeLPjEbLFeXgal",
+      "date": "2025-11-22T20:44:01.000Z",
+      "score": 7.3,
+      "tld": "me"
+    },
+    {
+      "url": "http://allegro.pl-oferta8704612.cfd/",
+      "date": "2025-11-22T20:44:25.000Z",
+      "score": 9.3,
+      "tld": "cfd"
+    },
+    {
+      "url": "https://checkin-arrivals.com/M7YURXF3T",
+      "date": "2025-11-22T20:45:33.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.dropbox.com/paper/doc/ajzD8mjTHKChWJ2pielaQ?doc_id=N6-hCv1aaTW5Djz9g5K1W&redirect=https%3A%2F%2Fwww.dropbox.com%2Fscl%2Ffi%2Fumh2vmj5ytbkqkkeprogz%2FUPDATE.paper%3Fdl%3D0%26rlkey%3Dln16m744ya2gjuqruhqiisr3i",
+      "date": "2025-11-22T20:46:04.000Z",
+      "score": 7.1,
+      "tld": "com"
+    },
+    {
+      "url": "https://loveandlight.ruwznxymwp.net/",
+      "date": "2025-11-22T20:46:12.000Z",
+      "score": 3.3,
+      "tld": "net"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta12888-macbook-air-m1-16-512-gb.sbs/",
+      "date": "2025-11-22T20:46:19.000Z",
+      "score": 7.1,
+      "tld": "sbs"
+    },
+    {
+      "url": "https://checkin-arrivals.com/GYX7YE698",
+      "date": "2025-11-22T20:47:37.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/UMV57WC7Y",
+      "date": "2025-11-22T20:47:49.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/SPP9ANH91",
+      "date": "2025-11-22T20:49:51.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/V4X66PYYZ",
+      "date": "2025-11-22T20:52:29.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/QCFZB2HET",
+      "date": "2025-11-22T20:52:52.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/YMOHWO8JO",
+      "date": "2025-11-22T20:53:41.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.banreservassvalidaciones.atsnx.com/?i=2&subid1=20251123-0754-44df-8f5d-9c7a14e7730c",
+      "date": "2025-11-22T20:55:28.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/6QBH9C2GD",
+      "date": "2025-11-22T20:55:34.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.surveymonkey.com/survey-closed/?sm=x3SxJZqWj7Nl5P5Flan9AtLoOwTgUueePlHifxdpfEBPsN_2BpDTrXik_2FnhP4JJ1BOoFKcpJpD5MKNOnO7QnK0e5L4lx2Zzu06KFsQ3nD9ZlzMC2zhhDNwDBHd_2BZJtUEKxb0RtxC_2BtjlVIYM3BYcrfA_2BQk4eQh_2BLjPFCale77NaQ5vqD2rfV_2FdsYQ1g_2Fs4P2La6ArIwqSMNdgSG2KGXRDLIDbhqZAoS5_2BJ7_2FS4J0OaRYs_3D&lang=en",
+      "date": "2025-11-22T20:55:49.000Z",
+      "score": 6.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/4LZWN458S",
+      "date": "2025-11-22T20:57:15.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://acc-integrity-confirmation-center.pages.dev/welcome",
+      "date": "2025-11-22T20:58:37.000Z",
+      "score": 6,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/2DV64HGFX",
+      "date": "2025-11-22T21:00:16.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://pontaldoatalaia.com/lead/refix/unicode/system.php?praga=671dec8b779bd63d0f94940e8998c993&pid=671dec8b779bd63d0f94940e8998c993&framework671dec8b779bd63d0f94940e8998c993=671dec8b779bd63d0f94940e8998c993&zonealldom=aaaa@example.jp&ubuntu=671dec8b779bd63d0f94940e8998c993&about=671dec8b779bd63d0f94940e8998c993-contact",
+      "date": "2025-11-22T21:00:27.000Z",
+      "score": 6.7,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/Y2UMOG5QJ",
+      "date": "2025-11-22T21:01:45.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta-891904-gamingowy-pc-rtx.cfd",
+      "date": "2025-11-22T21:02:00.000Z",
+      "score": 9,
+      "tld": "cfd"
+    },
+    {
+      "url": "http://ww25.mon-creneau.com/?id=0XtAvOrB&subid1=20251123-0802-2285-a6b3-2ae04b2140af",
+      "date": "2025-11-22T21:03:08.000Z",
+      "score": 6.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/DVG35M5UH",
+      "date": "2025-11-22T21:04:40.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.herewearea.live/?subid1=20251123-0804-0560-ac9d-21c8e1e45104",
+      "date": "2025-11-22T21:04:50.000Z",
+      "score": 6.7,
+      "tld": "live"
+    },
+    {
+      "url": "https://checkin-arrivals.com/F31NRWQIH",
+      "date": "2025-11-22T21:05:35.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/4A7NYQNNE",
+      "date": "2025-11-22T21:06:05.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/GLAU5DXZR",
+      "date": "2025-11-22T21:06:35.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://bradesco.chatcorporativo.sa.com/",
+      "date": "2025-11-22T21:07:48.000Z",
+      "score": 6.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://link-1763717494.allvaluelink.com/olxocast",
+      "date": "2025-11-22T21:08:51.000Z",
+      "score": 5.7,
+      "tld": "com"
+    },
+    {
+      "url": "http://49.51.43.12/v3/signin/identifier?amp%3Bfollowup=https%3A%2F%2Faccounts.google.com%2F&amp%3Bifkv=AQMjQ7QyROPzn0qaqnYvX4_aw7qH8RajahyDV4UI8mo2Mw7SaNi-z6QQG4MH4pDlzJ2gDPTt_nm2&amp%3Bpassive=1209600&continue=https%3A%2F%2Faccounts.google.com%2F&flowName=GlifWebSignIn&flowEntry=ServiceLogin&ifkv=ARESoU3cIi4TyfwRaOZFfr_MY64rreAoiZP-AzHe_5dukEt2TgxO-387uW5176OFySnC9MChmAYU-Q&dsh=S841047177%3A1763845725685706",
+      "date": "2025-11-22T21:09:32.000Z",
+      "score": 10,
+      "tld": ""
+    },
+    {
+      "url": "https://ethctrx.gitbook.io/ethereum-centre-exchange/",
+      "date": "2025-11-22T21:09:41.000Z",
+      "score": 6.6,
+      "tld": "io"
+    },
+    {
+      "url": "https://checkin-arrivals.com/Z1U1P6UFF",
+      "date": "2025-11-22T21:10:36.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/KYV9FJ1IH",
+      "date": "2025-11-22T21:11:04.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/GMIZWGW7Q",
+      "date": "2025-11-22T21:11:05.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/G2I9GAMJB",
+      "date": "2025-11-22T21:11:54.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/KM1O3KMUX",
+      "date": "2025-11-22T21:14:36.000Z",
+      "score": 9.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://link-1763806291.allvaluelink.com/dsfgsdf",
+      "date": "2025-11-22T21:16:11.000Z",
+      "score": 5.7,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/UJVEJGX3Y",
+      "date": "2025-11-22T21:16:29.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.choix-jour.net/?id=4217anDA&subid1=20251123-0816-2450-ac4f-bbca2c353564",
+      "date": "2025-11-22T21:17:08.000Z",
+      "score": 6.6,
+      "tld": "net"
+    },
+    {
+      "url": "https://checkin-arrivals.com/YCN3U3UFR",
+      "date": "2025-11-22T21:17:45.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://peagevinci-impaye-fr.com/as.php",
+      "date": "2025-11-22T21:18:24.000Z",
+      "score": 6.7,
+      "tld": "com"
+    },
+    {
+      "url": "http://avondaleestatestowing.com/?WX0498FUwr",
+      "date": "2025-11-22T21:18:42.000Z",
+      "score": 4.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://qsh.xka.mybluehost.me/Renew-your-Vehicle-Tax-Now.php?sslchannel=true&sessionid=dKsS0pbMvfae9uAPTqXSAMswhImDTdTlDFpYqOI2OzKgvSla5jS4g43q4sFozQkr2FdAVRs9trU2wFXp5lPbygTCWuynio4sSbDIn7HlnfUcB5Mc42F0cnmTE5iWPGsgkg",
+      "date": "2025-11-22T21:19:16.000Z",
+      "score": 7.3,
+      "tld": "me"
+    },
+    {
+      "url": "http://ww25.herewearea.live/?subid1=20251123-0819-22e5-bcf1-aa16d8fb5b10",
+      "date": "2025-11-22T21:20:05.000Z",
+      "score": 6.7,
+      "tld": "live"
+    },
+    {
+      "url": "https://serasa-feirao.github.io/2025/",
+      "date": "2025-11-22T21:20:15.000Z",
+      "score": 6.1,
+      "tld": "io"
+    },
+    {
+      "url": "http://codapaycommunity.new-event.de/",
+      "date": "2025-11-22T21:20:39.000Z",
+      "score": 7.7,
+      "tld": "de"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta8704612.cfd",
+      "date": "2025-11-22T21:21:52.000Z",
+      "score": 9.3,
+      "tld": "cfd"
+    },
+    {
+      "url": "https://checkin-arrivals.com/5KBSSGRJT",
+      "date": "2025-11-22T21:22:45.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/FD8HEOJX2",
+      "date": "2025-11-22T21:22:45.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/825ZFG8ZJ",
+      "date": "2025-11-22T21:23:03.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://approximum.com/popular-text-message-trends-you-should-know-about-today/?utm_source=69222a0af1f3100001f0e7ff&utm_term=&utm_content=3052_32606_12768477&utm_medium=link",
+      "date": "2025-11-22T21:25:20.000Z",
+      "score": 7.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/P3CSWBA8T",
+      "date": "2025-11-22T21:26:25.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/M6B85JIW6",
+      "date": "2025-11-22T21:26:29.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.hmhmed.com/wp-content/plugins/fast-indexing-api/vendor/google/auth/src/?subid1=20251123-0826-3819-8d12-9728df6adbe5",
+      "date": "2025-11-22T21:27:22.000Z",
+      "score": 7.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww38.xvidios.com/?subid1=20251123-0827-26d8-b5c8-e9157c66698c",
+      "date": "2025-11-22T21:28:10.000Z",
+      "score": 6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.banreservassvalidaciones.atsnx.com/?i=2&subid1=20251123-0827-343a-983d-34cd36984954",
+      "date": "2025-11-22T21:28:17.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/YC1RZM9F2",
+      "date": "2025-11-22T21:28:54.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.hmhmed.com/wp-content/plugins/fast-indexing-api/vendor/google/auth/src/?subid1=20251123-0830-48f7-af0c-f9bab702152f",
+      "date": "2025-11-22T21:31:42.000Z",
+      "score": 7.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.yourbestfriend2468.com/?subid1=20251123-0831-03a1-b2d4-4aa5273f90b7",
+      "date": "2025-11-22T21:31:46.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://meta-marvo.pages.dev",
+      "date": "2025-11-22T21:31:54.000Z",
+      "score": 5.7,
+      "tld": "dev"
+    },
+    {
+      "url": "https://www.surveymonkey.com/survey-closed/?sm=x3SxJZqWj7Nl5P5Flan9AtLoOwTgUueePlHifxdpfEBPsN_2BpDTrXik_2FnhP4JJ1BOFl2vyOtA_2FLH39SRyxgHU0K7HUFLcoE6ifO_2B_2BJx9EGAMtPf7Bp5uuD8crj2oJl6oJcbWD_2Bg3NGEIz1JYumE8CiaNdnBvlv_2FwwK_2B4rIqifYO7AfKBD_2FQfQYwlYi0OLt2pmgBQCBbptrFqVc4pffdeZF1vBL3jhCmBZfE36vbtbMT0_3D&lang=en",
+      "date": "2025-11-22T21:32:10.000Z",
+      "score": 6.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://group-hub-91t.s3.ap-northeast-2.amazonaws.com/2vuPOY?em=redacted@abuse.ionos.com&?ts=07:48:08,%2021.11.2025",
+      "date": "2025-11-22T21:32:29.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/59CYEZQUB",
+      "date": "2025-11-22T21:35:01.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/75B4UKEKK",
+      "date": "2025-11-22T21:35:33.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://bet83086.com/about/deposit",
+      "date": "2025-11-22T21:36:06.000Z",
+      "score": 7.1,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/Y6H27YZ6B",
+      "date": "2025-11-22T21:36:54.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.samsclubcreit.com/?subid1=20251123-0837-0694-aa3d-ca8540844a51",
+      "date": "2025-11-22T21:37:49.000Z",
+      "score": 6.5,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/J5NQOGYSV",
+      "date": "2025-11-22T21:38:32.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://allegrolokalnie.pl-oferta7342352.icu",
+      "date": "2025-11-22T21:39:21.000Z",
+      "score": 9.3,
+      "tld": "icu"
+    },
+    {
+      "url": "https://checkin-arrivals.com/ENC55EZYU",
+      "date": "2025-11-22T21:40:13.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/PEYDNVWSM",
+      "date": "2025-11-22T21:40:46.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegro.78682.me",
+      "date": "2025-11-22T21:41:33.000Z",
+      "score": 7.5,
+      "tld": "me"
+    },
+    {
+      "url": "https://allegrolokalnie.289348237582352.sbs",
+      "date": "2025-11-22T21:42:28.000Z",
+      "score": 7.5,
+      "tld": "sbs"
+    },
+    {
+      "url": "https://reliable-intelligence-data-x94.s3.us-east-1.amazonaws.com/KpzPDe6jtkRS7?em=redacted@abuse.ionos.com&?ts=19:35:31,%2020.11.2025",
+      "date": "2025-11-22T21:43:00.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/6YMB5QVEL",
+      "date": "2025-11-22T21:44:51.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://playagen.my.id",
+      "date": "2025-11-22T21:44:54.000Z",
+      "score": 4.5,
+      "tld": "my.id"
+    },
+    {
+      "url": "http://ww25.banreservassvalidaciones.atsnx.com/?i=2&subid1=20251123-0845-009a-a06b-654892df3cee",
+      "date": "2025-11-22T21:45:44.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/RRTP5YCB9",
+      "date": "2025-11-22T21:47:45.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://allegrolokalnie.392-003-603-3936832.cyou",
+      "date": "2025-11-22T21:48:01.000Z",
+      "score": 8.6,
+      "tld": "cyou"
+    },
+    {
+      "url": "https://approximum.com/popular-text-message-trends-you-should-know-about-today/?utm_source=69222f9cc5a78f0001514920&utm_term=&utm_content=3052_32606_12768477&utm_medium=link",
+      "date": "2025-11-22T21:49:08.000Z",
+      "score": 7.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/4J67B7W9S",
+      "date": "2025-11-22T21:50:55.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://ksh.bfm.mybluehost.me/Renew-your-Vehicle-Tax-Now.php?sslchannel=true&sessionid=MMegT9ogCjYAsnk3K4Qem45rX4H5P7PC7nThq6ueYEAbgEmUpDLAevjyjSRrub5YEFiU0XdlfI8A77utf6i0Aso3Nd2AO0y9tJgSUB4azNziwlCMjdgVgwmAPKEfDrKLom",
+      "date": "2025-11-22T21:51:39.000Z",
+      "score": 7.3,
+      "tld": "me"
+    },
+    {
+      "url": "https://roblox.com.ml/communities/6268883954/Kidsplaymaniaz",
+      "date": "2025-11-22T21:51:44.000Z",
+      "score": 6,
+      "tld": "com.ml"
+    },
+    {
+      "url": "https://checkin-arrivals.com/XU95WK6E4",
+      "date": "2025-11-22T21:53:56.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.roblox.com.ml/communities/6526571128/unset",
+      "date": "2025-11-22T21:54:01.000Z",
+      "score": 6,
+      "tld": "com.ml"
+    },
+    {
+      "url": "http://49.51.43.12/v3/signin/identifier?amp%3Bfollowup=https%3A%2F%2Faccounts.google.com&amp%3Bifkv=AWnogHe_pDujLaO-hl3d_3DQFjS6PW6JGM3LRrD13mxmiaQWTJuHz9b6nwmaSIh76M5SMOelnJex7g&amp%3Bpassive=1209600&continue=https%3A%2F%2Faccounts.google.com%2F&flowName=GlifWebSignIn&flowEntry=ServiceLogin&ifkv=ARESoU3avwUit0i2njQGyenNfXbUSKxkTpvoFLdEvOGkYbtyv56fkgz_V5WMLOcMAwKB4oTCNlxyLg&dsh=S1292710112%3A1763848419417953",
+      "date": "2025-11-22T21:54:23.000Z",
+      "score": 10,
+      "tld": ""
+    },
+    {
+      "url": "https://checkin-arrivals.com/PVOYEE65Z",
+      "date": "2025-11-22T21:55:31.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/48FVI2YPP",
+      "date": "2025-11-22T21:55:37.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/6WE1W7R7A",
+      "date": "2025-11-22T21:56:26.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://allegro.pl-oferta1070008.cfd",
+      "date": "2025-11-22T21:56:35.000Z",
+      "score": 9.3,
+      "tld": "cfd"
+    },
+    {
+      "url": "https://checkin-arrivals.com/KTRF8U8MS",
+      "date": "2025-11-22T21:56:35.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.userallmanager-comptemaincloud.webstuhlmanufaktur.com/2023-jan-16/lWThzH.php?erification&subid1=20251123-0856-232c-b656-3490d9f3f6ac",
+      "date": "2025-11-22T21:57:16.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/BL4URQVH1",
+      "date": "2025-11-22T21:58:33.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.kowa-lawer.com/meqsa/lightsc/pfop/authl/reros/meqsa/index.jp/?subid1=20251123-0858-2478-a8fd-3290d389a68f",
+      "date": "2025-11-22T21:59:09.000Z",
+      "score": 7.8,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.ghyyss136.hkqwo.com/?subid1=20251123-0858-472d-87ca-270c8a7f7a05",
+      "date": "2025-11-22T21:59:31.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/GTBSEFNV7",
+      "date": "2025-11-22T22:00:32.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/MKUBMUFI9",
+      "date": "2025-11-22T22:01:45.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/SV2ADX6W7",
+      "date": "2025-11-22T22:01:47.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/SZ4F46JCU",
+      "date": "2025-11-22T22:02:08.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/R5OG1EGQA",
+      "date": "2025-11-22T22:02:42.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegrolokalnie.oferty04-1591804ga.cyou",
+      "date": "2025-11-22T22:03:04.000Z",
+      "score": 8.6,
+      "tld": "cyou"
+    },
+    {
+      "url": "https://allegrolokalnie.pl-smart3752644.cfd",
+      "date": "2025-11-22T22:03:27.000Z",
+      "score": 5,
+      "tld": "cfd"
+    },
+    {
+      "url": "https://checkin-arrivals.com/FY6TM4KHJ",
+      "date": "2025-11-22T22:03:50.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.mon-creneau.com/?subid1=20251123-0903-2379-8e39-b679f140c970",
+      "date": "2025-11-22T22:04:07.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/D3ZQL9FY5",
+      "date": "2025-11-22T22:04:24.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegrolokalnie.oferta-5039938-2iwj.sbs",
+      "date": "2025-11-22T22:04:59.000Z",
+      "score": 9.3,
+      "tld": "sbs"
+    },
+    {
+      "url": "https://www.surveymonkey.com/survey-closed/?sm=dyZ30BfLvxwccd0yqvD9PxhDnTtdaGAXPBGQqc5k8_2B4Ngkw6dJzkhH_2BvmuykZBcnRieKcPxNfw1qjmAjaW2xsA5HkcnlRocokTcl9S_2FeBv0mYKNEMWvZiH_2FARIWc5uwfj73M9DoWjexBHkQhwhWD8TmM6uTwLHFbDnuC5xiaWWIFeULCiow_2B0pTYgomO84CHPv6WR1lomJWp4JEUHki95qOKcNz_2BNgvHbNMyzH_2F785Q_3D&lang=en",
+      "date": "2025-11-22T22:05:20.000Z",
+      "score": 6.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/MLY7KM3D4",
+      "date": "2025-11-22T22:06:11.000Z",
+      "score": 9.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/7GNN3HRFW",
+      "date": "2025-11-22T22:06:36.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/4K377QQOM",
+      "date": "2025-11-22T22:08:57.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://qqw.cjf.mybluehost.me/Renew-your-Vehicle-Tax-Now.php?sslchannel=true&sessionid=dr7GiP6HpfjYHgA5RSH8iBwnHEbq2Guu8CQ6F6kqULNDQn7ePc41aLB6zwtVb4u4GmFfV9e8vqOR4XZnORKh42SuE41dOjD2sOekLLD73K3u0mwDdRXUzsbiUYbg6RBdVH",
+      "date": "2025-11-22T22:09:54.000Z",
+      "score": 7.3,
+      "tld": "me"
+    },
+    {
+      "url": "http://points-g.cc/ph",
+      "date": "2025-11-22T22:10:45.000Z",
+      "score": 8.6,
+      "tld": "cc"
+    },
+    {
+      "url": "https://checkin-arrivals.com/YRD6XYJI8",
+      "date": "2025-11-22T22:10:50.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta8735809.cfd",
+      "date": "2025-11-22T22:12:39.000Z",
+      "score": 9.3,
+      "tld": "cfd"
+    },
+    {
+      "url": "https://checkin-arrivals.com/9V8HZDT35",
+      "date": "2025-11-22T22:13:12.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegrolokalnie.78684.me",
+      "date": "2025-11-22T22:13:25.000Z",
+      "score": 7.5,
+      "tld": "me"
+    },
+    {
+      "url": "https://checkin-arrivals.com/12WOFPM9X",
+      "date": "2025-11-22T22:13:30.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegrolokalnie.inne-1932834845.rest",
+      "date": "2025-11-22T22:14:11.000Z",
+      "score": 6.2,
+      "tld": "rest"
+    },
+    {
+      "url": "http://worker-spring-thunder-ae18.spartacusmoradi.workers.dev",
+      "date": "2025-11-22T22:14:20.000Z",
+      "score": 6,
+      "tld": "dev"
+    },
+    {
+      "url": "https://checkin-arrivals.com/R6A6PV219",
+      "date": "2025-11-22T22:14:59.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.hmhmed.com/wp-content/plugins/fast-indexing-api/vendor/google/auth/src/?subid1=20251123-0914-24d0-8d40-78d239c4ace3",
+      "date": "2025-11-22T22:15:09.000Z",
+      "score": 7.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.herewearea.live/?subid1=20251123-0915-4366-adf7-afe6ebcd692d",
+      "date": "2025-11-22T22:16:27.000Z",
+      "score": 6.7,
+      "tld": "live"
+    },
+    {
+      "url": "http://allegrolokalnie.transfer7809586.xyz",
+      "date": "2025-11-22T22:16:27.000Z",
+      "score": 8.9,
+      "tld": "xyz"
+    },
+    {
+      "url": "http://ww25.userallmanager-comptemaincloud.webstuhlmanufaktur.com/2023-jan-16/lWThzH.php?erification&subid1=20251123-0918-075d-85c6-38faec96b72e",
+      "date": "2025-11-22T22:19:00.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/CQAW1QPPY",
+      "date": "2025-11-22T22:20:03.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/YRBLKZ635",
+      "date": "2025-11-22T22:20:34.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/FF2J15SD7",
+      "date": "2025-11-22T22:22:18.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/WH8J6K6ME",
+      "date": "2025-11-22T22:23:39.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.vip.163.eurodelikatese.com",
+      "date": "2025-11-22T22:24:04.000Z",
+      "score": 5.7,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.dropbox.com/paper/doc/smfNkrLUs7ttROOCxSAp3?doc_id=VwQXfJ1Gah9r3kPzh_kSd&redirect=https%3A%2F%2Fwww.dropbox.com%2Fscl%2Ffi%2Fzhxm0lvzqj96vj0koq9sm%2FBT-BROADBAND.paper%3Fdl%3D0%26noscript%3D1%26rlkey%3Dzgea6oxadtawn8s94r71p2om1",
+      "date": "2025-11-22T22:24:11.000Z",
+      "score": 7.1,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/DKNTWQ3MO",
+      "date": "2025-11-22T22:25:27.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegrolokalnie.029281251-53293828.cfd",
+      "date": "2025-11-22T22:26:03.000Z",
+      "score": 7.9,
+      "tld": "cfd"
+    },
+    {
+      "url": "https://qsh.xka.mybluehost.me/Renew-your-Vehicle-Tax-Now.php?sslchannel=true&sessionid=GQSkN8WMAZ4TVJxFCfIZNu3H8IzlY4Sys3hDhEMRIuWsse98hlidQQgU7EzKoBOHElfyrdGEuqhZ6ZcZjahyeY3ahRNCjDveCKGoJGqYzl4MWAQNUcZflvQX20qbitlsO0",
+      "date": "2025-11-22T22:26:13.000Z",
+      "score": 7.3,
+      "tld": "me"
+    },
+    {
+      "url": "https://checkin-arrivals.com/47TSX2XTO",
+      "date": "2025-11-22T22:26:22.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegro.pl-oferta234235.icu",
+      "date": "2025-11-22T22:27:32.000Z",
+      "score": 9.3,
+      "tld": "icu"
+    },
+    {
+      "url": "http://ww25.ghyyss136.hkqwo.com/?subid1=20251123-0927-3533-942a-236c68203b83",
+      "date": "2025-11-22T22:28:18.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://allegrolokalnie.51285178sjasj.cyou",
+      "date": "2025-11-22T22:28:23.000Z",
+      "score": 7.5,
+      "tld": "cyou"
+    },
+    {
+      "url": "https://checkin-arrivals.com/X4BVNZBWN",
+      "date": "2025-11-22T22:28:48.000Z",
+      "score": 9.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/7I79ZNO12",
+      "date": "2025-11-22T22:30:02.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.mon-creneau.com/?subid1=20251123-0930-1033-97ec-f51d486cadef",
+      "date": "2025-11-22T22:30:53.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/VFQ8OQL25",
+      "date": "2025-11-22T22:31:48.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/3IQYJ4FCK",
+      "date": "2025-11-22T22:32:31.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/OIUO4DDK8",
+      "date": "2025-11-22T22:33:03.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/U7YQ2Z6ZD",
+      "date": "2025-11-22T22:34:13.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegrolokalnie.rozne-32948548.rest",
+      "date": "2025-11-22T22:34:17.000Z",
+      "score": 8.6,
+      "tld": "rest"
+    },
+    {
+      "url": "https://checkin-arrivals.com/9WZ4UX2LG",
+      "date": "2025-11-22T22:35:06.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/WDABMIL86",
+      "date": "2025-11-22T22:35:38.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/AAWOVDGQC",
+      "date": "2025-11-22T22:36:03.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/U13VLM4CG",
+      "date": "2025-11-22T22:36:42.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/P7XUBKVQQ",
+      "date": "2025-11-22T22:37:26.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/T2P729H9N",
+      "date": "2025-11-22T22:38:24.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/ROGN7NYGL",
+      "date": "2025-11-22T22:38:58.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/T3KOP5XNM",
+      "date": "2025-11-22T22:39:11.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta12888-macbook-air-m1.sbs",
+      "date": "2025-11-22T22:39:28.000Z",
+      "score": 9.5,
+      "tld": "sbs"
+    },
+    {
+      "url": "https://checkin-arrivals.com/UXVT4OJ2H",
+      "date": "2025-11-22T22:40:41.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/B6BRVBN5Y",
+      "date": "2025-11-22T22:41:07.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/H82RK1SXX",
+      "date": "2025-11-22T22:41:19.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/59VNOT2EE",
+      "date": "2025-11-22T22:41:27.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/3WNT328P5",
+      "date": "2025-11-22T22:41:27.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/EQ5DI7EP6",
+      "date": "2025-11-22T22:42:02.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/CHJ37Y3W2",
+      "date": "2025-11-22T22:44:21.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/Q51FOSUFS",
+      "date": "2025-11-22T22:44:43.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/8MW98W5US",
+      "date": "2025-11-22T22:44:55.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.trimz.me/VQS-?subid1=20251123-0944-46e8-848c-8963c2b7d8e5",
+      "date": "2025-11-22T22:45:40.000Z",
+      "score": 6,
+      "tld": "me"
+    },
+    {
+      "url": "https://checkin-arrivals.com/DU652892C",
+      "date": "2025-11-22T22:46:27.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/X1XH3BG6J",
+      "date": "2025-11-22T22:46:36.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/FIX4HZIPM",
+      "date": "2025-11-22T22:47:01.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/5B6C63SLR",
+      "date": "2025-11-22T22:47:36.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.surveymonkey.com/survey-closed/?sm=x3SxJZqWj7Nl5P5Flan9AiDUUAl5XhC8_2BL_2B_2BUDcktsjMRXQ1puqT04XmrHKFdMvbgGQWqG8uFGfAtbYFJrmabXN36Twef1SUNURtQ_2F6yq7GcgQH_2Bjjw3P3iyzvP5uUyWDtjhbDy_2Fl_2FfmwnVlwxdP0I5JOAa9FT1PRJroO7l_2FAXXawSRqg6vfkR9YyUV2j_2FvJWIdpA7NQd_2FWUk0sLJXdZAP9tnh0lBNW4Pq6L5I6m1E0_3D&lang=en",
+      "date": "2025-11-22T22:47:48.000Z",
+      "score": 6.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/PJW5MH36M",
+      "date": "2025-11-22T22:48:16.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://ksh.bfm.mybluehost.me/Renew-your-Vehicle-Tax-Now.php?sslchannel=true&sessionid=dy3EEormwwvp4RU1mKzJTnvZCBrMzLa8fMmllD0TVBeD3iWTxJGTwPSV3VTC9tJqHapnx1lJWf0HHIUHhd4WfYEeKbpy1rp6NiMRBihp2v0DjqDTTezzF60oyx9DNRM7Ak",
+      "date": "2025-11-22T22:49:14.000Z",
+      "score": 7.3,
+      "tld": "me"
+    },
+    {
+      "url": "https://checkin-arrivals.com/QLXIA2OCN",
+      "date": "2025-11-22T22:49:40.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/M7T1LPWFV",
+      "date": "2025-11-22T22:50:17.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-432592434.sbs",
+      "date": "2025-11-22T22:51:24.000Z",
+      "score": 6.2,
+      "tld": "sbs"
+    },
+    {
+      "url": "https://allegro.17361.click",
+      "date": "2025-11-22T22:51:28.000Z",
+      "score": 7.5,
+      "tld": "click"
+    },
+    {
+      "url": "https://checkin-arrivals.com/71NIPIHI4",
+      "date": "2025-11-22T22:51:40.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://notifmv33.clanweb.eu/nklm/?return_url=https%3A%2F%2Fwww.orange.fr%2Fportail&_Authentication=eda26794fb6653264f1de666fbd5755cbc05e20cf13a247c8db60fef228582ff5e17102e45788f13b53a3a4ae657332122101526b7fce905b22712c1",
+      "date": "2025-11-22T22:52:21.000Z",
+      "score": 7.9,
+      "tld": "eu"
+    },
+    {
+      "url": "http://ww25.trimz.me/VQS-?subid1=20251123-0951-4560-8e1f-197e524e7f53",
+      "date": "2025-11-22T22:52:39.000Z",
+      "score": 6,
+      "tld": "me"
+    },
+    {
+      "url": "https://checkin-arrivals.com/X1A4K3LJG",
+      "date": "2025-11-22T22:52:41.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/T24YQMXFS",
+      "date": "2025-11-22T22:52:43.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/QUADPT6EK",
+      "date": "2025-11-22T22:53:28.000Z",
+      "score": 9.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/Y71X2Y64Q",
+      "date": "2025-11-22T22:53:53.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/AK4E1OEPX",
+      "date": "2025-11-22T22:54:21.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/4T9HWMBMO",
+      "date": "2025-11-22T22:54:22.000Z",
+      "score": 9.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://bellsouth-att-signing-b26314.webflow.io/",
+      "date": "2025-11-22T22:55:35.000Z",
+      "score": 6.7,
+      "tld": "io"
+    },
+    {
+      "url": "http://allegro.pl-a203949589102.icu",
+      "date": "2025-11-22T22:55:36.000Z",
+      "score": 8.6,
+      "tld": "icu"
+    },
+    {
+      "url": "https://checkin-arrivals.com/55HX8I9MI",
+      "date": "2025-11-22T22:55:40.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/KOMCJ9RXC",
+      "date": "2025-11-22T22:56:18.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/XZOU5A2YO",
+      "date": "2025-11-22T22:56:31.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/V8W46KB16",
+      "date": "2025-11-22T22:56:40.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/1M2AHBO91",
+      "date": "2025-11-22T22:58:16.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/ANIWZCHNN",
+      "date": "2025-11-22T23:00:08.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/28ATQSV89",
+      "date": "2025-11-22T23:00:08.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/JIRNST5YX",
+      "date": "2025-11-22T23:00:50.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/TERMN7AHF",
+      "date": "2025-11-22T23:01:03.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/4A28RFJCV",
+      "date": "2025-11-22T23:02:08.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.banreservassvalidaciones.atsnx.com/?i=2&subid1=20251123-1002-03a2-a366-72f682e007cf",
+      "date": "2025-11-22T23:02:47.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta92405.sbs",
+      "date": "2025-11-22T23:02:54.000Z",
+      "score": 9.3,
+      "tld": "sbs"
+    },
+    {
+      "url": "https://checkin-arrivals.com/19J4NMZXL",
+      "date": "2025-11-22T23:03:17.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://view-location.app/xh1",
+      "date": "2025-11-22T23:03:24.000Z",
+      "score": 6.1,
+      "tld": "app"
+    },
+    {
+      "url": "https://allegrolokalnie.rozne-19438485.rest",
+      "date": "2025-11-22T23:03:28.000Z",
+      "score": 7.9,
+      "tld": "rest"
+    },
+    {
+      "url": "https://checkin-arrivals.com/1BJJJP6CS",
+      "date": "2025-11-22T23:03:33.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://roblox.com.py/communities/3577566498",
+      "date": "2025-11-22T23:04:16.000Z",
+      "score": 5.7,
+      "tld": "com.py"
+    },
+    {
+      "url": "https://checkin-arrivals.com/YSIPDR3WA",
+      "date": "2025-11-22T23:04:22.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/3UCXLGN11",
+      "date": "2025-11-22T23:04:41.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/YPCNFJR2M",
+      "date": "2025-11-22T23:04:54.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://allegrolokalnie.5431654.rest",
+      "date": "2025-11-22T23:05:07.000Z",
+      "score": 7.5,
+      "tld": "rest"
+    },
+    {
+      "url": "https://checkin-arrivals.com/PL4VBO4WG",
+      "date": "2025-11-22T23:05:07.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/KPAYLMGLV",
+      "date": "2025-11-22T23:05:09.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/AZ67LKKLZ",
+      "date": "2025-11-22T23:05:35.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/FF7N367M7",
+      "date": "2025-11-22T23:06:30.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/7TB9QWKNQ",
+      "date": "2025-11-22T23:07:21.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/GUCEMU9C9",
+      "date": "2025-11-22T23:07:45.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://m.iimtoken.cc",
+      "date": "2025-11-22T23:08:09.000Z",
+      "score": 7.2,
+      "tld": "cc"
+    },
+    {
+      "url": "https://checkin-arrivals.com/D82EA87OQ",
+      "date": "2025-11-22T23:08:10.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/AKQ98FFSW",
+      "date": "2025-11-22T23:08:38.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegro.pl-a0102938485829030304.icu",
+      "date": "2025-11-22T23:08:47.000Z",
+      "score": 8.6,
+      "tld": "icu"
+    },
+    {
+      "url": "https://checkin-arrivals.com/RK7WIM7AT",
+      "date": "2025-11-22T23:09:04.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://www.lavozdelaranda.es/wp-content/themes/magplus/admin/app/index.php?userid=04d715c49dafe7eef6a0a993e540c32c&ue=0bf48de38de2be5d1ae4e417a8f5d52e",
+      "date": "2025-11-22T23:09:05.000Z",
+      "score": 7.6,
+      "tld": "es"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta1070008.cfd",
+      "date": "2025-11-22T23:10:02.000Z",
+      "score": 9.3,
+      "tld": "cfd"
+    },
+    {
+      "url": "https://checkin-arrivals.com/JGW3E9U5P",
+      "date": "2025-11-22T23:10:19.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/MRM87CPLE",
+      "date": "2025-11-22T23:10:26.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://insta-clone-sepia.vercel.app/",
+      "date": "2025-11-22T23:11:07.000Z",
+      "score": 5.7,
+      "tld": "app"
+    },
+    {
+      "url": "https://checkin-arrivals.com/7NCW7ZT9E",
+      "date": "2025-11-22T23:11:22.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/E91TP45NM",
+      "date": "2025-11-22T23:12:11.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/YWG3B75AC",
+      "date": "2025-11-22T23:13:12.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://notifmv33.clanweb.eu/nklm/?return_url=https%3A%2F%2Fwww.orange.fr%2Fportail&_Authentication=488fa7c66cb91d470c206a449052dbe679b94dd073b4afd5de99985bfc5c4f585cb13d29594fb3b7fa124b14ffc427d315c4254f7e7f1aef1f85b93e",
+      "date": "2025-11-22T23:14:02.000Z",
+      "score": 7.9,
+      "tld": "eu"
+    },
+    {
+      "url": "https://checkin-arrivals.com/VH1G1XYU1",
+      "date": "2025-11-22T23:14:22.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.samsclubcreit.com/?subid1=20251123-1014-2620-b64b-f75d2045b890",
+      "date": "2025-11-22T23:15:10.000Z",
+      "score": 6.5,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-a0102938485829030304.icu",
+      "date": "2025-11-22T23:15:13.000Z",
+      "score": 8.6,
+      "tld": "icu"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferta-23010-dyson-v15-detect-absolute.cfd",
+      "date": "2025-11-22T23:15:17.000Z",
+      "score": 5.9,
+      "tld": "cfd"
+    },
+    {
+      "url": "https://checkin-arrivals.com/O324ASKDA",
+      "date": "2025-11-22T23:16:19.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://allegrolokalnie.00002555-coi2.cfd",
+      "date": "2025-11-22T23:16:59.000Z",
+      "score": 7.9,
+      "tld": "cfd"
+    },
+    {
+      "url": "https://checkin-arrivals.com/8JFWR9WVO",
+      "date": "2025-11-22T23:17:01.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/URRRVEQUF",
+      "date": "2025-11-22T23:17:04.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/XOYCSSXYB",
+      "date": "2025-11-22T23:17:08.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.choix-jour.net/?id=4217anDA&subid1=20251123-1017-1909-8dcc-a4f2af246865",
+      "date": "2025-11-22T23:18:03.000Z",
+      "score": 6.6,
+      "tld": "net"
+    },
+    {
+      "url": "https://checkin-arrivals.com/CGIOC6HNN",
+      "date": "2025-11-22T23:18:56.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/5HJHAPEHS",
+      "date": "2025-11-22T23:20:49.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://allegrolokalnie.6754378.rest",
+      "date": "2025-11-22T23:21:25.000Z",
+      "score": 7.5,
+      "tld": "rest"
+    },
+    {
+      "url": "http://allegrolokalnie.pl60325.icu",
+      "date": "2025-11-22T23:21:40.000Z",
+      "score": 5.9,
+      "tld": "icu"
+    },
+    {
+      "url": "https://wero-wallet.qsvx.fr/banks",
+      "date": "2025-11-22T23:22:17.000Z",
+      "score": 9.9,
+      "tld": "fr"
+    },
+    {
+      "url": "https://checkin-arrivals.com/DI8K3KIEX",
+      "date": "2025-11-22T23:23:16.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://allegro.pl-oferta4020398.cfd",
+      "date": "2025-11-22T23:23:16.000Z",
+      "score": 9.3,
+      "tld": "cfd"
+    },
+    {
+      "url": "https://checkin-arrivals.com/WAIH89OCA",
+      "date": "2025-11-22T23:23:22.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/VMS9TFU7B",
+      "date": "2025-11-22T23:24:19.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.yourbestfriend2468.com/?subid1=20251123-1024-1353-b47d-c99a5e6312db",
+      "date": "2025-11-22T23:24:57.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/7SAGUTP12",
+      "date": "2025-11-22T23:26:08.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/VEI6ANIFB",
+      "date": "2025-11-22T23:26:10.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/VPXRAG5KG",
+      "date": "2025-11-22T23:26:15.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegrolokalnie.pl-oferty-polecane-apple.sbs",
+      "date": "2025-11-22T23:26:49.000Z",
+      "score": 6.9,
+      "tld": "sbs"
+    },
+    {
+      "url": "http://ww25.yourbestfriend2468.com/?subid1=20251123-1026-33e8-b50d-81153b55e63d",
+      "date": "2025-11-22T23:27:17.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/L7QXZJLU6",
+      "date": "2025-11-22T23:27:23.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/QZWDV3KTJ",
+      "date": "2025-11-22T23:27:28.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/GYDINVSQJ",
+      "date": "2025-11-22T23:27:44.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegro.pl-oferta8735809.cfd",
+      "date": "2025-11-22T23:28:49.000Z",
+      "score": 9.3,
+      "tld": "cfd"
+    },
+    {
+      "url": "https://checkin-arrivals.com/1K94KKYG9",
+      "date": "2025-11-22T23:30:14.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/649KWHE1D",
+      "date": "2025-11-22T23:31:38.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/8CB4WAKM8",
+      "date": "2025-11-22T23:32:20.000Z",
+      "score": 9.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/ITX81THRC",
+      "date": "2025-11-22T23:32:22.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/7E33XNFXH",
+      "date": "2025-11-22T23:32:33.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/XLNV5RYDB",
+      "date": "2025-11-22T23:33:30.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/A1XWWHPID",
+      "date": "2025-11-22T23:33:42.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/K7MLQA56E",
+      "date": "2025-11-22T23:34:35.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/4INAF8EWN",
+      "date": "2025-11-22T23:34:47.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://49.51.43.12/v3/signin/identifier?amp%3Bfollowup=https%3A%2F%2Faccounts.google.com&amp%3Bifkv=AWnogHe_pDujLaO-hl3d_3DQFjS6PW6JGM3LRrD13mxmiaQWTJuHz9b6nwmaSIh76M5SMOelnJex7g&amp%3Bpassive=1209600&continue=https%3A%2F%2Faccounts.google.com%2F&flowName=GlifWebSignIn&flowEntry=ServiceLogin&ifkv=ARESoU1RxCwddNUMsVW4BNnCAbA5FDXqoXxIEH6dNkIX-Qu93E9385WOrtEyJjR3f4e7kwv4qLdopQ&dsh=S841047177%3A1763854474373497",
+      "date": "2025-11-22T23:35:18.000Z",
+      "score": 10,
+      "tld": ""
+    },
+    {
+      "url": "https://checkin-arrivals.com/7GC7BIIPQ",
+      "date": "2025-11-22T23:35:52.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/SGMLOZF3Y",
+      "date": "2025-11-22T23:36:10.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/KBVXAZ9WK",
+      "date": "2025-11-22T23:37:27.000Z",
+      "score": 9.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://www.ab36d.com",
+      "date": "2025-11-22T23:37:30.000Z",
+      "score": 3.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.aruba.it-fatt.net/qyo01h-LDjzj-GqlEu-BKRMb-8MHze-SFDmU-kALCJ-i99Z85/index.html?subid1=20251123-1037-2729-a1b9-4e14a8b35480",
+      "date": "2025-11-22T23:38:10.000Z",
+      "score": 7.3,
+      "tld": "net"
+    },
+    {
+      "url": "https://checkin-arrivals.com/GJFRCG4VJ",
+      "date": "2025-11-22T23:39:41.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://kindnessmatters.uypuqklaleus.net",
+      "date": "2025-11-22T23:40:57.000Z",
+      "score": 5.7,
+      "tld": "net"
+    },
+    {
+      "url": "https://checkin-arrivals.com/8W34BDFOQ",
+      "date": "2025-11-22T23:41:14.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "http://ww25.ghyyss136.hkqwo.com/?subid1=20251123-1040-4696-8091-378f18aab606",
+      "date": "2025-11-22T23:41:29.000Z",
+      "score": 6.3,
+      "tld": "com"
+    },
+    {
+      "url": "http://allegro.pl-432592434.sbs",
+      "date": "2025-11-22T23:42:19.000Z",
+      "score": 8.6,
+      "tld": "sbs"
+    },
+    {
+      "url": "https://www.surveymonkey.com/survey-closed/?sm=x3SxJZqWj7Nl5P5Flan9AiDUUAl5XhC8_2BL_2B_2BUDcktsjMRXQ1puqT04XmrHKFdMvbN6b7dXuHW2pknsU8k4_2BBdC9yiR7cjisKbe7kEWNPae2u9d3TnR0xxTkr8i_2Fz12j2_2FHUOIbeq0BZWD_2BO3eTlnfs0cgX31M9nWQKZ_2BGtLnjjCHwcqF3BVUG8GvuQ58_2FWFg3ir_2BXtkTzE_2Fbhm5k2LfEeSNCcC2XM2ME_2FCcbNaFhGmc_3D&lang=en",
+      "date": "2025-11-22T23:42:20.000Z",
+      "score": 6.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/9KXL4L6WL",
+      "date": "2025-11-22T23:43:00.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/FLPFOYPIA",
+      "date": "2025-11-22T23:43:14.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/WI6JGSDU8",
+      "date": "2025-11-22T23:43:57.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/K3DT47DYZ",
+      "date": "2025-11-22T23:44:36.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/QEQIF9V67",
+      "date": "2025-11-22T23:45:11.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://allegrolokalnie.pl-88843112.icu/apple-ipad-air-6-gen-2024-11-8/59337",
+      "date": "2025-11-22T23:46:01.000Z",
+      "score": 6.9,
+      "tld": "icu"
+    },
+    {
+      "url": "http://allegrolokalnie.583-prywatnie5951-125125192.cfd",
+      "date": "2025-11-22T23:46:44.000Z",
+      "score": 8.9,
+      "tld": "cfd"
+    },
+    {
+      "url": "https://checkin-arrivals.com/IS7J5LJLF",
+      "date": "2025-11-22T23:46:50.000Z",
+      "score": 9.8,
+      "tld": "com"
+    },
+    {
+      "url": "http://notifmv33.clanweb.eu/nklm/?return_url=https://www.orange.fr/portail&?return_url=https%3A%2F%2Fwww.orange.fr%2Fportail&_Authentication=5e143a4f9bf85f32a7d030ef59218ed766b2bff750a7ef8158e2a9a09c2793b3df4126d01d029f920a097b1f9db90ecd348bc3fcdf8ba7267ea0ee21",
+      "date": "2025-11-22T23:47:55.000Z",
+      "score": 9.1,
+      "tld": "eu"
+    },
+    {
+      "url": "https://checkin-arrivals.com/XMELEK54M",
+      "date": "2025-11-22T23:48:39.000Z",
+      "score": 9.8,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/QBWN35TTW",
+      "date": "2025-11-22T23:48:42.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/H244HJW6X",
+      "date": "2025-11-22T23:50:06.000Z",
+      "score": 9.8,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/7BGPIWV25",
+      "date": "2025-11-22T23:52:32.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/PMXAU2ZJR",
+      "date": "2025-11-22T23:53:46.000Z",
+      "score": 9.8,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/BCWCZOWOS",
+      "date": "2025-11-22T23:54:43.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/AO7YIYI99",
+      "date": "2025-11-22T23:55:17.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/5XCN181DO",
+      "date": "2025-11-22T23:58:53.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/MCUCDVLBQ",
+      "date": "2025-11-22T23:59:27.000Z",
+      "score": 9.8,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/OVLTE98FB",
+      "date": "2025-11-23T00:00:55.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://app-vinci-fr.com/",
+      "date": "2025-11-23T00:01:01.000Z",
+      "score": 5.3,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/PU9PPZRIG",
+      "date": "2025-11-23T00:01:10.000Z",
+      "score": 9.8,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/VZPPIZPNH",
+      "date": "2025-11-23T00:01:42.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/MRP8UZ8WY",
+      "date": "2025-11-23T00:02:05.000Z",
+      "score": 8.6,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/2CAR3TSH7",
+      "date": "2025-11-23T00:02:05.000Z",
+      "score": 9.8,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/55RRXNO2Z",
+      "date": "2025-11-23T00:02:12.000Z",
+      "score": 9.8,
+      "tld": "com"
+    },
+    {
+      "url": "https://checkin-arrivals.com/LMRBCZAL1",
+      "date": "2025-11-23T00:02:54.000Z",
+      "score": 9.9,
+      "tld": "com"
+    },
+    {
+      "url": "https://notifmv33.clanweb.eu/nklm/?return_url=https%3A%2F%2Fwww.orange.fr%2Fportail&_Authentication=0fb4bd90e0aa94646e61007df2ee870ea4af8f60173c136da81bf85e0285a11f313196b28061332b054abf2a2584095e5407b136feabe5ab372980bd",
+      "date": "2025-11-23T00:03:44.000Z",
+      "score": 7.9,
+      "tld": "eu"
+    },
+    {
+      "url": "https://checkin-arrivals.com/L37BFV5GG",
+      "date": "2025-11-23T00:03:46.000Z",
+      "score": 8.6,
+      "tld": "com"
+    }
+  ]
+}

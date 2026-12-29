@@ -9,10 +9,10 @@ import {
   calculateEntropy,
   extractUrlFeatures,
   trainRandomForestModel,
-} from "../server/localMlModel";
-import { AuditLogService } from "../server/auditLogService";
-import { AiAnalysisService } from "../server/aiAnalysisService";
-import { analyzeEmailContent, mapRenderEmailResponseToResult } from "../server/emailAnalyzer";
+} from "../server/services/localMlModel";
+import { AuditLogService } from "../server/services/auditLogService";
+import { AiAnalysisService } from "../server/services/aiAnalysisService";
+import { analyzeEmailContent, mapRenderEmailResponseToResult } from "../server/services/emailAnalyzer";
 
 test("Local Random Forest extracts 15 URL features matching features.py schema", () => {
   const feats = extractUrlFeatures("http://192.168.1.100/login/verify-account?id=42");

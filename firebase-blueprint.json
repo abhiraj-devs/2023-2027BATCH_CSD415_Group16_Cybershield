@@ -9,7 +9,7 @@
         "email": { "type": "string", "maxLength": 256 },
         "displayName": { "type": "string", "maxLength": 256 },
         "photoURL": { "type": "string", "maxLength": 1024 },
-        "role": { "type": "string", "enum": ["admin", "user"] },
+        "role": { "type": "string", "enum": ["admin", "user", "ADMIN", "SOC_ANALYST", "SECURITY_VIEWER"] },
         "emailVerified": { "type": "boolean" },
         "createdAt": { "type": "string", "maxLength": 64 },
         "lastLoginAt": { "type": "string", "maxLength": 64 }
@@ -57,11 +57,57 @@
         "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "INFO"] },
         "source": { "type": "string", "maxLength": 64 },
         "status": { "type": "string", "enum": ["NEW", "ACKNOWLEDGED", "INVESTIGATING", "RESOLVED", "FALSE_POSITIVE"] },
+        "assignee": { "type": "string", "maxLength": 160 },
+        "resolutionReason": { "type": "string", "maxLength": 400 },
         "aiExplanation": { "type": "string", "maxLength": 2000 },
         "createdAt": { "type": "string", "maxLength": 64 },
         "updatedAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["alertId", "ownerId", "title", "message", "severity", "source", "status", "createdAt"]
+    },
+    "IncidentTimeline": {
+      "title": "Incident Investigation Timeline",
+      "description": "Chronological SOC investigation record including assignment, notes, evidence, and resolution",
+      "type": "object",
+      "properties": {
+        "alertId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "assignee": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["NEW", "ACKNOWLEDGED", "INVESTIGATING", "RESOLVED", "FALSE_POSITIVE"] },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "INFO"] },
+        "resolutionReason": { "type": "string", "maxLength": 400 },
+        "timelineCount": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["alertId", "ownerId", "status", "severity", "updatedAt"]
+    },
+    "FalsePositiveReport": {
+      "title": "Phishing False-Positive Report",
+      "description": "Quarantined user/analyst phishing verdict dispute record isolated from training data",
+      "type": "object",
+      "properties": {
+        "reportId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "url": { "type": "string", "maxLength": 512 },
+        "status": { "type": "string", "enum": ["PENDING_REVIEW", "CONFIRMED_FALSE_POSITIVE", "REJECTED_MALICIOUS", "NEEDS_MORE_EVIDENCE"] },
+        "reportedReason": { "type": "string", "maxLength": 600 },
+        "quarantinedFromTraining": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["reportId", "ownerId", "url", "status", "quarantinedFromTraining", "createdAt"]
+    },
+    "MlEvaluation": {
+      "title": "ML Model Evaluation Report",
+      "description": "Strict admin-only Random Forest validation and dataset provenance record",
+      "type": "object",
+      "properties": {
+        "evaluationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "modelVersion": { "type": "string", "maxLength": 64 },
+        "accuracy": { "type": "number" },
+        "f1Score": { "type": "number" },
+        "evaluatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["evaluationId", "modelVersion", "accuracy", "f1Score", "evaluatedAt"]
     },
     "AuditLog": {
       "title": "Audit Log Entry",
@@ -84,7 +130,7 @@
   "firestore": {
     "/users/{userId}": {
       "schema": "User",
-      "description": "Stores user profiles with role and verification metadata"
+      "description": "Stores user profiles with RBAC role and verification metadata"
     },
     "/admins/{adminId}": {
       "schema": "Admin",
@@ -97,6 +143,18 @@
     "/securityAlerts/{alertId}": {
       "schema": "SecurityAlert",
       "description": "Persisted SOC incident alerts and triage state"
+    },
+    "/incidentTimelines/{alertId}": {
+      "schema": "IncidentTimeline",
+      "description": "SOC analyst investigation timelines and evidence summaries"
+    },
+    "/falsePositives/{reportId}": {
+      "schema": "FalsePositiveReport",
+      "description": "Quarantined false-positive review records"
+    },
+    "/mlEvaluations/{evalId}": {
+      "schema": "MlEvaluation",
+      "description": "Strictly ADMIN-only ML model evaluation metrics and provenance"
     },
     "/auditLogs/{logId}": {
       "schema": "AuditLog",

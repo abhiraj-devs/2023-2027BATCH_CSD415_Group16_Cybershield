@@ -1,8 +1,11 @@
+export type RbacRole = "ADMIN" | "SOC_ANALYST" | "SECURITY_VIEWER" | "GUEST";
+
 export interface User {
   id: string;
   name: string;
   email: string;
   role: string;
+  rbacRole?: RbacRole;
   emailVerified?: boolean;
 }
 
@@ -45,6 +48,11 @@ export interface EmailExtractedLink {
   riskScore: number;
   classification: "SAFE" | "SUSPICIOUS" | "PHISHING";
   reasons: string[];
+  mlPhishingProbability?: number;
+  mlModelVersion?: string;
+  mlThresholdPct?: number;
+  url_flags?: string[];
+  warnings?: string[];
 }
 
 export interface EmailAttachmentInfo {
@@ -106,6 +114,9 @@ export interface EmailAnalysisResult {
   aiModel?: string;
   recommendations: string[];
   rawHeadersPreview: string;
+  phishingProbability?: number;
+  url_flags?: string[];
+  warnings?: string[];
   renderEngine?: EmailRenderEngineMeta;
 }
 
@@ -183,6 +194,37 @@ export interface AlertMetadata {
   isSimulated?: boolean;
 }
 
+export type EvidenceRefType = "URL" | "HASH" | "DOMAIN" | "IP" | "LOG" | "TICKET" | "OTHER";
+
+export interface AlertEvidenceReference {
+  id: string;
+  type: EvidenceRefType;
+  value: string;
+  note?: string;
+  addedBy: string;
+  addedAt: string;
+}
+
+export interface IncidentTimelineEntry {
+  id: string;
+  timestamp: string;
+  actor: string;
+  actorRole: string;
+  eventType:
+    | "INCIDENT_CREATED"
+    | "ANALYST_ASSIGNED"
+    | "ANALYST_REASSIGNED"
+    | "INVESTIGATION_STARTED"
+    | "STATUS_CHANGED"
+    | "SEVERITY_CHANGED"
+    | "NOTE_ADDED"
+    | "EVIDENCE_ADDED"
+    | "AI_EXPLAINED"
+    | "INCIDENT_RESOLVED";
+  summary: string;
+  details?: Record<string, any>;
+}
+
 export interface SecurityAlert {
   id: string;
   eventType: string;
@@ -205,7 +247,13 @@ export interface SecurityAlert {
   acknowledgedAt?: string;
   resolvedBy?: string;
   resolvedAt?: string;
+  resolutionReason?: string;
+  assignee?: string;
+  assignedBy?: string;
+  assignedAt?: string;
   notes?: AlertNote[];
+  evidenceRefs?: AlertEvidenceReference[];
+  timeline?: IncidentTimelineEntry[];
   metadata?: AlertMetadata;
   timestamp?: string;
 }
@@ -241,7 +289,8 @@ export interface AlertIntegrationConfig {
   browserPush: { status: 'READY' | 'ENABLED' | 'NOT_SUBSCRIBED' };
   recentDeliveries: WebhookDeliveryLogEntry[];
   updatedAt?: string;
-  role?: 'guest' | 'analyst' | 'admin';
+  role?: 'guest' | 'viewer' | 'analyst' | 'admin';
+  rbacRole?: RbacRole;
   scope?: 'global' | 'personal' | 'locked';
 }
 
@@ -340,18 +389,60 @@ export interface DualEngineData {
   };
 }
 
+export type DetailedPhishingClassification = "MALICIOUS" | "SUSPICIOUS" | "BENIGN" | "INCONCLUSIVE";
+
 export interface PhishingScan {
   id: string;
   userEmail: string;
   url: string;
   riskScore: number;
   classification: 'SAFE' | 'SUSPICIOUS' | 'PHISHING';
+  detailedClassification?: DetailedPhishingClassification;
+  detectionReasons?: string[];
   confidence: number;
   featureSummary: PhishingFeatureSummary;
   aiExplanation: string;
   modelVersion: string;
   scannedAt: string;
-  dualEngine?: DualEngineData;
+  dualEngine?: DualEngineData & {
+    engine3?: {
+      name: string;
+      riskScore: number;
+      classification: 'SAFE' | 'SUSPICIOUS' | 'PHISHING';
+      reasons?: string[];
+    };
+  };
+}
+
+export type FalsePositiveReviewStatus =
+  | "PENDING_REVIEW"
+  | "CONFIRMED_FALSE_POSITIVE"
+  | "REJECTED_MALICIOUS"
+  | "NEEDS_MORE_EVIDENCE";
+
+export interface FalsePositiveReport {
+  id: string;
+  scanId: string;
+  url: string;
+  reportedClassification: string;
+  detailedClassification: DetailedPhishingClassification;
+  combinedScore: number;
+  reportedBy: string;
+  reportedReason: string;
+  engineComparison: {
+    cloudProbability: number;
+    cloudStatus: string;
+    localRfProbability: number;
+    heuristicScore: number;
+    detectionReasons: string[];
+  };
+  status: FalsePositiveReviewStatus;
+  quarantinedFromTraining: boolean;
+  createdAt: string;
+  updatedAt: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  analystDecisionNote?: string;
 }
 
 export type VtStatus = "OK" | "NOT_FOUND" | "RATE_LIMITED" | "UNCONFIGURED" | "ERROR";
@@ -488,6 +579,21 @@ export interface MalwareScan {
   aiSource?: "GEMINI" | "DETERMINISTIC_FALLBACK";
   cached?: boolean;
   quota?: MalwareQuotaInfo;
+  uploadSecurity?: {
+    sanitizedFilename: string;
+    magicByteType: string;
+    mimeValidated: boolean;
+    extensionMismatch: boolean;
+    archiveInspected: boolean;
+    archiveSummary?: {
+      entryCount: number;
+      totalCompressedBytes: number;
+      totalUncompressedBytes: number;
+      maxRatio: number;
+    };
+    tempStorageIsolatedAndCleaned: boolean;
+    executed: boolean;
+  };
   scannedAt: string;
 }
 
@@ -527,4 +633,441 @@ export interface QuickScanResult {
   details?: any;
   scannedAt: string;
 }
+
+export type RbacUserStatus = "ACTIVE" | "SUSPENDED";
+
+export interface ManagedUserRecord {
+  uid: string | null;
+  email: string;
+  displayName: string;
+  role: RbacRole;
+  status?: RbacUserStatus;
+  preAssigned?: boolean;
+  reason?: string;
+  assignedBy: string;
+  assignedAt: string;
+  updatedBy?: string;
+  updatedAt?: string;
+  lastLoginAt: string;
+  lastSeenAt?: string;
+  isPrimaryAdmin?: boolean;
+  immutableAdmin?: boolean;
+}
+
+export interface MlDatasetProvenance {
+  benchmarkType?: "PUBLIC_BENCHMARK" | "LEGACY_SMALL_CORPUS";
+  sources?: Array<{ name: string; url?: string; rawCount?: number }>;
+  trainingCorpus: {
+    name: string;
+    samples: number;
+    legitimateCount: number;
+    phishingCount: number;
+    uniqueEtld1Count?: number;
+    phishingHttpsPct?: number;
+    benignHttpsPct?: number;
+    sha256: string;
+  };
+  evaluationCorpus: {
+    name: string;
+    samples: number;
+    legitimateCount: number;
+    phishingCount: number;
+    uniqueEtld1Count?: number;
+    phishingHttpsPct?: number;
+    benignHttpsPct?: number;
+    sha256: string;
+    disjointFromTraining: boolean;
+    exactUrlOverlap?: number;
+    etld1DomainOverlap?: number;
+    nearDuplicateSldCount?: number;
+  };
+  featureSchemaVersion: string;
+  lastEvaluatedAt?: string;
+}
+
+export interface MlThresholdMetricsSnapshot {
+  threshold: number;
+  confusionMatrix: {
+    tp: number;
+    fp: number;
+    tn: number;
+    fn: number;
+  };
+  accuracy: number;
+  precision: number;
+  recall: number;
+  f1Score: number;
+  specificity: number;
+  falsePositiveRate: number;
+  falseNegativeRate: number;
+  balancedAccuracy?: number;
+  mcc?: number;
+  totalSamples?: number;
+}
+
+export interface MlEvaluationReport {
+  evaluationId: string;
+  evaluatedAt: string;
+  evaluatedBy: string;
+  modelVersion: string;
+  algorithm: string;
+  nEstimators: number;
+  maxDepth: number;
+  threshold: number;
+  cvSelectedReason?: string;
+  benchmarkType?: "PUBLIC_BENCHMARK" | "LEGACY_SMALL_CORPUS";
+  datasetProvenance: MlDatasetProvenance & Record<string, any>;
+  confusionMatrix: {
+    tp: number;
+    fp: number;
+    tn: number;
+    fn: number;
+  };
+  metrics: {
+    accuracy: number;
+    precision: number;
+    recall: number;
+    f1Score: number;
+    falsePositiveRate: number;
+    falseNegativeRate: number;
+    specificity: number;
+    balancedAccuracy?: number;
+    mcc?: number;
+    oobAccuracy: number;
+    rocAuc: number;
+    prAuc: number;
+    trapezoidPrAuc?: number;
+    brierScore?: number;
+    logLoss?: number;
+    ece?: number;
+    precisionAt1PctPrevalence?: number;
+    precisionAt1PctPrevalenceLowFpr?: number;
+    totalSamples: number;
+    positiveBaseRate?: number;
+    latencyP50Ms?: number;
+    latencyP95Ms?: number;
+  };
+  prevalenceAdjusted1Pct?: Record<string, any>;
+  confidenceIntervals?: Record<string, [number, number]>;
+  operatingPoints?: {
+    defaultThreshold: number;
+    bestF1Threshold: number;
+    bestF1ValScore: number;
+    lowFprThreshold: number;
+    lowFprValFpr: number;
+    lowFprValRecall: number;
+    presets?: {
+      default_0_50?: MlThresholdMetricsSnapshot;
+      val_best_f1?: MlThresholdMetricsSnapshot;
+      val_low_fpr?: MlThresholdMetricsSnapshot;
+    };
+  };
+  cvSummary?: Record<string, { mean: number; std: number }>;
+  trainSummary?: { accuracy: number; f1Score: number };
+  diagnostics?: {
+    sampleSizeWarning: boolean;
+    overfittingWarning: boolean;
+    schemeShortcutWarning: boolean;
+    trainTestF1Gap: number;
+    httpsSchemeGapPct: number;
+  };
+  biasAudit?: Record<string, any>;
+  externalEvaluation?: Record<string, any>;
+  calibration?: {
+    brierScore: number;
+    logLoss: number;
+    ece: number;
+    bins: Array<{
+      binLower: number;
+      binUpper: number;
+      midpoint: number;
+      meanPredicted: number | null;
+      observedFraction: number | null;
+      count: number;
+    }>;
+  };
+  thresholdSweep?: MlThresholdMetricsSnapshot[];
+  rocCurve: Array<{ threshold: number; fpr: number; tpr: number }>;
+  prCurve: Array<{ threshold: number; recall: number; precision: number }>;
+  featureImportance: Array<{
+    feature: string;
+    importance: number;
+    giniImportance?: number;
+    permutationMean?: number;
+    permutationStd?: number;
+    permutationShare?: number;
+  }>;
+  modelComparison?: Array<{
+    modelName: string;
+    cv: Record<string, { mean: number; std: number }>;
+    train: { accuracy: number; f1Score: number };
+    test: Record<string, number>;
+    latency: { p50Ms: number; p95Ms: number; meanMs: number };
+  }>;
+  errorAnalysis?: Array<{
+    defangedUrl: string;
+    actualLabel: 0 | 1;
+    predictedLabel: 0 | 1;
+    probability: number;
+    errorType: "FP" | "FN" | "LOW_MARGIN";
+    scheme: string;
+    etld1: string;
+    topSignals: Array<{ feature: string; value: number; zVsBenign: number }>;
+  }>;
+  misclassifications: Array<{
+    url: string;
+    actualLabel: 0 | 1;
+    predictedLabel: 0 | 1;
+    probability: number;
+    errorType?: string;
+  }>;
+}
+
+export interface FeatureConsistencyReport {
+  checkedAt: string;
+  status?: "LIVE_PYTHON3" | "PRECOMPUTED_ARTIFACT" | "MISMATCH" | "UNAVAILABLE";
+  featureCount: number;
+  testVectorCount: number;
+  totalFeatureChecks?: number;
+  matchedFeatureChecks?: number;
+  matchedUrls?: number;
+  probabilityMatchedCount?: number;
+  maxProbabilityDiff?: number;
+  pythonRuntimeAvailable: boolean;
+  consistent: boolean;
+  discrepancies: Array<{
+    url: string;
+    feature: string;
+    tsValue: number;
+    pythonValue: number | null;
+    reason: string;
+  }>;
+  sampleResults: Array<{
+    url: string;
+    tsFeatures: Record<string, number>;
+    pythonMatched: boolean;
+    tsProbability?: number;
+    pythonProbability?: number | null;
+  }>;
+}
+
+export interface ModelDriftReport {
+  checkedAt: string;
+  observedSamples: number;
+  minSamplesRequired?: number;
+  insufficientData?: boolean;
+  baselineSamples: number;
+  status: "INSUFFICIENT_DATA" | "NOMINAL" | "MODERATE_SHIFT" | "SIGNIFICANT_DRIFT" | "MODERATE_DRIFT" | "HIGH_DRIFT";
+  psi?: number | null;
+  driftScore: number | null;
+  baselinePositiveRate: number;
+  observedPositiveRate: number | null;
+  positiveRateShift: number | null;
+  featureDrifts: Array<{
+    feature: string;
+    baselineMean: number;
+    observedMean: number | null;
+    zShift: number | null;
+  }>;
+}
+
+export interface MlModelStatusPayload {
+  service: "localMl";
+  status: "ONLINE";
+  engine: string;
+  algorithm: string;
+  version: string;
+  selectedThreshold?: number;
+  featuresCount: number;
+  trainingSamples: number;
+  nEstimators: number;
+  maxDepth: number;
+  oobAccuracy: number;
+  predictionsServed: number;
+  trainedAt: string;
+  modelArtifact: string;
+  topFeatureImportances: Array<{ feature: string; importance: number }>;
+}
+
+export interface MlDashboardPayload {
+  model: MlModelStatusPayload;
+  provenance: MlDatasetProvenance;
+  latestEvaluation: MlEvaluationReport;
+  evaluationHistory: MlEvaluationReport[];
+  consistency: FeatureConsistencyReport;
+  drift: ModelDriftReport;
+}
+
+export type ServiceHealthStatus =
+  | "OPERATIONAL"
+  | "CONFIGURED"
+  | "DEGRADED"
+  | "UNCONFIGURED"
+  | "DOWN";
+
+export interface SystemServiceCheck {
+  id: string;
+  name: string;
+  status: ServiceHealthStatus;
+  latencyMs: number | null;
+  probeMode?: "LOCAL" | "PASSIVE_CACHED" | "LIVE_PROBE";
+  lastProbedAt?: string | null;
+  cooldownRemainingSec?: number;
+  detail: string;
+  checkedAt: string;
+  metadata?: Record<string, any>;
+}
+
+export interface RecordedRequestError {
+  id: string;
+  requestId: string;
+  timestamp: string;
+  method: string;
+  path: string;
+  statusCode: number;
+  statusClass?: "4xx" | "5xx";
+  durationMs?: number;
+  actorEmail?: string;
+  actorRole?: string;
+  errorCode?: string;
+  message: string;
+  stackPreview?: string;
+}
+
+export interface SystemHealthSnapshot {
+  checkedAt: string;
+  lastProbedAt?: string | null;
+  overallStatus: "OPERATIONAL" | "DEGRADED" | "DOWN";
+  uptimeSec: number;
+  port?: number;
+  nodeEnv?: string;
+  memoryRssMb: number;
+  heapUsedMb?: number;
+  heapTotalMb?: number;
+  nodeVersion: string;
+  storageDurability?: {
+    mode: "LOCAL_DISK" | "CLOUD_PERSISTED";
+    label: string;
+    ephemeralWarning: string;
+  };
+  totalRequests: number;
+  recentErrorsCount: number;
+  recent4xxCount?: number;
+  telemetry?: {
+    totalRequests: number;
+    statusBreakdown: {
+      s2xx: number;
+      s3xx: number;
+      s4xx: number;
+      s429: number;
+      s5xx: number;
+    };
+    latencyP50Ms: number;
+    latencyP95Ms: number;
+    recent5xxCount: number;
+    recent4xxCount: number;
+    topRoutes: Array<{
+      route: string;
+      count: number;
+      errorCount: number;
+      p95Ms: number;
+      avgMs: number;
+    }>;
+  };
+  services: SystemServiceCheck[];
+  recentErrors: RecordedRequestError[];
+}
+
+export interface BackupManifest {
+  backupId: string;
+  createdAt: string;
+  createdBy: string;
+  triggerType?: "MANUAL" | "PRE_RESTORE";
+  storageMode?: "LOCAL_DISK";
+  secretsExcluded?: boolean;
+  redactedFields?: string[];
+  fileCount: number;
+  totalBytes: number;
+  files: Array<{
+    filename: string;
+    sha256: string;
+    sizeBytes: number;
+    recordCount?: number;
+  }>;
+  manifestSha256: string;
+  hmacSigned?: boolean;
+  manifestHmac?: string;
+}
+
+export interface BackupVerificationResult {
+  backupId: string;
+  valid: boolean;
+  checkedAt: string;
+  manifestIntegrityOk: boolean;
+  hmacValid?: boolean | null;
+  verifiedFiles: string[];
+  mismatchedFiles: string[];
+  missingFiles: string[];
+  unexpectedFiles?: string[];
+}
+
+export interface BackupRestorePreview {
+  backupId: string;
+  valid: boolean;
+  createdAt: string;
+  triggerType: "MANUAL" | "PRE_RESTORE";
+  expectedConfirmToken: string;
+  secretsExcluded: boolean;
+  fileDiffs: Array<{
+    filename: string;
+    snapshotCount: number;
+    liveCount: number;
+    deltaCount: number;
+    snapshotSha256: string;
+    liveSha256: string | null;
+    changed: boolean;
+    summary: string;
+  }>;
+  warnings: string[];
+}
+
+export interface AdminOverviewPayload {
+  health: SystemHealthSnapshot;
+  rbac: {
+    users: ManagedUserRecord[];
+    counts: {
+      total: number;
+      active: number;
+      suspended: number;
+      preAssigned: number;
+      byRole: Record<"ADMIN" | "SOC_ANALYST" | "SECURITY_VIEWER", number>;
+    };
+  };
+  backups: BackupManifest[];
+  audit: {
+    entries: Array<{
+      id: string;
+      timestamp: string;
+      actor: string;
+      actorRole?: string;
+      service: string;
+      action: string;
+      severity: "INFO" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+      targetId?: string;
+      requestId?: string;
+      summary: string;
+      metadata?: Record<string, unknown>;
+    }>;
+    total: number;
+    nextCursor: number | null;
+    status: any;
+  };
+  requestErrors: {
+    entries: RecordedRequestError[];
+    total: number;
+    nextCursor: number | null;
+  };
+}
+
+
 

@@ -14,8 +14,9 @@ import {
 } from "firebase/auth";
 import { doc, setDoc, deleteDoc } from "firebase/firestore";
 import { auth, db, googleProvider } from "../services/firebase";
-import { deleteAccountApi } from "../services/api";
+import { deleteAccountApi, fetchAuthSessionApi } from "../services/api";
 import { testFirestoreConnection } from "../services/firestorePersistence";
+import type { RbacRole } from "../types";
 
 export const ADMIN_EMAIL = "abhirajcsecec@gmail.com";
 
@@ -23,10 +24,13 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   role: "admin" | "user" | null;
+  rbacRole: RbacRole;
   isAdmin: boolean;
+  isReadOnly: boolean;
   emailVerified: boolean;
   error: string | null;
   setError: (err: string | null) => void;
+  refreshRole: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (email: string, password: string) => Promise<void>;
@@ -42,16 +46,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [serverRbacRole, setServerRbacRole] = useState<RbacRole | null>(null);
 
   useEffect(() => {
     void testFirestoreConnection();
   }, []);
 
   const currentUserEmail = user?.email?.toLowerCase().trim() || "";
-  const isAdmin = currentUserEmail === ADMIN_EMAIL.toLowerCase();
+  const isPrimaryAdminEmail = currentUserEmail === ADMIN_EMAIL.toLowerCase();
+  const rbacRole: RbacRole = !user
+    ? "GUEST"
+    : serverRbacRole && serverRbacRole !== "GUEST"
+    ? serverRbacRole
+    : isPrimaryAdminEmail
+    ? "ADMIN"
+    : "SOC_ANALYST";
+  const isAdmin = rbacRole === "ADMIN";
+  const isReadOnly = rbacRole === "SECURITY_VIEWER";
   const role = user ? (isAdmin ? "admin" : "user") : null;
   // All authenticated users have immediate, full access without OTP or verification requirements
   const emailVerified = !!user;
+
+  const refreshRole = async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      setServerRbacRole(null);
+      return;
+    }
+    try {
+      const session = await fetchAuthSessionApi();
+      if (session?.rbacRole) {
+        setServerRbacRole(session.rbacRole);
+      }
+    } catch {
+      // Fallback to deterministic role resolution
+    }
+  };
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -60,7 +90,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (currentUser && currentUser.email) {
         const userIsAdmin = currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-        const assignedRole = userIsAdmin ? "admin" : "user";
+        let resolvedRbac: RbacRole = userIsAdmin ? "ADMIN" : "SOC_ANALYST";
+        setServerRbacRole(resolvedRbac);
+
+        try {
+          const session = await fetchAuthSessionApi();
+          if (session?.rbacRole && session.rbacRole !== "GUEST") {
+            resolvedRbac = session.rbacRole;
+            setServerRbacRole(resolvedRbac);
+          }
+        } catch (sessErr: any) {
+          if (sessErr?.status === 403 || /suspended/i.test(String(sessErr?.message || ""))) {
+            resolvedRbac = "SECURITY_VIEWER";
+            setServerRbacRole("SECURITY_VIEWER");
+            setError(sessErr?.message || "Account is suspended by an administrator.");
+          }
+        }
+
+        const assignedRole = resolvedRbac === "ADMIN" ? "admin" : "user";
 
         try {
           localStorage.setItem("cybershield_user", JSON.stringify({
@@ -68,6 +115,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             uid: currentUser.uid,
             displayName: currentUser.displayName || currentUser.email.split("@")[0],
             role: assignedRole,
+            rbacRole: resolvedRbac,
             emailVerified: true,
           }));
         } catch {}
@@ -81,13 +129,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               displayName: currentUser.displayName || currentUser.email.split("@")[0],
               photoURL: currentUser.photoURL || "",
               role: assignedRole,
+              rbacRole: resolvedRbac,
               emailVerified: true,
               lastLoginAt: new Date().toISOString(),
             },
             { merge: true }
           );
 
-          if (userIsAdmin) {
+          if (resolvedRbac === "ADMIN") {
             await setDoc(
               doc(db, "admins", currentUser.uid),
               {
@@ -102,6 +151,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           console.warn("Could not sync profile to Firestore:", err);
         }
       } else {
+        setServerRbacRole(null);
         try {
           localStorage.removeItem("cybershield_user");
           localStorage.removeItem("cybershield_token");
@@ -369,10 +419,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         loading,
         role,
+        rbacRole,
         isAdmin,
+        isReadOnly,
         emailVerified,
         error,
         setError,
+        refreshRole,
         signInWithGoogle,
         signInWithEmail,
         signUpWithEmail,
